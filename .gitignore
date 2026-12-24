@@ -1,0 +1,17 @@
+# 运行数据（登录态、日志、进度、缓存）——首次运行自动生成
+数据/
+tests/_live/
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.log
+# 打包/IDE
+dist/
+build/
+*.spec
+.idea/
+.vscode/
+
+# 学习记录与备份等运行产物（可能含个人信息，勿提交）
+学习记录/

@@ -1,0 +1,6350 @@
+{
+ "train_id": "dc6d78f2-bad8-4d09-b8da-0d758803dbe4",
+ "train_title": "2026年“暑期教师研修”专题（基础教育）",
+ "train_url": "https://basic.smartedu.cn/training/2026jjsqpx",
+ "short_name": "2026jjsqpx",
+ "library_id": "bb042e69-9a11-49a1-af22-0c3fab2e92b9",
+ "total_cap": 10.0,
+ "period_conversion_ratio": 2700.0,
+ "generated_from": "basic.smartedu.cn 2026jjsqpx",
+ "modules": [
+  {
+   "key": "course:79d28f6c-0b8a-443d-bdda-a78165c462f3",
+   "title": "大力弘扬教育家精神",
+   "kind": "course",
+   "cap": 2.0,
+   "sort": 42,
+   "courses": [
+    {
+     "id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "title": "大力弘扬教育家精神",
+     "ti": 2.0,
+     "max_period": "2",
+     "lib_id": "bb042e69-9a11-49a1-af22-0c3fab2e92b9"
+    }
+   ],
+   "resources": [
+    {
+     "resource_id": "62be7ce3-c91b-43c3-9c8b-dba1ffcb9cdd",
+     "title": "教育家精神培育在线课程",
+     "seconds": 255,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 1
+    },
+    {
+     "resource_id": "11cc18f6-9516-4d18-991e-d99c99291939",
+     "title": "弘扬教育家精神勇担强国建设使命(一)",
+     "seconds": 826,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 2
+    },
+    {
+     "resource_id": "24e91599-7d5b-4ebf-b638-851397b97147",
+     "title": "弘扬教育家精神勇担强国建设使命(二)",
+     "seconds": 1101,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 3
+    },
+    {
+     "resource_id": "a96867e5-2c9c-4d60-8249-bd0561c05132",
+     "title": "弘扬教育家精神勇担强国建设使命(三)",
+     "seconds": 913,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 4
+    },
+    {
+     "resource_id": "bf828133-6733-47bb-94e0-de7b7a616f5e",
+     "title": "做一名躬耕教坛、强国有我的教师(一)",
+     "seconds": 300,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 5
+    },
+    {
+     "resource_id": "e61394b4-c57b-41ec-abda-f0e2bc6bb780",
+     "title": "做一名躬耕教坛、强国有我的教师(二)",
+     "seconds": 1117,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 6
+    },
+    {
+     "resource_id": "f8d5c008-e014-4b7a-bf39-702c7f471af2",
+     "title": "做一名躬耕教坛、强国有我的教师(三)",
+     "seconds": 672,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 7
+    },
+    {
+     "resource_id": "30943686-6658-4a0d-8dca-2ed95cd95f86",
+     "title": "做一名躬耕教坛、强国有我的教师(四)",
+     "seconds": 614,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 8
+    },
+    {
+     "resource_id": "5d111a2a-a6b5-47cd-b399-886b8a2d7fa7",
+     "title": "做一名躬耕教坛、强国有我的教师(五)",
+     "seconds": 972,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 9
+    },
+    {
+     "resource_id": "9c9ecce4-f802-412b-b057-bc0ae65b072d",
+     "title": "做一名躬耕教坛、强国有我的教师(六)",
+     "seconds": 361,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 10
+    },
+    {
+     "resource_id": "a3febe38-e466-41b1-bce0-ca46417f5d55",
+     "title": "做一名躬耕教坛、强国有我的教师(七)",
+     "seconds": 410,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 11
+    },
+    {
+     "resource_id": "bdc745d1-b080-4f39-a11b-027b378d02bb",
+     "title": "中国共产党人精神谱系的赓续与教育家精神的弘扬(一)",
+     "seconds": 951,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 12
+    },
+    {
+     "resource_id": "0c5ddd02-82ee-4331-9c11-ed31fe88fac3",
+     "title": "中国共产党人精神谱系的赓续与教育家精神的弘扬(二)",
+     "seconds": 886,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 13
+    },
+    {
+     "resource_id": "1515bf76-997a-4e10-a2ab-8048ea82d9b7",
+     "title": "中国共产党人精神谱系的赓续与教育家精神的弘扬(三)",
+     "seconds": 1063,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 14
+    },
+    {
+     "resource_id": "8d1cfa8e-84f9-45f7-9d61-105690e2ca9d",
+     "title": "中国共产党人精神谱系的赓续与教育家精神的弘扬(四)",
+     "seconds": 914,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 15
+    },
+    {
+     "resource_id": "b9fbe87b-c873-472e-836a-09499c9fc960",
+     "title": "中国共产党人精神谱系的赓续与教育家精神的弘扬(五)",
+     "seconds": 726,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 16
+    },
+    {
+     "resource_id": "b955a576-aef2-426f-a169-6a8c17e3d9f3",
+     "title": "中国共产党人精神谱系的赓续与教育家精神的弘扬(六)",
+     "seconds": 1286,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 17
+    },
+    {
+     "resource_id": "bb631794-15de-44d6-bb80-ca6acf9efe85",
+     "title": "中国共产党人精神谱系的赓续与教育家精神的弘扬(七)",
+     "seconds": 812,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 18
+    },
+    {
+     "resource_id": "7b7e210b-96b0-4a4e-940e-703bd7360aff",
+     "title": "中国共产党人精神谱系的赓续与教育家精神的弘扬(八)",
+     "seconds": 924,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 19
+    },
+    {
+     "resource_id": "6a2d4b56-81f2-4870-aac9-3b2717b41dc6",
+     "title": "做新时代教书育人的好教师(一)",
+     "seconds": 1169,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 20
+    },
+    {
+     "resource_id": "9b14794e-c0cb-4ab9-a6e6-bd90f70a6e2d",
+     "title": "做新时代教书育人的好教师(二)",
+     "seconds": 1083,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 21
+    },
+    {
+     "resource_id": "5ebc80f1-b8af-44f6-9ff7-ddda4b90ad29",
+     "title": "做新时代教书育人的好教师(三)",
+     "seconds": 555,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 22
+    },
+    {
+     "resource_id": "3fe41755-7128-4ac2-a065-7a53b6fea748",
+     "title": "做新时代教书育人的好教师(四)",
+     "seconds": 711,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 23
+    },
+    {
+     "resource_id": "ef2e36cf-3d47-413a-bdb1-1a839fafee45",
+     "title": "做新时代教书育人的好教师(五)",
+     "seconds": 1121,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 24
+    },
+    {
+     "resource_id": "c2141af8-1d8c-4b75-8418-9a86481ae4d6",
+     "title": "做新时代教书育人的好教师(六)",
+     "seconds": 722,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 25
+    },
+    {
+     "resource_id": "0567395c-9321-4dc7-a311-c9bb1927718b",
+     "title": "做新时代教书育人的好教师(七)",
+     "seconds": 588,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 26
+    },
+    {
+     "resource_id": "9fe0895c-c847-4cd2-a55b-ebeb020be89d",
+     "title": "做新时代教书育人的好教师(八)",
+     "seconds": 517,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 27
+    },
+    {
+     "resource_id": "83630776-79cd-4638-80b6-976298ad2eed",
+     "title": "站在辽阔的时代舞台上以文化人、以美润心(一)",
+     "seconds": 711,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 28
+    },
+    {
+     "resource_id": "9e58bc77-be20-4375-ab63-f469d2f451bd",
+     "title": "站在辽阔的时代舞台上以文化人、以美润心(二)",
+     "seconds": 635,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 29
+    },
+    {
+     "resource_id": "ba0ae2cf-98f2-4b64-b814-15b52b6f94ba",
+     "title": "站在辽阔的时代舞台上以文化人、以美润心(三)",
+     "seconds": 738,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 30
+    },
+    {
+     "resource_id": "aae47692-de79-41aa-9050-3bfb8cd85f8e",
+     "title": "站在辽阔的时代舞台上以文化人、以美润心(四)",
+     "seconds": 868,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 31
+    },
+    {
+     "resource_id": "4be0cfa4-4759-4548-a9e1-abe9a5ec19ca",
+     "title": "站在辽阔的时代舞台上以文化人、以美润心(五)",
+     "seconds": 750,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 32
+    },
+    {
+     "resource_id": "288b58cd-c5ec-4e7e-bc5c-99a8dcb6cc0f",
+     "title": "站在辽阔的时代舞台上以文化人、以美润心(六)",
+     "seconds": 461,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 33
+    },
+    {
+     "resource_id": "fcf42400-4a09-4ef1-b1e3-41b23d7cf759",
+     "title": "让教育家精神成为广大教师的自觉追求(一)",
+     "seconds": 600,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 34
+    },
+    {
+     "resource_id": "839e43fd-ae3c-454d-a0fa-4eddf47c42e4",
+     "title": "让教育家精神成为广大教师的自觉追求(二)",
+     "seconds": 794,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 35
+    },
+    {
+     "resource_id": "aeeda50d-fca8-459b-a7a2-cc0dddedd3d5",
+     "title": "让教育家精神成为广大教师的自觉追求(三)",
+     "seconds": 974,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 36
+    },
+    {
+     "resource_id": "7a82487f-c439-46fe-af0b-af9e1e125414",
+     "title": "让教育家精神成为广大教师的自觉追求(四)",
+     "seconds": 1075,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 37
+    },
+    {
+     "resource_id": "f83f0635-5e9b-4493-a33d-7e4125e45043",
+     "title": "让教育家精神成为广大教师的自觉追求(五)",
+     "seconds": 485,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 38
+    },
+    {
+     "resource_id": "da6c61ff-8d40-4770-8664-3b5ff4dd81b4",
+     "title": "让教育家精神成为广大教师的自觉追求(六)",
+     "seconds": 861,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 39
+    },
+    {
+     "resource_id": "f0ddf306-c97f-4e84-a4cb-18b445bd6848",
+     "title": "让教育家精神凝聚广大教师的价值共识(一)",
+     "seconds": 1245,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 40
+    },
+    {
+     "resource_id": "39f9cd1b-c3c6-481f-a84f-5b8cf8f8a031",
+     "title": "让教育家精神凝聚广大教师的价值共识(二)",
+     "seconds": 831,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 41
+    },
+    {
+     "resource_id": "cdc531dc-412f-4d34-bf64-c3c1bca0b301",
+     "title": "让教育家精神凝聚广大教师的价值共识(三)",
+     "seconds": 606,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 42
+    },
+    {
+     "resource_id": "fa038993-f641-4eba-a9a8-e4124d0da33b",
+     "title": "让教育家精神凝聚广大教师的价值共识(四)",
+     "seconds": 974,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 43
+    },
+    {
+     "resource_id": "0c3a2ab4-ad3a-4214-97df-635bc683461c",
+     "title": "让教育家精神凝聚广大教师的价值共识(五)",
+     "seconds": 1031,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 44
+    },
+    {
+     "resource_id": "9c55f4b9-9eb8-4858-8fa1-d68a83fa5dc7",
+     "title": "让教育家精神凝聚广大教师的价值共识(六)",
+     "seconds": 1002,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 45
+    },
+    {
+     "resource_id": "4539433b-0622-428f-bdbc-b7b614b43e7d",
+     "title": "让教育家精神凝聚广大教师的价值共识(七)",
+     "seconds": 1122,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 46
+    },
+    {
+     "resource_id": "946dc3d3-dd00-46fc-9fcf-1e6235d4b19e",
+     "title": "弘扬教育家精神 讲好教师育人故事(一)",
+     "seconds": 858,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 47
+    },
+    {
+     "resource_id": "8103c3bc-6837-4e63-ba0b-58ef1958f0a8",
+     "title": "弘扬教育家精神 讲好教师育人故事(二)",
+     "seconds": 967,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 48
+    },
+    {
+     "resource_id": "55bac211-cc29-42d4-a74f-8a2957dc2fdb",
+     "title": "弘扬教育家精神 讲好教师育人故事(三)",
+     "seconds": 702,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 49
+    },
+    {
+     "resource_id": "55beedce-d8b4-4957-99f7-d60c7ead719a",
+     "title": "从仰望到追随——教育家精神薪火相传(一)",
+     "seconds": 780,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 50
+    },
+    {
+     "resource_id": "f394cedf-e680-416d-a0e2-ff028359e5d3",
+     "title": "从仰望到追随——教育家精神薪火相传(二)",
+     "seconds": 865,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 51
+    },
+    {
+     "resource_id": "64b965c1-8d28-4e85-af11-aef0ad8fe5a9",
+     "title": "从仰望到追随——教育家精神薪火相传(三)",
+     "seconds": 1031,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 52
+    },
+    {
+     "resource_id": "2dffeafc-71f6-4d8c-9d26-dba3327d6812",
+     "title": "从仰望到追随——教育家精神薪火相传(四)",
+     "seconds": 765,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 53
+    },
+    {
+     "resource_id": "483d86ff-84fd-4f7b-9d79-586c3a5c1956",
+     "title": "启智润心温暖同行——一名小学班主任的育人故事(一)",
+     "seconds": 1066,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 54
+    },
+    {
+     "resource_id": "e1b182ae-ec97-42e4-a8c8-26d81f25dc5c",
+     "title": "启智润心温暖同行——一名小学班主任的育人故事(二)",
+     "seconds": 935,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 55
+    },
+    {
+     "resource_id": "886d4031-1e41-4e4c-bfa0-d53e0e5aed7c",
+     "title": "启智润心温暖同行——一名小学班主任的育人故事(三)",
+     "seconds": 906,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 56
+    },
+    {
+     "resource_id": "d78ee5d1-29b8-4c8c-a823-2d15de3bb550",
+     "title": "启智润心温暖同行——一名小学班主任的育人故事(四)",
+     "seconds": 994,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 57
+    },
+    {
+     "resource_id": "4826a859-3a95-4b63-84ea-46536efbca8f",
+     "title": "启智润心温暖同行——一名小学班主任的育人故事(五)",
+     "seconds": 1017,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 58
+    },
+    {
+     "resource_id": "4a824d3b-3454-4dd7-8e40-a1b78977127f",
+     "title": "启智润心温暖同行——一名小学班主任的育人故事(六)",
+     "seconds": 876,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 59
+    },
+    {
+     "resource_id": "27de3915-47d2-4d65-a168-d475218ac368",
+     "title": "弘扬教育家精神 做新时代好老师",
+     "seconds": 186,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 60
+    },
+    {
+     "resource_id": "65530921-d855-40c6-a81a-8f87e30ae120",
+     "title": "第一讲-弘扬教育家精神的根本遵循1",
+     "seconds": 1389,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 61
+    },
+    {
+     "resource_id": "23580d84-24a5-4ede-ace9-d976d76a98ad",
+     "title": "第一讲-弘扬教育家精神的根本遵循2",
+     "seconds": 908,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 62
+    },
+    {
+     "resource_id": "f45c2386-7cba-4854-8a59-b71deee5fea2",
+     "title": "第一讲-弘扬教育家精神的根本遵循3",
+     "seconds": 1005,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 63
+    },
+    {
+     "resource_id": "7b974d52-5779-4432-8379-f16b459a0921",
+     "title": "第二讲-坚定心有大我、至诚报国的理想信念1",
+     "seconds": 1054,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 64
+    },
+    {
+     "resource_id": "00579cf6-9fe6-4281-8ce4-f30a1e0c11d9",
+     "title": "第二讲-坚定心有大我、至诚报国的理想信念2",
+     "seconds": 732,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 65
+    },
+    {
+     "resource_id": "e53fc89c-af6a-4770-bacf-76b167a62b82",
+     "title": "第三讲-陶冶言为士则、行为世范的道德情操1",
+     "seconds": 968,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 66
+    },
+    {
+     "resource_id": "427ae5c2-11fc-4de1-b4e0-db084debb0d7",
+     "title": "第三讲-陶冶言为士则、行为世范的道德情操2",
+     "seconds": 1175,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 67
+    },
+    {
+     "resource_id": "d426ac92-5352-456d-9409-2b7f557fdd97",
+     "title": "第四讲-涵养启智润心、因材施教的育人智慧1",
+     "seconds": 949,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 68
+    },
+    {
+     "resource_id": "fa88ba68-98d4-4546-bb44-1bbb7277eb68",
+     "title": "第四讲-涵养启智润心、因材施教的育人智慧2",
+     "seconds": 983,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 69
+    },
+    {
+     "resource_id": "3f0898f6-b903-405f-a803-fa6dcd776ab2",
+     "title": "第五讲-秉持勤学笃行、求是创新的躬耕态度1",
+     "seconds": 926,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 70
+    },
+    {
+     "resource_id": "86ed9b7b-de55-4fdc-bddd-f06d8e0ab087",
+     "title": "第五讲-秉持勤学笃行、求是创新的躬耕态度2",
+     "seconds": 1038,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 71
+    },
+    {
+     "resource_id": "4d2af589-5ad8-41fd-8a7f-cfde2735a5d4",
+     "title": "第六讲-勤修乐教爱生、甘于奉献的仁爱之心1",
+     "seconds": 826,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 72
+    },
+    {
+     "resource_id": "a918933f-b3e5-4ff4-a9e5-5cbedb71fb87",
+     "title": "第六讲-勤修乐教爱生、甘于奉献的仁爱之心2",
+     "seconds": 1213,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 73
+    },
+    {
+     "resource_id": "517b3346-3398-4998-84cd-12d9697627db",
+     "title": "第七讲-树立胸怀天下、以文化人的弘道追求1",
+     "seconds": 993,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 74
+    },
+    {
+     "resource_id": "2bed8318-0048-46d2-90a7-89f18ffd63f3",
+     "title": "第七讲-树立胸怀天下、以文化人的弘道追求2",
+     "seconds": 810,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 75
+    },
+    {
+     "resource_id": "32715e0a-30e1-4ef4-bb11-88ebddcdac39",
+     "title": "第八讲-弘扬教育家精神的文化底蕴1",
+     "seconds": 670,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 76
+    },
+    {
+     "resource_id": "d57fc32e-ffff-4dc4-b589-7f550c534eee",
+     "title": "第八讲-弘扬教育家精神的文化底蕴3",
+     "seconds": 384,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 77
+    },
+    {
+     "resource_id": "0a6e3d0f-c52c-4bf3-bf81-68b3f78d997d",
+     "title": "第九讲-弘扬教育家精神的世界意义1",
+     "seconds": 1052,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 78
+    },
+    {
+     "resource_id": "3c9007d9-739d-499e-84ae-61728f0fc759",
+     "title": "第九讲-弘扬教育家精神的世界意义2",
+     "seconds": 1371,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 79
+    },
+    {
+     "resource_id": "511f8fb6-570b-4ca7-a371-3ca1548b4280",
+     "title": "第九讲-弘扬教育家精神的世界意义3",
+     "seconds": 808,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 80
+    },
+    {
+     "resource_id": "dadea6b8-0463-4541-a785-8e25a773b2b2",
+     "title": "第十讲-弘扬教育家精神 争当新时代好老师1",
+     "seconds": 666,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 81
+    },
+    {
+     "resource_id": "959bd131-3132-4609-bac7-7a81b48701ec",
+     "title": "第十讲-弘扬教育家精神 争当新时代好老师2",
+     "seconds": 643,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 82
+    },
+    {
+     "resource_id": "1cbb6ae0-6f09-4927-9827-094fa00bea77",
+     "title": "第十讲-弘扬教育家精神 争当新时代好老师3",
+     "seconds": 484,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 83
+    },
+    {
+     "resource_id": "5d9440ff-1516-4808-8b3c-c6194238288c",
+     "title": "第十一讲-弘扬教育家精神的六维内涵1",
+     "seconds": 1067,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 84
+    },
+    {
+     "resource_id": "8e414077-e8e2-4a63-b737-39692d3c676c",
+     "title": "第十一讲-弘扬教育家精神的六维内涵2",
+     "seconds": 718,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 85
+    },
+    {
+     "resource_id": "74c83e87-2b24-4af1-bb20-cc4493f5781f",
+     "title": "第十一讲-弘扬教育家精神的六维内涵3",
+     "seconds": 884,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 86
+    },
+    {
+     "resource_id": "9d271051-8c8f-446e-850f-4bc759b940a3",
+     "title": "国培专业课课程宣传片（宣发版）",
+     "seconds": 179,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 87
+    },
+    {
+     "resource_id": "60c423dc-a5ee-4950-9046-0e22eba8d966",
+     "title": "教育家精神的理论内涵与历史渊源01",
+     "seconds": 1733,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 88
+    },
+    {
+     "resource_id": "9d697d07-e52e-4ec1-b0a5-091859192efa",
+     "title": "教育家精神的理论内涵与历史渊源02",
+     "seconds": 1086,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 89
+    },
+    {
+     "resource_id": "dc29f5b3-de5d-45ed-a4cb-f55b0c623447",
+     "title": "教育家精神的时代价值与实践路径01",
+     "seconds": 1447,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 90
+    },
+    {
+     "resource_id": "1332a7a9-7d83-4b08-ba78-31926061faba",
+     "title": "教育家精神的时代价值与实践路径02",
+     "seconds": 1074,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 91
+    },
+    {
+     "resource_id": "816dfc4e-09e8-4344-85de-de5c2837ed78",
+     "title": "用教育家精神点亮课堂01",
+     "seconds": 1304,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 92
+    },
+    {
+     "resource_id": "ab40ef7c-164f-42ce-a625-adaa85654f0b",
+     "title": "用教育家精神点亮课堂02",
+     "seconds": 1194,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 93
+    },
+    {
+     "resource_id": "7f6a0c6e-d6d1-44c9-bacc-886a566ab16d",
+     "title": "践行教育家精神 照亮学生全面发展之路01",
+     "seconds": 1735,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 94
+    },
+    {
+     "resource_id": "2e81bc70-a17b-41ad-b56c-a6b47fa2c99e",
+     "title": "践行教育家精神 照亮学生全面发展之路02",
+     "seconds": 935,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 95
+    },
+    {
+     "resource_id": "a5a1560a-5da6-408b-9e88-7b43d89b97c6",
+     "title": "教育家精神培育在线课程宣发片",
+     "seconds": 141,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 96
+    },
+    {
+     "resource_id": "e2de5a0b-04e5-4d85-9e61-a6a5f2a08b2a",
+     "title": "弘扬教育家精神的时代坐标01",
+     "seconds": 1533,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 97
+    },
+    {
+     "resource_id": "0b87c834-3b3b-4fd7-a6a7-9c63e2332c31",
+     "title": "弘扬教育家精神的时代坐标02",
+     "seconds": 1796,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 98
+    },
+    {
+     "resource_id": "8b1b819a-9202-49bd-8fa8-8a7a214fc712",
+     "title": "新时代“四有”好老师的时代诉求01",
+     "seconds": 1256,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 99
+    },
+    {
+     "resource_id": "3b573a25-fba1-4a3d-bb76-9a6b3c6ee6ae",
+     "title": "新时代“四有”好老师的时代诉求02",
+     "seconds": 1232,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 100
+    },
+    {
+     "resource_id": "bedb7c36-f46c-4f94-84ea-a97684a05ee0",
+     "title": "新时代教师道德修养01",
+     "seconds": 1434,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 101
+    },
+    {
+     "resource_id": "815119e9-f1a3-4a4b-979e-0ea80b71c13d",
+     "title": "新时代教师道德修养02",
+     "seconds": 1695,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 102
+    },
+    {
+     "resource_id": "9dcf3d5f-de14-4f2a-b4f4-6941ef55ac5f",
+     "title": "新时代“四有”好老师的培养优化01",
+     "seconds": 1570,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 103
+    },
+    {
+     "resource_id": "818a70ff-a702-460a-8e0f-c52ca03f0732",
+     "title": "新时代“四有”好老师的培养优化02",
+     "seconds": 1553,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 104
+    },
+    {
+     "resource_id": "140bccd7-2cc4-4a70-a3ed-78aa7500bc72",
+     "title": "教育家精神的提出01",
+     "seconds": 1293,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 105
+    },
+    {
+     "resource_id": "507ad659-9d83-402d-9111-8a6b2fb58872",
+     "title": "教育家精神的提出02",
+     "seconds": 1263,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 106
+    },
+    {
+     "resource_id": "d038141a-6c1e-4184-822b-7b53f7062686",
+     "title": "新时代教育改革发展对研究型教师的呼唤01",
+     "seconds": 1308,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 107
+    },
+    {
+     "resource_id": "b7e00bbc-aaf7-4a36-a63d-c7db9b2caf4f",
+     "title": "新时代教育改革发展对研究型教师的呼唤02",
+     "seconds": 1469,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 108
+    },
+    {
+     "resource_id": "9f2a6e75-a3d2-4fe0-9a8b-982e3ff93a00",
+     "title": "新时代研究型教师的素养结构01",
+     "seconds": 1205,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 109
+    },
+    {
+     "resource_id": "6511791d-d965-4754-ac72-92ddd7dc5428",
+     "title": "新时代研究型教师的素养结构02",
+     "seconds": 1248,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 110
+    },
+    {
+     "resource_id": "bc8ac5e1-027a-4445-9113-a156bd794e0a",
+     "title": "新时代研究型教师的发展策略和组织支持01",
+     "seconds": 1759,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 111
+    },
+    {
+     "resource_id": "359415c8-cedc-4dd0-a91d-ad7b6f80c077",
+     "title": "新时代研究型教师的发展策略和组织支持02",
+     "seconds": 1448,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 112
+    },
+    {
+     "resource_id": "69e43c6a-46d7-4bd9-b295-6a4420e0a589",
+     "title": "恪守职业道德学习教育家精神01",
+     "seconds": 1440,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 113
+    },
+    {
+     "resource_id": "56638947-b48b-4dab-86c4-1527997b51e1",
+     "title": "恪守职业道德学习教育家精神02",
+     "seconds": 1407,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 114
+    },
+    {
+     "resource_id": "b29820ed-0d06-4117-ad39-5258a0cf436a",
+     "title": "以教育家精神为引领，构建新时代中小学教师专业伦理01",
+     "seconds": 1228,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 115
+    },
+    {
+     "resource_id": "e185cfca-ecdc-4d28-bb70-ea93cf8832d9",
+     "title": "以教育家精神为引领，构建新时代中小学教师专业伦理02",
+     "seconds": 1365,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 116
+    },
+    {
+     "resource_id": "47213930-0e8c-443d-aa34-2c785a58222f",
+     "title": "以教育家精神为引领，构建新时代中小学教师专业伦理03",
+     "seconds": 1200,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 117
+    },
+    {
+     "resource_id": "b39f6ae6-423b-4a0c-8ff2-3e688a04e5b6",
+     "title": "丁美珍：让每位孩子眼里都有光",
+     "seconds": 376,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 118
+    },
+    {
+     "resource_id": "ccc67222-34e6-4fc9-a837-f54d684d062c",
+     "title": "付英飞：以爱为翼",
+     "seconds": 364,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 119
+    },
+    {
+     "resource_id": "c180ffec-6ba0-45a5-87a7-2754a1866224",
+     "title": "任明杰：在村小做有趣的教育",
+     "seconds": 408,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 120
+    },
+    {
+     "resource_id": "0253bb2d-847d-4c4c-b355-73fb6cfbf4fb",
+     "title": "党红妮：让星光在掌心绽放",
+     "seconds": 426,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 121
+    },
+    {
+     "resource_id": "681b9ead-707a-4dd3-8091-63e098b58254",
+     "title": "兰臻：千颗种子亮山乡",
+     "seconds": 394,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 122
+    },
+    {
+     "resource_id": "c212ff56-4b17-45dc-9990-2aef6a4d10d7",
+     "title": "古桑曲珍：爱的事业  无悔的选择",
+     "seconds": 407,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 123
+    },
+    {
+     "resource_id": "e69ea46d-9cb6-4770-b560-fea427781a44",
+     "title": "周贤怡：向阳红花遍地开",
+     "seconds": 396,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 124
+    },
+    {
+     "resource_id": "889ac1df-0503-46fd-b481-6de549ea6f39",
+     "title": "尹才华：一生边疆情  戈壁育桃李",
+     "seconds": 424,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 125
+    },
+    {
+     "resource_id": "8ac12dcd-c0bb-4a9b-b579-65f19a451ef4",
+     "title": "张彦：看见成长  用心呵护每一寸光",
+     "seconds": 399,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 126
+    },
+    {
+     "resource_id": "cabed842-a6c7-43f4-9c31-31ee66c89383",
+     "title": "杨毛吉：爱心点亮希望  行动传递温暖",
+     "seconds": 358,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 127
+    },
+    {
+     "resource_id": "31576a37-4b5e-472e-b9e0-e89f45309fb0",
+     "title": "杨洋：小小肩膀  大大梦想",
+     "seconds": 360,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 128
+    },
+    {
+     "resource_id": "d5de190f-ec1b-4c9f-82c6-19b5bb182226",
+     "title": "欧阳陵江：锤炼匠心  托举未来",
+     "seconds": 375,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 129
+    },
+    {
+     "resource_id": "9a2ea241-3d71-44f7-b668-d8e2ae845994",
+     "title": "水柏年：扎根海岛  点亮星海",
+     "seconds": 332,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 130
+    },
+    {
+     "resource_id": "75270fba-a882-4c2d-8b9d-b024b3c73edb",
+     "title": "肖惠文：笛韵润乡土  声声伴成长",
+     "seconds": 371,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 131
+    },
+    {
+     "resource_id": "140b57f2-b50b-414c-a5f5-3f68aab066c1",
+     "title": "胡嵘苹：跨越山海传薪火  科创思政润童心",
+     "seconds": 416,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 132
+    },
+    {
+     "resource_id": "4be193eb-3de2-45d7-8de4-4820b96ec21b",
+     "title": "胡方圆：冰火淬炼  育人报国",
+     "seconds": 368,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 133
+    },
+    {
+     "resource_id": "676e8ae8-af83-4a23-8382-b35250cfa7be",
+     "title": "薄宜勇：归零  启程",
+     "seconds": 356,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 134
+    },
+    {
+     "resource_id": "b2d65518-b570-4448-b942-41eade22f647",
+     "title": "解玮：爱，让每一个孩子被看见",
+     "seconds": 336,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 135
+    },
+    {
+     "resource_id": "90bb7cd0-285b-4ce6-aa86-f4bbbc6d78e2",
+     "title": "邵瑜：陪着“蜗牛”去散步",
+     "seconds": 371,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 136
+    },
+    {
+     "resource_id": "16daaab3-868b-4375-8c40-6c34553ddda5",
+     "title": "陆成文：三百万分之一的力量",
+     "seconds": 355,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 137
+    },
+    {
+     "resource_id": "2fb62ae9-190b-41a3-8af3-56b3687bedd6",
+     "title": "陈军：爱国奋斗  铸魂育人",
+     "seconds": 378,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 138
+    },
+    {
+     "resource_id": "83af3c57-7d2f-46e0-a3a7-90d741375b0b",
+     "title": "陈璇：为国家哪何曾半日闲空",
+     "seconds": 426,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 139
+    },
+    {
+     "resource_id": "0c4b2bbe-c58a-431c-b39e-36cec4ab726f",
+     "title": "颜业岸：舞出来的希望",
+     "seconds": 395,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 140
+    },
+    {
+     "resource_id": "902dc625-c777-4c41-9b70-eed968fef8ba",
+     "title": "马昱春：数学之花  点燃志趣",
+     "seconds": 321,
+     "course_id": "79d28f6c-0b8a-443d-bdda-a78165c462f3",
+     "order": 141
+    }
+   ]
+  },
+  {
+   "key": "course:165d9433-5486-43e4-926e-3f33b92635e4",
+   "title": "数智素养提升",
+   "kind": "course",
+   "cap": 3.0,
+   "sort": 41,
+   "courses": [
+    {
+     "id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "title": "数智素养提升",
+     "ti": 3.0,
+     "max_period": "3",
+     "lib_id": "bb042e69-9a11-49a1-af22-0c3fab2e92b9"
+    }
+   ],
+   "resources": [
+    {
+     "resource_id": "64c2bf2c-c23e-47f8-8dcf-bccc203174b6",
+     "title": "01-引言",
+     "seconds": 1050,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 1
+    },
+    {
+     "resource_id": "17aba793-1778-4836-bba5-0ea5f8c4e63e",
+     "title": "02-人工智能的源头和历史",
+     "seconds": 983,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 2
+    },
+    {
+     "resource_id": "12cf7697-505c-43b4-8301-acc85ec3afc4",
+     "title": "03-人工智能的丰硕之果与绚烂之花",
+     "seconds": 1215,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 3
+    },
+    {
+     "resource_id": "c90fb76e-9b5e-4999-8471-ae0c764d7387",
+     "title": "04-人工智能的繁茂之叶与茁壮之枝",
+     "seconds": 1151,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 4
+    },
+    {
+     "resource_id": "e5e4956b-0f0b-45aa-8b11-73b9969f37ca",
+     "title": "05-人工智能的遒劲之干与深厚之根",
+     "seconds": 1396,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 5
+    },
+    {
+     "resource_id": "b08bb82e-6a3e-448d-9e93-20743b193334",
+     "title": "06-一窥人工智能知识树的全貌",
+     "seconds": 1003,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 6
+    },
+    {
+     "resource_id": "69e9b390-ea96-432e-a589-53367d4cfc70",
+     "title": "07-人工智能通识教育的目标",
+     "seconds": 955,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 7
+    },
+    {
+     "resource_id": "b5370fcd-f433-4322-bbdd-547591cbcbb9",
+     "title": "08-案例（小学低段1-2年级）-玩转机器",
+     "seconds": 985,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 8
+    },
+    {
+     "resource_id": "8fb3ecd9-e60d-41f1-bdad-7bff3f90dbd3",
+     "title": "09-案例（小学中段3-4年级）-逻辑运算与或非",
+     "seconds": 945,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 9
+    },
+    {
+     "resource_id": "6e8113f5-1ad9-4c28-a0ef-3bd6e3432884",
+     "title": "10-案例-（小学中段3-4年级）图灵测试和中文房间",
+     "seconds": 1131,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 10
+    },
+    {
+     "resource_id": "f773fd3f-96ec-4379-a702-4b411d0fa2ce",
+     "title": "11-案例（小学中段3-4年级）-生成式人工智能通用大模型",
+     "seconds": 1006,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 11
+    },
+    {
+     "resource_id": "bbdd8e04-880c-4f93-8b6b-d9665dd1b951",
+     "title": "12-案例（小学中段3-4年级）人工智能伦理与机器人三定律",
+     "seconds": 981,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 12
+    },
+    {
+     "resource_id": "99bc3fbc-320e-49f9-8dd7-68e141993ef2",
+     "title": "13-案例（小学高段5-6年级）-田忌赛马与人工智能(上)",
+     "seconds": 826,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 13
+    },
+    {
+     "resource_id": "c1caec85-da06-49b2-a6b9-4bfa654033eb",
+     "title": "13-案例（小学高段5-6年级）-田忌赛马与人工智能(下)",
+     "seconds": 692,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 14
+    },
+    {
+     "resource_id": "cc22d183-a7e6-48aa-9aff-1266ccbb9d36",
+     "title": "14-案例（小学高段5-6年级）-有限理性假设与搜索",
+     "seconds": 829,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 15
+    },
+    {
+     "resource_id": "6ba2d234-41d5-4167-b141-3c0f22e1bc99",
+     "title": "15-案例（小学高段5-6年级）-人工神经网络",
+     "seconds": 861,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 16
+    },
+    {
+     "resource_id": "bd07a174-b75d-4563-b488-ce950ce0a090",
+     "title": "16-案例（初中）-永不消逝的电波",
+     "seconds": 957,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 17
+    },
+    {
+     "resource_id": "892cb07b-1ecd-44c1-9c78-0b89fd2cb8d6",
+     "title": "17-案例（初中）-交通道口红绿灯",
+     "seconds": 1014,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 18
+    },
+    {
+     "resource_id": "506ee447-8035-40f2-902f-beb51bace302",
+     "title": "18-案例（高中）-语音识别",
+     "seconds": 838,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 19
+    },
+    {
+     "resource_id": "0d51a814-d96f-43fc-998d-117cd2906d83",
+     "title": "19-总结-人工智能通识课的教学法与技术（上）",
+     "seconds": 1354,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 20
+    },
+    {
+     "resource_id": "2c20e709-324b-44e5-aa20-3dee2491c9d8",
+     "title": "19-总结-人工智能通识课的教学法与技术（下）",
+     "seconds": 1020,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 21
+    },
+    {
+     "resource_id": "ecfbf439-c4d7-4db5-ab7e-d7548611783b",
+     "title": "0成本AI工具链：破解小学英语故事续编“三难”的创新实践",
+     "seconds": 593,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 22
+    },
+    {
+     "resource_id": "912e5c7b-eda4-486e-b4fb-9e269ccfbb87",
+     "title": "AI伴学精灵 点亮视障学生英语学习之路",
+     "seconds": 469,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 23
+    },
+    {
+     "resource_id": "acba7ec2-2d9d-4036-b5d8-5aa2406db0a5",
+     "title": "AI伴学，让生字学习活起来——以二下第一课课后生字为例",
+     "seconds": 553,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 24
+    },
+    {
+     "resource_id": "bd3df777-2e85-438c-ba39-085af7720fb8",
+     "title": "AI助力初中生密码安全教育-构建 “问题驱动与实践导向”的探究体系",
+     "seconds": 545,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 25
+    },
+    {
+     "resource_id": "67c84e3a-d8fc-4a9b-b2b1-fbfc2341eba4",
+     "title": "AI学伴助力赤壁赋教学案例",
+     "seconds": 454,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 26
+    },
+    {
+     "resource_id": "a15fc92b-1e0c-4e0b-95a4-b17a56eda66b",
+     "title": "AI学伴助力学生习作评改",
+     "seconds": 598,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 27
+    },
+    {
+     "resource_id": "4bec27db-ac24-492f-9365-ff95090c03bc",
+     "title": "AI学伴赋能小学低段美术课——学生协作学习模式的路径研究",
+     "seconds": 582,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 28
+    },
+    {
+     "resource_id": "484c6402-8681-45d1-97a7-50cf3ba15059",
+     "title": "AI是怎么“看懂”世界的？——图像识别的秘密",
+     "seconds": 827,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 29
+    },
+    {
+     "resource_id": "c9b2ee15-ee5e-4482-b74c-d547133ff7b0",
+     "title": "AI编程助手在算法教学中的应用",
+     "seconds": 578,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 30
+    },
+    {
+     "resource_id": "5ab46915-b4f1-4603-a755-8382c632a55d",
+     "title": "AI让音频数字化“看得见”",
+     "seconds": 562,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 31
+    },
+    {
+     "resource_id": "42670ebd-7838-49e0-82be-ab19a47831af",
+     "title": "AI赋能3E教学模式---以人教版五年级下册 English party为例",
+     "seconds": 597,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 32
+    },
+    {
+     "resource_id": "fdc40e69-f22e-4a03-a9bd-f245c7c4e3b9",
+     "title": "AI赋能初中生物学单元整体的校本课程实践——以《制作津门四季浪漫果酒》一节为例",
+     "seconds": 579,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 33
+    },
+    {
+     "resource_id": "fe7522aa-4f89-482c-84b6-99777cee2c34",
+     "title": "AI赋能小学美育教学研究——基于即梦AI的羊毛毡定格动画教学实践",
+     "seconds": 550,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 34
+    },
+    {
+     "resource_id": "4f01fc67-7572-4f1c-8144-59443fb4755b",
+     "title": "AI赋能文言文深度学习——《鱼我所欲也》智慧教学实践",
+     "seconds": 567,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 35
+    },
+    {
+     "resource_id": "5e33dd3f-1ef4-48e2-b41f-1515f5a97647",
+     "title": "AI赋能的古诗教学革命——《饮湖上初晴后雨》深度实践",
+     "seconds": 548,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 36
+    },
+    {
+     "resource_id": "0bd49be8-f6a1-4ed1-9cd2-587d4616b9da",
+     "title": "AI赋能碳氧化物微观世界探究——基于智能学伴与实验模拟的混合式学习实践",
+     "seconds": 598,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 37
+    },
+    {
+     "resource_id": "c24aee58-f3e2-491d-837e-b06e6f092ef3",
+     "title": "AI赋能精准导学——提升高中英语语法填空正确率的探索",
+     "seconds": 569,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 38
+    },
+    {
+     "resource_id": "49e77401-3589-4d47-805e-424fc89afb8c",
+     "title": "AI赋能，点亮方圆——圆的认识教学创新案例",
+     "seconds": 585,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 39
+    },
+    {
+     "resource_id": "92f34dbf-0daf-450c-942d-c66cb52e9ba8",
+     "title": "AI辅助下的高中化学实验改进项目式教学",
+     "seconds": 507,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 40
+    },
+    {
+     "resource_id": "97b5f909-4509-4173-aa45-5b3555bdf7e3",
+     "title": "AI驱动跨学科助学创新：英语科学融合课助力高中人文与科学素养协同发展的教学实践",
+     "seconds": 590,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 41
+    },
+    {
+     "resource_id": "019342c4-0297-4f19-ba03-94f3adae6381",
+     "title": "“三月三”非遗主题跨学科教学评",
+     "seconds": 598,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 42
+    },
+    {
+     "resource_id": "b064072e-aef1-496e-9bc2-65bcdfd5260d",
+     "title": "“云学伴”智能体赋能小学语文整本书阅读的探索",
+     "seconds": 599,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 43
+    },
+    {
+     "resource_id": "84631e77-656e-4c28-ace3-2998b52fb977",
+     "title": "“诊-图-辅-荐”闭环的高中地理自主学习智能体",
+     "seconds": 591,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 44
+    },
+    {
+     "resource_id": "34266849-2336-48b2-92bf-3a0cff8df654",
+     "title": "人工智能在初中历史项目式学习中的应用——以开发隋唐文创产品为例",
+     "seconds": 571,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 45
+    },
+    {
+     "resource_id": "b0eb2756-8286-4054-9c3d-f8a3874f17ef",
+     "title": "人工智能赋能生物大单元教学、创造人机对话学习新形态",
+     "seconds": 873,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 46
+    },
+    {
+     "resource_id": "8dcc7d67-c77d-4eed-820e-7a51a44b6ed5",
+     "title": "人工智能赋能通用技术教育——利用AI工具“发现问题”",
+     "seconds": 531,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 47
+    },
+    {
+     "resource_id": "0b6b2dc4-01ea-484e-b01c-fc1e8402eeb4",
+     "title": "人工智能驱动高中化学“Fe3+和Fe2+的性质及相互转化”探究式学习",
+     "seconds": 595,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 48
+    },
+    {
+     "resource_id": "b73454b2-4a76-4ddc-944c-9fc39234e4af",
+     "title": "从绘本到通话：AI赋能幼儿园情绪故事的创生与体验",
+     "seconds": 546,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 49
+    },
+    {
+     "resource_id": "efd4432f-af8b-4ac0-a05b-fede8c294025",
+     "title": "在论辩中深入，在博弈中超越——AI助力思辨性写作",
+     "seconds": 592,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 50
+    },
+    {
+     "resource_id": "1ff38b83-93e8-4e93-a2c6-3938e457a8fa",
+     "title": "基于AI的小学科学虚拟实验创新实践--以“月相变化”交互平台开发为例",
+     "seconds": 471,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 51
+    },
+    {
+     "resource_id": "befbaf5c-d5f0-4b97-91b3-ad2398fb89d9",
+     "title": "基于“三个助手”平台，助力学生个性化学习 ——以一节英语续写习作指导课为例",
+     "seconds": 516,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 52
+    },
+    {
+     "resource_id": "ab1f5ec5-3326-416f-89e6-47cd221ea514",
+     "title": "基于“平均数”的跨学科跳绳教学与素养培育探究",
+     "seconds": 594,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 53
+    },
+    {
+     "resource_id": "c8a6dd14-08ee-4237-b1cc-3a3c3d6c60a7",
+     "title": "基于人工智能的物理实验分层智能指导与精准评估实践——以“测量小灯泡的电阻”实验为例",
+     "seconds": 599,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 54
+    },
+    {
+     "resource_id": "eb82e722-5d7c-4133-9c85-bd52bf4aafbc",
+     "title": "基于智能体的高三生物个性化错题管理方法",
+     "seconds": 572,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 55
+    },
+    {
+     "resource_id": "0dd4c0d6-1a8e-43b7-9c11-8863c09d85f2",
+     "title": "基于生成式人工智能的“支架式”英语写作辅导课例——以《介绍和田玉》为例基于生成式人工智能的“支架式”英语写作辅导课例——以《介绍和田玉》为例",
+     "seconds": 596,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 56
+    },
+    {
+     "resource_id": "50b91748-e19a-4ccc-8b4a-0f6c0dd63a21",
+     "title": "多智能体三通道助力：聋校小学整本书阅读沉浸式互动学习模式",
+     "seconds": 582,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 57
+    },
+    {
+     "resource_id": "d6339a7e-83cd-4dec-8eea-521c7d970957",
+     "title": "摆脱师资困境，规避思维惰化—应用“AI双师课堂”的跨学科教学实践案例",
+     "seconds": 589,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 58
+    },
+    {
+     "resource_id": "79f57da9-4b57-4000-8b93-82b62f5b63cc",
+     "title": "数字说话：AI赋能下的平均数探秘课",
+     "seconds": 502,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 59
+    },
+    {
+     "resource_id": "2f09b32a-4473-49c3-9fdc-3b92eb65d333",
+     "title": "智治积水，育见未来——人智协同构建海绵校园",
+     "seconds": 540,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 60
+    },
+    {
+     "resource_id": "2be6f7e8-38e1-4d76-8c63-7d4ef926bbe4",
+     "title": "智能体助力初中科学课堂教学创新",
+     "seconds": 568,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 61
+    },
+    {
+     "resource_id": "adde2470-dfbf-4854-83fa-463ee7539846",
+     "title": "智能体辅助科学文献阅读，促进生物学核心素养培育",
+     "seconds": 598,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 62
+    },
+    {
+     "resource_id": "1545fd99-9aa4-4614-91fb-afb082d6ed41",
+     "title": "智能识图小能手——机器如何识别图像模拟授课",
+     "seconds": 607,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 63
+    },
+    {
+     "resource_id": "4b23ce9e-7dc5-4910-889b-10ab19061689",
+     "title": "智辅化学探速率，AI赋能研反应——人工智能助力《化学反应速率的影响因素》高中化学教学案例",
+     "seconds": 599,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 64
+    },
+    {
+     "resource_id": "6e04c8b3-c4bf-490e-9665-3d34d029353c",
+     "title": "智课・智效，悟形・悟情・悟法 ——AI 赋能《西游记》整本书阅读推进课教学案例",
+     "seconds": 551,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 65
+    },
+    {
+     "resource_id": "bc54ca1e-875a-472f-930e-c5c4d2398329",
+     "title": "燃烧与灭火",
+     "seconds": 528,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 66
+    },
+    {
+     "resource_id": "bdfc26e3-70cf-4830-a18f-57c30e3f69ef",
+     "title": "精准化堵，AI赋能解决高中生物自主学习的困境—以光合作用的原理为例",
+     "seconds": 593,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 67
+    },
+    {
+     "resource_id": "f71ef12e-c7d0-493c-ac24-112cd79fb36b",
+     "title": "精准学习：基于智慧平台赋能高中生编程学习的案例实践",
+     "seconds": 534,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 68
+    },
+    {
+     "resource_id": "f2278c88-9ac7-44c4-ad6b-d1b510cb60a8",
+     "title": "职业大不同",
+     "seconds": 436,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 69
+    },
+    {
+     "resource_id": "b218b195-207b-46d6-a74c-233fe53df701",
+     "title": "自研D-Lab Ai赋能物理实验教学",
+     "seconds": 552,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 70
+    },
+    {
+     "resource_id": "0f2a70df-4463-4019-99ff-13d6f1033671",
+     "title": "诗画 ·数字 · 意境：《山居秋暝AI》融合教学的诗意案例",
+     "seconds": 524,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 71
+    },
+    {
+     "resource_id": "d7275c1c-36f8-4141-af85-3ec5eeb761e9",
+     "title": "趣味动漫",
+     "seconds": 577,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 72
+    },
+    {
+     "resource_id": "4ce9202f-4d37-4c5e-92c6-d47c33df8010",
+     "title": "错题研习应用",
+     "seconds": 554,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 73
+    },
+    {
+     "resource_id": "7dcae8ee-c50c-4cb8-8c23-630757c30507",
+     "title": "零风险·智诊断：AI驱动的离子共存虚拟实训工具开发与助学实效",
+     "seconds": 574,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 74
+    },
+    {
+     "resource_id": "62cfdccc-46e1-4de1-9b96-d65552d3d3b3",
+     "title": "飞书 AI 赋能少数民族地区城镇小学语文课外阅读教学——“童声传古韵、故事环游记” 案例",
+     "seconds": 573,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 75
+    },
+    {
+     "resource_id": "86559308-2161-493d-aca4-4d3fb209f2da",
+     "title": "馆校协同·双师双研：人工智能赋能跨学科育人新图景——以《与城市共成长——筑梦苏河》为例",
+     "seconds": 596,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 76
+    },
+    {
+     "resource_id": "2c4b9cb4-e048-4fdd-951a-543cc31c0838",
+     "title": "AI赋能古诗教学新路径：以《清平乐·村居》为例的智慧课堂实践",
+     "seconds": 596,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 77
+    },
+    {
+     "resource_id": "ad51da6e-aac5-409d-8a9f-2019517ed29c",
+     "title": "基于人工智能的汉字文化教学创新实践——以《天上的镰刀——月》为例",
+     "seconds": 587,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 78
+    },
+    {
+     "resource_id": "7f585434-5bc8-49a9-89c1-3152b7ed8bd7",
+     "title": "种子的旅行——AI植物小博士",
+     "seconds": 467,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 79
+    },
+    {
+     "resource_id": "b6703a6a-3ce0-42be-8305-cdae3ccf4561",
+     "title": "AI 智链语文课堂：《丁香结》—— 文本解读与情感体悟的个性化学习生态构建",
+     "seconds": 600,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 80
+    },
+    {
+     "resource_id": "e689d794-d280-4f7d-b019-ccbca3d6addf",
+     "title": "AI 赋能《伯牙鼓琴》：三阶协同中的精准备课实践案例",
+     "seconds": 434,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 81
+    },
+    {
+     "resource_id": "55f2e06c-35bd-4fb2-b8cb-eb396fd3cd63",
+     "title": "AI 赋能高二语文：古诗词赏析薄弱点精准练习教学实践",
+     "seconds": 593,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 82
+    },
+    {
+     "resource_id": "cfd3d588-59bd-483c-8822-59a8948d70e0",
+     "title": "AI 驱动的小学语文跨学科教学 —— 以四年级上册《观潮》为例",
+     "seconds": 496,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 83
+    },
+    {
+     "resource_id": "f1509c5f-3048-4946-b183-e7aa66a2258b",
+     "title": "AIGC赋能初中生物学跨学科实践",
+     "seconds": 594,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 84
+    },
+    {
+     "resource_id": "869b991b-0195-4c54-937b-988e0c2463f6",
+     "title": "AI“动”察抛物线—以二次函数的图象和性质为例",
+     "seconds": 525,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 85
+    },
+    {
+     "resource_id": "46251a16-f3d9-486d-acd1-15d70855008e",
+     "title": "AI“声”动课堂：基于学情的初中英语个性化听力资源创生与实践",
+     "seconds": 438,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 86
+    },
+    {
+     "resource_id": "14f6fa08-19cb-4844-83e9-40c93119baa5",
+     "title": "AI“智”引复习路，乘法“慧”通知识网",
+     "seconds": 539,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 87
+    },
+    {
+     "resource_id": "b050da73-51b8-4916-ae3e-6450789c004f",
+     "title": "AI助力《平行四边形的性质》智慧课堂实践",
+     "seconds": 545,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 88
+    },
+    {
+     "resource_id": "fea45deb-2910-45d6-b6ae-9ba5157ac293",
+     "title": "AI助力下的诗词PBL探索——《念奴娇·过洞庭》的项目式教学实践",
+     "seconds": 562,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 89
+    },
+    {
+     "resource_id": "8d812768-7f5c-4173-8747-6ef793d2099f",
+     "title": "AI助力古诗教学——以《早发白帝城》为例",
+     "seconds": 584,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 90
+    },
+    {
+     "resource_id": "a216c1a4-dc88-40c2-945b-5b2b29ac3710",
+     "title": "AI助力小学数学互动工具的制作与应用",
+     "seconds": 485,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 91
+    },
+    {
+     "resource_id": "8e10dadb-73d4-49db-a5e3-884bf5337220",
+     "title": "AI助教：虚拟仿真实验的个性化设计与教学实践",
+     "seconds": 593,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 92
+    },
+    {
+     "resource_id": "c73dda7d-0474-45f4-be6e-dbaef401c8f2",
+     "title": "AI协同赋能 精准突破难点—以人教版八年级上册Unit 8 “How do you make a banana milk shake”为例",
+     "seconds": 564,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 93
+    },
+    {
+     "resource_id": "3f232edd-0802-43e5-b59c-7cdccd648290",
+     "title": "AI定制虚拟仿真实验赋能教师深度备课",
+     "seconds": 595,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 94
+    },
+    {
+     "resource_id": "61e69145-3d75-425a-bbca-c40e0a7a71cd",
+     "title": "AI巧助力，传奇趣探寻——以人教版高中英语Unit3Living Lengs阅读教学为例",
+     "seconds": 559,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 95
+    },
+    {
+     "resource_id": "d541d5b0-178b-43ee-9e80-0be17919a304",
+     "title": "AI新动能，课堂新阵营——AI辅助下《蜜蜂》教学设计案例",
+     "seconds": 574,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 96
+    },
+    {
+     "resource_id": "0cf8892d-8485-4de5-a2dd-28491484960e",
+     "title": "AI智能技术驱动下的高中数学教学变革新探索",
+     "seconds": 558,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 97
+    },
+    {
+     "resource_id": "f10d8739-510d-4b0a-a532-e83646516479",
+     "title": "AI智配多班，分层共生新课堂",
+     "seconds": 584,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 98
+    },
+    {
+     "resource_id": "19a65a41-e7ff-4dbb-a40e-d61643becb6a",
+     "title": "AI浸润花香叩启情感心房——小学语文《桂花雨》教学实践探索",
+     "seconds": 582,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 99
+    },
+    {
+     "resource_id": "6314d0b0-12fb-4a1d-b580-d4cda252b22d",
+     "title": "AI点亮汉字瑰宝，赋能小学道德与法治课堂——文化传承新实践",
+     "seconds": 557,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 100
+    },
+    {
+     "resource_id": "691b7a1b-d507-4639-97f4-ae1f36ac58ca",
+     "title": "AI破“椭”局——双平台协同助力几何实验创新设计",
+     "seconds": 573,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 101
+    },
+    {
+     "resource_id": "9437eddc-83e5-40f1-b2c3-060230db80df",
+     "title": "AI破解川娃区分前后鼻音难题 ——以统编版语文二年级下册《写字表》生字为例",
+     "seconds": 597,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 102
+    },
+    {
+     "resource_id": "75881a94-1a13-4cf2-8ea6-c3c958a680a9",
+     "title": "AI穿越数学史：三角形面积的沉浸式教学探索",
+     "seconds": 595,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 103
+    },
+    {
+     "resource_id": "be885a2b-997a-4b84-8b91-2dc013a09d50",
+     "title": "AI绘境•诗意共生——田园诗词沉浸式教学的数字化转型",
+     "seconds": 511,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 104
+    },
+    {
+     "resource_id": "e2391c9f-4b30-4955-8c91-033e071ea597",
+     "title": "AI认知伙伴：泡菜亚硝酸盐检测的跨学科共创实践",
+     "seconds": 566,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 105
+    },
+    {
+     "resource_id": "dd9cfdca-bcc9-4a7b-970e-708ef0c36720",
+     "title": "AI赋能 智绘地图：人工智能辅助下的传统村落分布探究课",
+     "seconds": 494,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 106
+    },
+    {
+     "resource_id": "4c98ab73-43ed-4a43-a116-7af3a7a5eb57",
+     "title": "AI赋能VR探秘细胞内部微观世界",
+     "seconds": 488,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 107
+    },
+    {
+     "resource_id": "59781885-0342-427c-a1f0-204481ecbb28",
+     "title": "AI赋能《Explore Peru》英语课堂——VR 全景与游戏化习题的沉浸式教学实践",
+     "seconds": 522,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 108
+    },
+    {
+     "resource_id": "ef3349b1-8c99-4675-b438-c05166b2ee0b",
+     "title": "AI赋能・素养育人：“双主三阶四素”高中英语教学范式",
+     "seconds": 537,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 109
+    },
+    {
+     "resource_id": "02725785-e459-41a0-bb21-8bd8237cd859",
+     "title": "AI赋能下小学文言文的教学新范式——以六年级上册《伯牙鼓琴》为例",
+     "seconds": 565,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 110
+    },
+    {
+     "resource_id": "2cd14994-2875-4e65-9486-e153d88034b2",
+     "title": "AI赋能习作教学：《推荐好地方》精准点评与成长跟踪实践",
+     "seconds": 598,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 111
+    },
+    {
+     "resource_id": "ddb92b02-daf7-4407-bbe1-5d998a8d46b8",
+     "title": "AI赋能传统吟诵智构思维图谱——小学三年级传统节日结构化教学创新案例",
+     "seconds": 536,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 112
+    },
+    {
+     "resource_id": "b4fc81ce-bd73-4353-82aa-bf2addcfe9a5",
+     "title": "AI赋能元宇宙数字场馆融入科学课堂教学",
+     "seconds": 451,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 113
+    },
+    {
+     "resource_id": "b7d8fe1c-620a-48e2-9b11-6d05fc9301e7",
+     "title": "AI赋能初中生物教学—保护色形成模拟实验的创新实践",
+     "seconds": 596,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 114
+    },
+    {
+     "resource_id": "0df931c0-a571-4f86-8acd-f3f877010564",
+     "title": "AI赋能劳动课堂与美术教育融合——以《创意小鼓制作》为例",
+     "seconds": 551,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 115
+    },
+    {
+     "resource_id": "26928db0-395f-43a8-90f4-603847c5a04f",
+     "title": "AI赋能城乡英语口语教学创新实践",
+     "seconds": 490,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 116
+    },
+    {
+     "resource_id": "5dc82a39-77bc-4456-98f0-4b49557dfd40",
+     "title": "AI赋能备课转型——以人教版PEP六上Unit3 B读写课为例",
+     "seconds": 596,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 117
+    },
+    {
+     "resource_id": "a16e9739-60b8-4d52-9ca1-706c54bb12a7",
+     "title": "AI赋能小学数学教学 ——以人教版三年级上册《周长的认识》为例",
+     "seconds": 461,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 118
+    },
+    {
+     "resource_id": "c37147d4-be1b-4838-99ae-b2e14ef105d9",
+     "title": "AI赋能小学英语跨学科融合教学的创新实践——以外研版英语六上“中华传统文化”教学为例",
+     "seconds": 569,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 119
+    },
+    {
+     "resource_id": "e00e04be-4371-4fea-a857-eed075c60e18",
+     "title": "AI赋能小学语文习作教学评一体化：思维可视化的实践应用",
+     "seconds": 570,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 120
+    },
+    {
+     "resource_id": "a7259d03-5448-43a9-991d-2a149ea40644",
+     "title": "AI赋能小学语文复述故事的实践教学——以部编版四上《西门豹治邺》为例",
+     "seconds": 562,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 121
+    },
+    {
+     "resource_id": "f125e9dd-ab73-46e8-ba14-e76f84dc27b5",
+     "title": "AI赋能小学语文沉浸式阅读与创造性表达——《鸟的天堂》融合AI技术教学设计",
+     "seconds": 565,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 122
+    },
+    {
+     "resource_id": "836a85b1-7fee-48a8-88fc-d7b021a1836e",
+     "title": "AI赋能小学跨学科实验教学设计——以“物联网浇花器”为例",
+     "seconds": 490,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 123
+    },
+    {
+     "resource_id": "d2208563-5f6b-489d-ad14-1cb54243cde5",
+     "title": "AI赋能幼儿教育“声”临其境——小班《动物的声音》语言游戏案例",
+     "seconds": 520,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 124
+    },
+    {
+     "resource_id": "63bb440f-440c-49ff-b3c9-729692165a81",
+     "title": "AI赋能感官探索，智启生命认知窗--以《人体对外界环境的感知》为例",
+     "seconds": 595,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 125
+    },
+    {
+     "resource_id": "b2a72913-77f2-4f13-afb2-3e8ede8d0f8a",
+     "title": "AI赋能数学思维——以《曹冲称象》为例的探究与创新教学设计",
+     "seconds": 479,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 126
+    },
+    {
+     "resource_id": "15d1d37b-3ec0-4cdb-bc26-54e8b66b72bf",
+     "title": "AI赋能新探：解码DNA是主要的遗传物质",
+     "seconds": 583,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 127
+    },
+    {
+     "resource_id": "48bdbdd2-9a57-42fb-981e-04518e0a4ba9",
+     "title": "AI赋能旧物新思：小学英语智慧育人实践案例",
+     "seconds": 476,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 128
+    },
+    {
+     "resource_id": "da910789-424e-45d2-8ee1-20458e4ac5bd",
+     "title": "AI赋能汉字启蒙：以“日”字为例的象形字教学新探索",
+     "seconds": 528,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 129
+    },
+    {
+     "resource_id": "9528073f-07d6-4cb1-b6a0-9317de700067",
+     "title": "AI赋能的文言文创新教学案例——以七下语文《活板》教学为例",
+     "seconds": 584,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 130
+    },
+    {
+     "resource_id": "932932d6-7288-4f06-a421-484420f56706",
+     "title": "AI赋能陶艺课堂：《陶泥的世界》教学案例",
+     "seconds": 596,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 131
+    },
+    {
+     "resource_id": "681a4159-a761-404b-835a-71f80afcc54c",
+     "title": "AI赋能高三课堂，点亮生物学专题复习",
+     "seconds": 599,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 132
+    },
+    {
+     "resource_id": "e7780faa-d933-44d5-8bc9-49ebed62438e",
+     "title": "AI赋能高中物理实验——智能突破教学痛点，助力核心素养提升",
+     "seconds": 539,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 133
+    },
+    {
+     "resource_id": "7b4e7e14-84d2-4de8-9491-8abaa17a884d",
+     "title": "Ai赋能高中物理教学---以《法拉第电磁感应定律》为例的智能助教探索",
+     "seconds": 599,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 134
+    },
+    {
+     "resource_id": "d98f31ed-fea5-4ab4-ae38-6a1da9639a02",
+     "title": "AI赋能高中生物教学备课案例",
+     "seconds": 468,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 135
+    },
+    {
+     "resource_id": "b7105267-6385-4684-84b9-56b04e9afa9d",
+     "title": "AI赋能，妙笔生花——人工智能助力《猫》课后小练笔指导课",
+     "seconds": 534,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 136
+    },
+    {
+     "resource_id": "a6eac65b-7a4b-4f10-abd9-d8d10a321d72",
+     "title": "AI赋能，教学增效——初中英语“Happy Holiday”单元智能化教学实践案例",
+     "seconds": 493,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 137
+    },
+    {
+     "resource_id": "45e7f360-0c55-4171-875b-d1ff3727cc94",
+     "title": "AI赋能，点亮语文习作课堂新图景",
+     "seconds": 594,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 138
+    },
+    {
+     "resource_id": "62915c73-0911-4a1a-bbc4-cb45503eaa56",
+     "title": "AI赋能，答疑辅学——从《曹冲称象》理解“等量替换”概念",
+     "seconds": 566,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 139
+    },
+    {
+     "resource_id": "da974ae8-0524-4578-8c1f-fe12dc84ca13",
+     "title": "AI赋能，精准教学豆包+飞书构建智能教学闭环",
+     "seconds": 514,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 140
+    },
+    {
+     "resource_id": "73c2b59f-b7f8-47ef-9dd4-b6514860c6b3",
+     "title": "AI赋能，融创未来：基于AI工具链的小学英语《Hobbies》智慧课堂",
+     "seconds": 570,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 141
+    },
+    {
+     "resource_id": "2c15bcdd-2232-4c50-8a2b-6b21e77fbe9e",
+     "title": "AI赋能，解码未来——小学数学《数字编码》智能化教学创新案例",
+     "seconds": 581,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 142
+    },
+    {
+     "resource_id": "74f44857-d292-4e52-b1d8-5ba5a74c0f33",
+     "title": "AI赋能，让音乐告别“单声道”二年级《彝家娃娃真幸福》教学技术融合实践",
+     "seconds": 487,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 143
+    },
+    {
+     "resource_id": "a76c6846-8944-4942-93b0-19ef6f530fb1",
+     "title": "AI赋能：高中物理《带电粒子在匀强磁场中的运动》的智慧课堂构建",
+     "seconds": 553,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 144
+    },
+    {
+     "resource_id": "9ab0113d-407b-46a3-a150-cb0158734f34",
+     "title": "AI趣伴，诗游春江",
+     "seconds": 553,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 145
+    },
+    {
+     "resource_id": "f7907895-d088-4395-b654-1fe6abf23f6a",
+     "title": "AI辅助平面直角坐标系教学",
+     "seconds": 492,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 146
+    },
+    {
+     "resource_id": "b8260b7e-e8e7-4ec6-89de-5532b6f7bf8c",
+     "title": "AI陪“童”编故事：小学生创意写作奇妙营",
+     "seconds": 502,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 147
+    },
+    {
+     "resource_id": "d37dbf22-8edc-4dbc-a3b7-080fec596174",
+     "title": "AI驱动下的现代诗教学实践 —以《白桦》教学为例",
+     "seconds": 598,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 148
+    },
+    {
+     "resource_id": "0e4ee5ee-b909-4db9-abc4-bfce5c4f6e92",
+     "title": "AI驱动的天体轨道教学革新：面向宇宙航行的圆周运动与万有引力智能化教学",
+     "seconds": 499,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 149
+    },
+    {
+     "resource_id": "07c11ed5-1bba-44f6-bed7-aab9c5840cf5",
+     "title": "Al创编泉州“非遗”戏曲绘本，助力幼儿园个性化教学",
+     "seconds": 582,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 150
+    },
+    {
+     "resource_id": "55cc4cbd-2a12-4ba1-ad4e-196d2a7493ce",
+     "title": "Al赋能英语课堂英语词汇学习----的智慧教学实践",
+     "seconds": 588,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 151
+    },
+    {
+     "resource_id": "b6e8fd3c-33fa-4bd2-a116-e3fd9df717f6",
+     "title": "DeepSeek助力交互式学习资源开发与应用",
+     "seconds": 589,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 152
+    },
+    {
+     "resource_id": "b0c10de2-cb98-4406-843a-c0b052e158b7",
+     "title": "“AI+实验”：国家智慧教育平台赋能高中地理河流地貌探究式教学",
+     "seconds": 587,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 153
+    },
+    {
+     "resource_id": "6d39727c-73b6-4524-b560-bb0a79299758",
+     "title": "“AI赋能素养落地”——部编版《四季》第一课时",
+     "seconds": 866,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 154
+    },
+    {
+     "resource_id": "bfff3151-a815-41d6-9e42-d35b772ae743",
+     "title": "“光” 影随行：AI 助力探索光的反射奥秘",
+     "seconds": 536,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 155
+    },
+    {
+     "resource_id": "9376b357-6bf2-40dd-82f6-2f7c2716b921",
+     "title": "“动”察规律：AI解码动量守恒定律",
+     "seconds": 357,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 156
+    },
+    {
+     "resource_id": "f43c38d1-b9f6-4e1a-9552-a188f13cfd6d",
+     "title": "“双师三轮”模型：AI助学与教师导学的深度融合实践——以高中信息技术《初识信息系统》为例",
+     "seconds": 505,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 157
+    },
+    {
+     "resource_id": "c535ddbd-c9cd-4c8f-bb6b-ccdaaece2c8d",
+     "title": "“学”蕴趣・“教”赋能・“评”立人： AI赋能初中数学课堂教学创新实践",
+     "seconds": 543,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 158
+    },
+    {
+     "resource_id": "7e3b988c-2018-4dcc-adc0-9c153acd696f",
+     "title": "“智” 助体积复习，“数” 探立体奥秘 ——AI 赋能小学数学复习课",
+     "seconds": 590,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 159
+    },
+    {
+     "resource_id": "fcf5bcc5-053a-416a-ae63-44903f572014",
+     "title": "“智脑”助力跨学科项目式教学——以“数字京剧 AI脸谱”教学实践为例",
+     "seconds": 515,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 160
+    },
+    {
+     "resource_id": "66d59f3b-e7b2-4f46-87a0-1d66a9938b59",
+     "title": "“梦”演弦图，“深”度助学：勾股定理的智慧课堂新范式",
+     "seconds": 614,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 161
+    },
+    {
+     "resource_id": "4036e680-fc45-4821-a135-e18917f7528a",
+     "title": "“生成-调试-内化”框架在数学动态问题中的实践建构",
+     "seconds": 574,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 162
+    },
+    {
+     "resource_id": "51272ccc-c1c9-4a6a-b7a3-48ba67336b2a",
+     "title": "“算法与程序设计”教学的智能赋能——基于“计算圆周率”项目的实践",
+     "seconds": 523,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 163
+    },
+    {
+     "resource_id": "1b37f6ed-d72e-4a03-9645-1203646853e6",
+     "title": "《妈妈格桑拉》AI音乐教学",
+     "seconds": 559,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 164
+    },
+    {
+     "resource_id": "23c6e093-8bed-4718-adac-e917ddcdaf69",
+     "title": "《绝句》AI融合教学案例",
+     "seconds": 550,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 165
+    },
+    {
+     "resource_id": "1013f0d2-2b71-47dc-8090-1bff6595c2ea",
+     "title": "《除数是两位数的除法》作业设计",
+     "seconds": 591,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 166
+    },
+    {
+     "resource_id": "59897dac-98d8-4596-8596-a006073006d1",
+     "title": "三阶教学模型：国家智慧教育平台下AI赋能小学语文书写教学的创新实践",
+     "seconds": 475,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 167
+    },
+    {
+     "resource_id": "2f2a701f-977e-4823-bfb5-e4ffdbc30d4a",
+     "title": "二新华 高原 助教 AI 助教助力高中物理“电场强度”教学案例",
+     "seconds": 516,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 168
+    },
+    {
+     "resource_id": "11b35eb6-5741-4a85-881d-646bf931a55b",
+     "title": "云游博物馆：虚拟现实助力幼儿环保意识培养",
+     "seconds": 600,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 169
+    },
+    {
+     "resource_id": "e5c60663-80f1-4532-8054-76b60aaf73a0",
+     "title": "人工智能优化历史学科跨单元主题教学",
+     "seconds": 596,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 170
+    },
+    {
+     "resource_id": "06643892-2aab-47fe-8e57-f98cbb2d644b",
+     "title": "人工智能助力《克与千克》学情分析应用案例",
+     "seconds": 595,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 171
+    },
+    {
+     "resource_id": "7d2f6923-9ddf-45bb-b5c2-557817a58671",
+     "title": "人工智能助力《饮湖上初晴后雨》教学创新案例",
+     "seconds": 577,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 172
+    },
+    {
+     "resource_id": "d9fdea36-3501-4881-bfe7-3b5cf379bb8b",
+     "title": "人工智能助力二氧化碳实验室制取实验教学",
+     "seconds": 596,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 173
+    },
+    {
+     "resource_id": "04d87457-d027-4b2b-9edd-61eef5a23324",
+     "title": "人工智能助力作文教学分层指导——以三年级下册第八单元《这样想象真有趣》为例",
+     "seconds": 563,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 174
+    },
+    {
+     "resource_id": "de94f00d-9fa1-4046-9fb3-88a47d99665c",
+     "title": "人工智能助力初中数学精准教学与课堂互动",
+     "seconds": 571,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 175
+    },
+    {
+     "resource_id": "8712703b-a5c8-48b0-924a-5ce606c694cb",
+     "title": "人工智能在“算法及其特征”课时助教环节的应用案例",
+     "seconds": 563,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 176
+    },
+    {
+     "resource_id": "8ccc2653-16c2-4e9c-98aa-fd7636dc8d46",
+     "title": "人工智能在《解决问题的策略》备课中的应用",
+     "seconds": 598,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 177
+    },
+    {
+     "resource_id": "e0aa2dae-1cf3-4845-9974-18354ee55582",
+     "title": "人工智能在初中地理教学中的实践——以门头沟爨底下村为例",
+     "seconds": 448,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 178
+    },
+    {
+     "resource_id": "6f48656a-a33b-4dc6-ae1c-56e33a73e9c1",
+     "title": "人工智能技术赋能初中图形与几何教学工具创新案例—以“勾股定理”教学为例",
+     "seconds": 450,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 179
+    },
+    {
+     "resource_id": "6a5460a0-5a4e-4ade-82e8-0c691db8587e",
+     "title": "人工智能支持的小学古诗词沉浸式教学场景构建解说",
+     "seconds": 574,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 180
+    },
+    {
+     "resource_id": "2f7949e8-7960-43fb-a225-119b1a3c5efa",
+     "title": "人工智能的美术课堂组织与创新——以《彩蝶》课程为例",
+     "seconds": 454,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 181
+    },
+    {
+     "resource_id": "75dec517-3d1b-46e8-950e-2c32be2669ef",
+     "title": "人工智能赋能 “初中英语+” 跨学科主题教学作业设计",
+     "seconds": 573,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 182
+    },
+    {
+     "resource_id": "2c53abe1-1eb3-498e-bd94-5a61402b1435",
+     "title": "人工智能赋能《细胞膜的结构和功能》高中生物教学案例",
+     "seconds": 591,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 183
+    },
+    {
+     "resource_id": "af16ca28-954f-452a-95b0-05dbc2cd694a",
+     "title": "人工智能赋能古诗教学：以《观沧海》为例的教学创新实践",
+     "seconds": 534,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 184
+    },
+    {
+     "resource_id": "8d0f1ed5-d85b-4d23-982c-351861f35571",
+     "title": "人工智能赋能小学数学探究式教学智能备课“六步”策略研究",
+     "seconds": 575,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 185
+    },
+    {
+     "resource_id": "5fc23054-b0c6-41da-a9ef-57e98e05b073",
+     "title": "人工智能赋能课堂教学的实践探索——以《结构与设计》单元教学为例",
+     "seconds": 578,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 186
+    },
+    {
+     "resource_id": "0edeae8b-979e-4f53-9c59-e919d51e8a44",
+     "title": "人工智能赋能高中文言文教学案例—以《归去来兮辞》魏晋文人归隐探究为例",
+     "seconds": 548,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 187
+    },
+    {
+     "resource_id": "c7c99555-f21f-4111-b418-0855802fdcb9",
+     "title": "人工智能赋能高中语文教学——以鲁迅小说中“我”的孤独与呐喊及时代回响为例",
+     "seconds": 490,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 188
+    },
+    {
+     "resource_id": "f7b8132c-c69f-4393-aff7-0a4ce98c260c",
+     "title": "人工智能辅助初中语文《雨的四季》",
+     "seconds": 576,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 189
+    },
+    {
+     "resource_id": "41e03832-35ea-448a-9d2a-81887425baf6",
+     "title": "人机协同新篇：飞书、Trae融合实现个性化教育资源自动化生成",
+     "seconds": 524,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 190
+    },
+    {
+     "resource_id": "d32a6e00-6aef-4bf4-b07c-0ad0b10c4db2",
+     "title": "从“痛点难破”到“课堂焕活” —以《大青树下的小学》为例的AI教学应用",
+     "seconds": 594,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 191
+    },
+    {
+     "resource_id": "263cc058-32a1-4380-abd8-91c4106331cb",
+     "title": "从“看”月相到“探”月相——AI赋能教学设计创新",
+     "seconds": 519,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 192
+    },
+    {
+     "resource_id": "26eabfed-0025-4106-9bc8-b516a52b33f9",
+     "title": "从“被动记”到“主动学” ——基于智能工具的五年级英语单词教学创新案例",
+     "seconds": 596,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 193
+    },
+    {
+     "resource_id": "b439389b-f2b2-4074-bc3a-59a4f010c942",
+     "title": "从“人脑”到“智脑”——AI赋能教学全流程的教学实践",
+     "seconds": 444,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 194
+    },
+    {
+     "resource_id": "1e872bb0-8d32-440e-bdec-116b26183527",
+     "title": "从抽象到具象：AI 赋能英语语法教学创新",
+     "seconds": 629,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 195
+    },
+    {
+     "resource_id": "e51513de-3b18-43f4-9b8d-03339fccbd8a",
+     "title": "以地域文化为载体，让跨学科融合焕生机——AI赋能《辨清位置与方向，游遍宁夏好风光》三年级数学单元作业设计案例",
+     "seconds": 599,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 196
+    },
+    {
+     "resource_id": "496eaa8b-38ce-474b-a55e-2cc4db741c54",
+     "title": "使用人工智能制作物理实验数据分析处理程序",
+     "seconds": 439,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 197
+    },
+    {
+     "resource_id": "f9469bed-0a89-4e73-9fa0-881773713836",
+     "title": "借AI助教，探《江南春》教学新径 ——小学语文古诗教学的学情分析与教学设计实践",
+     "seconds": 572,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 198
+    },
+    {
+     "resource_id": "956a1fef-430d-4b1e-8213-2fcee7b7c5b1",
+     "title": "借GAI设计虚拟仿真实验，赋能学生空间观念——以五年级下册《探索图形》为例",
+     "seconds": 599,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 199
+    },
+    {
+     "resource_id": "687f0dd2-2b20-4cf6-a0a6-0d9559f994b4",
+     "title": "借助AI实现高效家校沟通",
+     "seconds": 427,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 200
+    },
+    {
+     "resource_id": "b7dc3192-4ac1-495c-8060-ffb3da43dd65",
+     "title": "儿童绘本故事创作智能体开发与实践",
+     "seconds": 537,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 201
+    },
+    {
+     "resource_id": "20f61199-86f1-4831-82d9-47dd02f857c9",
+     "title": "凸透镜成像规律及其应用——改变角膜曲度的医学矫正技术跨学科AI教学案例",
+     "seconds": 588,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 202
+    },
+    {
+     "resource_id": "2eb01b6c-686a-4997-afdf-997762e5c5d0",
+     "title": "创“见”未来：AI赋能物联网教学应用实践",
+     "seconds": 453,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 203
+    },
+    {
+     "resource_id": "b71420bc-0452-4525-a138-eedac9507154",
+     "title": "创设动态叙事场：AI赋能童话教学的沉浸式提问 ——以《一个豆荚里的五粒豆》提问策略教学为例",
+     "seconds": 494,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 204
+    },
+    {
+     "resource_id": "0551642d-784c-4033-8c88-a9d804ecb112",
+     "title": "利用E听说APP助力学生提升英语能力",
+     "seconds": 564,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 205
+    },
+    {
+     "resource_id": "97c2750e-21de-40d7-ab46-035bc2598779",
+     "title": "化学“智”境：生成式AI破解高中化学教学难题的实践与探索",
+     "seconds": 594,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 206
+    },
+    {
+     "resource_id": "10263865-dfd7-40b9-be62-ff410d68b5e2",
+     "title": "双 AI 协同・精准育人：科大讯飞 AI 课堂 + 豆包打造三年级英语个别化指导新样态",
+     "seconds": 536,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 207
+    },
+    {
+     "resource_id": "4ffeeb7e-9f22-45f3-b691-8d4bcf2988fe",
+     "title": "双师共智：国家云平台资源×AI助评的声学教学重构",
+     "seconds": 588,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 208
+    },
+    {
+     "resource_id": "f93b2407-e320-4b44-9f69-727e43dca082",
+     "title": "双平台驱动下初中英语作文“诊-疗-评”智能闭环实践",
+     "seconds": 527,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 209
+    },
+    {
+     "resource_id": "a8aaf007-8fe0-4bea-87b5-0e0e4483f1d0",
+     "title": "双引擎驱动：AI助教+全景场景在小学英语探究课中的实践",
+     "seconds": 537,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 210
+    },
+    {
+     "resource_id": "ea8b4170-68e2-484b-9a1e-a05eca4ee2de",
+     "title": "双引擎驱动：国家平台+AI技术赋能文物保护教学案例",
+     "seconds": 475,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 211
+    },
+    {
+     "resource_id": "b2b0bf21-a67b-4ed8-9978-b008c6680068",
+     "title": "善智相融，数智共生：AI双工具赋能“三角形面积”教学实践",
+     "seconds": 582,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 212
+    },
+    {
+     "resource_id": "3114bd2c-251c-4d45-ac1f-3ef368a6e7cc",
+     "title": "国色融侗韵，AI 启课堂——以《国色新尚》为例",
+     "seconds": 597,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 213
+    },
+    {
+     "resource_id": "88a9a942-e548-4fda-8389-bfe9a0bae41d",
+     "title": "基于AI助教的作文个性化诊断与精准提升路径构建",
+     "seconds": 477,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 214
+    },
+    {
+     "resource_id": "e6119db8-a45f-4373-83a5-c39bd8d172a2",
+     "title": "基于多模态AI融合的智能备课实践探索",
+     "seconds": 590,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 215
+    },
+    {
+     "resource_id": "a3d81b58-e5d1-4238-8dfc-5aef08452198",
+     "title": "基于生成式人工智能——探索数学课堂HTML交互式小程序的应用研究",
+     "seconds": 594,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 216
+    },
+    {
+     "resource_id": "4c34769b-a9ee-460b-a767-2250a2f417e6",
+     "title": "基于电极反应分析氧化还原反应规律",
+     "seconds": 542,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 217
+    },
+    {
+     "resource_id": "cbc35cf1-22c9-4ddd-9e6f-384385781444",
+     "title": "基于讯飞星火的初中化学分层作业智能设计实践",
+     "seconds": 557,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 218
+    },
+    {
+     "resource_id": "692271a4-735f-4b0a-b53c-5d6636c650fc",
+     "title": "多Ai协同合作下的教案设计-以“导数的概念与几何意义”为例",
+     "seconds": 575,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 219
+    },
+    {
+     "resource_id": "ad776a6a-6b32-4f3b-afc8-e0c5749d8f6c",
+     "title": "多模态AI赋能：让俄语词汇 “有形，有趣，有言”",
+     "seconds": 590,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 220
+    },
+    {
+     "resource_id": "d04cb3a5-340b-4352-a7a4-85c716cc8cb6",
+     "title": "大模型“智”造数学童趣：低年级课堂互动游戏设计与应用",
+     "seconds": 533,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 221
+    },
+    {
+     "resource_id": "966d2363-e3cf-4a12-9e21-7769525a79e5",
+     "title": "大班主题创意美工活动人工智能应用教学案例",
+     "seconds": 488,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 222
+    },
+    {
+     "resource_id": "5e01753d-da90-48f7-9d28-29791d75b7db",
+     "title": "学情追踪系统",
+     "seconds": 443,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 223
+    },
+    {
+     "resource_id": "0bbf5e9f-79d2-4a01-810a-c084751631c4",
+     "title": "小学五年级数学《平行四边形的面积》教学案例",
+     "seconds": 511,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 224
+    },
+    {
+     "resource_id": "9233083d-dc5e-4082-99d0-99a9d5618780",
+     "title": "小学美术教学人工智能助教案例 ——以人教版三年级“童真时光”为例",
+     "seconds": 466,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 225
+    },
+    {
+     "resource_id": "dfe54803-c38e-413f-9476-382173b5f492",
+     "title": "小小翻译家-认识和体验语音识别",
+     "seconds": 558,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 226
+    },
+    {
+     "resource_id": "c0ed40f6-bb27-4137-b5db-e3623680a7bb",
+     "title": "小工具大效能：AI+飞书点亮《我的伯父鲁迅先生》助教场景，让经典教学“活”起来",
+     "seconds": 521,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 227
+    },
+    {
+     "resource_id": "23895313-94b6-4966-bf79-615396a1bd1c",
+     "title": "小班科学会跳舞的葡萄干-教师人工智能应用案例",
+     "seconds": 572,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 228
+    },
+    {
+     "resource_id": "0a136665-1861-4f46-96b7-5361d4ffd518",
+     "title": "工业区位因素的变化——AI助力探究大连石化厂是否搬迁",
+     "seconds": 529,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 229
+    },
+    {
+     "resource_id": "8d495a12-2744-45f5-a79d-24aef433abc3",
+     "title": "师AI协同，优势互补：儿童数学思维表现的智能评价实践",
+     "seconds": 623,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 230
+    },
+    {
+     "resource_id": "0e682688-bd41-4f69-a755-04dbc28e02e6",
+     "title": "应用生成式AI制作交互式视频资源实施英语词汇的带读",
+     "seconds": 398,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 231
+    },
+    {
+     "resource_id": "4c6ed10a-8617-4aa4-b0bc-029127712c11",
+     "title": "探索我国外来食料作物传播史",
+     "seconds": 408,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 232
+    },
+    {
+     "resource_id": "a4153b3d-ab5e-4d16-a1fe-13f165a7e1d3",
+     "title": "数据驱动与精准赋能：智能作文平台在小学语文观察日记教学中的创新实践",
+     "seconds": 557,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 233
+    },
+    {
+     "resource_id": "41097746-f4b9-4b6b-b1c6-b0a3efd47e1c",
+     "title": "数据驱动与评价创新：小学数智化教学新范式探索 ——以二年级数学《整理与复习》为例",
+     "seconds": 597,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 234
+    },
+    {
+     "resource_id": "38de9f42-619b-4cda-8204-ca5caf105cda",
+     "title": "数智赋能化学研究型课程的开发与实践—以“电化学”学习和实验平台为例",
+     "seconds": 534,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 235
+    },
+    {
+     "resource_id": "69e793d3-06d9-459e-b1b7-606807eae9af",
+     "title": "文化浸润·技术赋能：AI支持的轴对称图形探究教学实践",
+     "seconds": 376,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 236
+    },
+    {
+     "resource_id": "05c6bb8c-6af2-4772-89cd-11258506702f",
+     "title": "智 “绘” 古城墙：AI 观察模型互动 + 动画数字人科普助力信息技术教学",
+     "seconds": 624,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 237
+    },
+    {
+     "resource_id": "6a8f8b54-d08d-4720-8220-77df84b430a9",
+     "title": "智启 AI境，妙绘拟人形——人工智能在”拟人的形象“美术教学中的应用案例",
+     "seconds": 598,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 238
+    },
+    {
+     "resource_id": "9c222b1c-c2a2-4ad5-ac18-8acdb630201e",
+     "title": "智慧教育背景下的备课新范式——《观潮》教学案例",
+     "seconds": 563,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 239
+    },
+    {
+     "resource_id": "ade1066d-7ba5-46d0-8ef6-b6a7d83db4a1",
+     "title": "智慧课堂联动AI，促高效互动，品京剧妙趣 ——小学语文《京剧趣谈》教学实践",
+     "seconds": 463,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 240
+    },
+    {
+     "resource_id": "b77b06d2-53ab-4cf6-8a3d-79d42158584f",
+     "title": "智构“化学电源”新图景—AI赋能高中化学精准化与探究式教学实践",
+     "seconds": 625,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 241
+    },
+    {
+     "resource_id": "097dcf18-884c-45b1-a100-9d2e6c0af051",
+     "title": "智联时空：AI赋能的高中抗战历史沉浸式教学",
+     "seconds": 432,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 242
+    },
+    {
+     "resource_id": "d5e27bf9-e991-47e3-aa1d-6570e8d11f20",
+     "title": "智能技术赋能下《地球—水的星球》探究式教学实践",
+     "seconds": 499,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 243
+    },
+    {
+     "resource_id": "346bcbdc-c451-4e76-a60b-96b9a1c42e91",
+     "title": "智解“离子”痛点，慧教“反应”之旅 --高中化学教学创新活动实践探索",
+     "seconds": 501,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 244
+    },
+    {
+     "resource_id": "ed67d94c-00a8-441e-9970-89fdabb7f578",
+     "title": "构建智慧教学模式 赋能创新数学课堂 ——高中立体几何数字化分层闭环教学案例",
+     "seconds": 574,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 245
+    },
+    {
+     "resource_id": "65ae9cee-412e-45d9-92d6-f09296bb4ca2",
+     "title": "班级优化大师：从“管班如打仗”到“治班如交响”的AI进化史",
+     "seconds": 571,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 246
+    },
+    {
+     "resource_id": "44692f7b-a38b-4865-9d64-2e9a9fa07c67",
+     "title": "生成式 AI 赋能文化传承 ——《敕勒歌》与冰城的数字教学实践",
+     "seconds": 575,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 247
+    },
+    {
+     "resource_id": "6a5bddc7-089b-4c30-a1df-1c7fbc21282f",
+     "title": "生成式AI多模态促进读后续写教学评一体化",
+     "seconds": 565,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 248
+    },
+    {
+     "resource_id": "b4e4abd2-49b9-45ec-b167-783046ffe931",
+     "title": "生成式AI赋能初中生物跨学科项目化学习—以“探寻农业生产的科学密码”为例",
+     "seconds": 599,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 249
+    },
+    {
+     "resource_id": "a452c57c-abf6-494e-8c10-42b0823c3913",
+     "title": "生成式AI驱动高中物理交互式学习环境构建",
+     "seconds": 598,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 250
+    },
+    {
+     "resource_id": "5e8393f8-6c15-47e1-99d3-fcb696dbbbc3",
+     "title": "生成式人工智能——助力设计小学数学可视化教学工具",
+     "seconds": 480,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 251
+    },
+    {
+     "resource_id": "fa2d4756-d613-48b4-bc51-294e97609efc",
+     "title": "生成式人工智能赋能小学语文习作教学应用案例——以统编教材五年级上册第二单元《习作：“漫画”老师》为例",
+     "seconds": 585,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 252
+    },
+    {
+     "resource_id": "3bacae81-69fa-4257-b601-5ec59275c5bd",
+     "title": "破局“低效讲评”——AI驱动寄宿制县域高中英语试卷教学转型",
+     "seconds": 564,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 253
+    },
+    {
+     "resource_id": "7b859e50-78b6-46a1-bca8-543d16caca95",
+     "title": "破解时间密码：AI 赋能小学数学课堂《年、月、日》的创新实践",
+     "seconds": 521,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 254
+    },
+    {
+     "resource_id": "80df5103-3801-49c3-bbfc-79e53d98c0f8",
+     "title": "穿越时空 探寻世界本原",
+     "seconds": 599,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 255
+    },
+    {
+     "resource_id": "b787cc17-18ae-49fe-97d3-ef6ba97f1437",
+     "title": "荷风麦浪识汉字，AI赋能诵农歌 ——《田家四季歌》智慧教学实践与创新",
+     "seconds": 554,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 256
+    },
+    {
+     "resource_id": "86c28d16-06ff-4d0c-9339-565d2e3d9154",
+     "title": "蛋白质工程原理与应用：助力抗虫棉更强大",
+     "seconds": 450,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 257
+    },
+    {
+     "resource_id": "b7d9b0bb-ba16-45f7-acbb-f56c0a17f47b",
+     "title": "解密摩擦起电",
+     "seconds": 598,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 258
+    },
+    {
+     "resource_id": "257d13d2-7ad7-4264-8c96-6bc527aedade",
+     "title": "解谜植物工厂，智助农旅-探索光合作用",
+     "seconds": 595,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 259
+    },
+    {
+     "resource_id": "48fc3f54-ffe2-48b2-ab2b-e2477157afa9",
+     "title": "让创意落地课堂：AI编程助力零技术教师打造课堂活动小助手",
+     "seconds": 577,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 260
+    },
+    {
+     "resource_id": "8a6b5183-b74b-4243-b87e-da2baee4a322",
+     "title": "让汉字“跃”出课本——AI打造小学语文低年级识字课新体验",
+     "seconds": 583,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 261
+    },
+    {
+     "resource_id": "daad3b2c-afef-495c-9786-1eb17cd32c8c",
+     "title": "设计一个能自动识别植物健康状况并发出预警的智慧农场",
+     "seconds": 836,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 262
+    },
+    {
+     "resource_id": "b4337a8a-b2f1-4f04-9efc-cf42ffbb57de",
+     "title": "趣聚兽界盛会，AI 点亮童趣——《动物王国开大会》人工智能应用案例",
+     "seconds": 596,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 263
+    },
+    {
+     "resource_id": "287317dd-7e17-4603-97ff-60f00af17bd3",
+     "title": "跨学科教育人工智能——遗传算法（GA）虚拟仿真实验设计",
+     "seconds": 591,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 264
+    },
+    {
+     "resource_id": "87bcca0a-1b0e-489c-b9f5-297cc797e017",
+     "title": "闲庭空明▪与苏轼的跨屏夜游",
+     "seconds": 561,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 265
+    },
+    {
+     "resource_id": "ef1fe3ff-e727-4121-84dd-cf6948ffae16",
+     "title": "飞书+Trae：小学英语个性化作业“精准生成”实践(以译林版小学英语4B Unit5 Seasons为例)",
+     "seconds": 585,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 266
+    },
+    {
+     "resource_id": "99275c08-0106-4f03-affd-4241170dafd1",
+     "title": "飞书多维表格+扣子智能体：多模态在线交互学习空间赋能学情分析",
+     "seconds": 545,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 267
+    },
+    {
+     "resource_id": "69fdee1d-8ea1-4593-8a51-ac3c0c59bf47",
+     "title": "高中英语复习课中AI协同应用的路径与实践—以外研版选修性必修第三册第四单元复习课为例",
+     "seconds": 801,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 268
+    },
+    {
+     "resource_id": "381853d2-8cae-4418-823f-c5f14df2a2d2",
+     "title": "鲫跃智桥：AI赋能的跨学科融合实践",
+     "seconds": 593,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 269
+    },
+    {
+     "resource_id": "526c170f-177f-4f33-8698-b5facec3e501",
+     "title": "三师四维：AI赋能枚举算法教学创新实践",
+     "seconds": 592,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 270
+    },
+    {
+     "resource_id": "eab8790d-e25b-4f3c-91af-7fdfc0414108",
+     "title": "AI助研新路径：文献智能阅读综述与影响力预测助力小学数学课题研究",
+     "seconds": 524,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 271
+    },
+    {
+     "resource_id": "23c7e1cf-265a-4dd5-8e17-6d99941ed0d4",
+     "title": "AI助研赋能素养课堂——以“公平正义的守护”为例",
+     "seconds": 596,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 272
+    },
+    {
+     "resource_id": "ccf8f4db-e935-4877-b864-20b476150ad8",
+     "title": "AI教师陪练：师生家校沟通策略提升之路",
+     "seconds": 591,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 273
+    },
+    {
+     "resource_id": "955906ef-e19f-4543-8674-c0a4a756aec5",
+     "title": "AI教研员助力“美好课堂” —基于通义千问与DeepSeek的课堂评价实践",
+     "seconds": 600,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 274
+    },
+    {
+     "resource_id": "e53edf4a-12bd-4701-8301-af04ba0cf7e3",
+     "title": "AI智研：让高效课堂有“数”可依",
+     "seconds": 574,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 275
+    },
+    {
+     "resource_id": "224ac9c2-9b7d-43ec-93eb-eb8ec432796f",
+     "title": "AI智能反馈系统助力双师课堂教研高效化",
+     "seconds": 526,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 276
+    },
+    {
+     "resource_id": "0d34fb4c-5b42-4476-b5a6-3fd4a259cbfb",
+     "title": "AI赋能小学数学课堂改进——以《优化》一课为例的数据驱动循证教研",
+     "seconds": 591,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 277
+    },
+    {
+     "resource_id": "51e85be6-3310-463c-b8f8-c668d41bfb63",
+     "title": "AI赋能教师“试错式”成长——大模型模拟+实时转写工具构建的四阶反馈式教研实践",
+     "seconds": 554,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 278
+    },
+    {
+     "resource_id": "60dbd0f7-97f3-4233-8eb6-349665ef1637",
+     "title": "AI赋能教育科研——以课题选题与文献综述为例",
+     "seconds": 570,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 279
+    },
+    {
+     "resource_id": "943523ef-17fe-4a81-9b5a-ab2e79560a23",
+     "title": "AI赋能科学研究：DeepSeek+驱动的文献阅读智慧科研新范式",
+     "seconds": 567,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 280
+    },
+    {
+     "resource_id": "c152a36b-8240-4fe3-98a9-3976d321d376",
+     "title": "人工智能助力县域城乡教师课堂教学能力提升与校本研修创新实践",
+     "seconds": 569,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 281
+    },
+    {
+     "resource_id": "cff848fc-f363-4e0a-98b9-7eed39dbe5ed",
+     "title": "人工智能辅助教科研写作研究提质增效—— 基于“豆包”的四步写作攻略实践",
+     "seconds": 589,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 282
+    },
+    {
+     "resource_id": "015f7182-08f6-4237-aa7b-34d36cb296c3",
+     "title": "从 “数据迷雾” 到 “行为洞察” ——deepseek 平台如何破解教师行为分析的三大核心困境",
+     "seconds": 507,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 283
+    },
+    {
+     "resource_id": "430ed549-fb6c-419c-a4c1-690954989554",
+     "title": "从“经验”到“循证”：AI驱动的地理课堂教学分析模式研究与实践",
+     "seconds": 589,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 284
+    },
+    {
+     "resource_id": "555aa239-94d5-4d02-b006-4c833300db21",
+     "title": "以多模态课堂互动数据促进学生深度学习",
+     "seconds": 551,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 285
+    },
+    {
+     "resource_id": "b33059a2-09d2-4b17-91ea-475506de1ad4",
+     "title": "低成本・高效率：课堂教学智能分析与评价系统赋能教师专业成长",
+     "seconds": 600,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 286
+    },
+    {
+     "resource_id": "a0bec500-e7c2-4707-85f8-1665630561b7",
+     "title": "基于CSMS+知行理论助力教师大单元常态课教学",
+     "seconds": 523,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 287
+    },
+    {
+     "resource_id": "1aa1f8d0-73bc-4dfe-bc7c-b1fdbd84ba38",
+     "title": "基于国产AI工具的课堂师生对话数据采集与分析",
+     "seconds": 593,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 288
+    },
+    {
+     "resource_id": "21af5dd5-08e5-4b66-b05d-b80262298b5a",
+     "title": "基于循证教学的AI课堂分析系统实践应用——以“计算机视觉技术之车牌识别系统”课为例",
+     "seconds": 598,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 289
+    },
+    {
+     "resource_id": "5ea0db72-399a-4a96-b532-a5f157966dff",
+     "title": "数据驱动，精准施策：基于智能平台的语文校本研修模式重构与实践",
+     "seconds": 620,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 290
+    },
+    {
+     "resource_id": "5aea3a3e-9831-4b5b-bdc9-7631d336f64e",
+     "title": "智诊解码：基于AI课堂反馈的农村小学智慧研修新路径",
+     "seconds": 599,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 291
+    },
+    {
+     "resource_id": "395598a6-9315-4eb4-a649-09da12741494",
+     "title": "让计算机自动绘画——“AI 陪练”助力小学信息科技课堂精准提升实践案例",
+     "seconds": 555,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 292
+    },
+    {
+     "resource_id": "a2fd8252-4bef-4590-9e05-654909ca6415",
+     "title": "课堂数据精准研判AI赋能助力成长",
+     "seconds": 541,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 293
+    },
+    {
+     "resource_id": "c906c72e-414b-49b2-8541-e5e853b928a3",
+     "title": "跨校协同・AI 研修・研教双驱 —— 从教学实践到省市级课题的区域教研突破",
+     "seconds": 587,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 294
+    },
+    {
+     "resource_id": "4366ebef-6167-4036-ab93-36da9aa9e0dd",
+     "title": "AI 赋能，让幼儿劳动习惯养成 “智”在必得",
+     "seconds": 531,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 295
+    },
+    {
+     "resource_id": "4aa14be1-91e0-4e0c-b91f-7f32e944b8ea",
+     "title": "AI“社交陪练”：心理教师如何用大模型为学生打造安全演练场",
+     "seconds": 541,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 296
+    },
+    {
+     "resource_id": "ae8de654-3e79-44e0-8bb5-60a18937ab37",
+     "title": "AI智能工具驱动幼儿心理健康活动的创新",
+     "seconds": 594,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 297
+    },
+    {
+     "resource_id": "0df0b6c5-3e19-4a4b-9cc3-0d963fb4c2cb",
+     "title": "AI绘心·智愈成长——数字化心理海报创作实践",
+     "seconds": 575,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 298
+    },
+    {
+     "resource_id": "aa113553-b63d-423c-95be-7ee9c52a9fdb",
+     "title": "AI赋能·大单元·跨学科：英语爱的诗集创作项目",
+     "seconds": 589,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 299
+    },
+    {
+     "resource_id": "d73a4251-9b9b-408e-951e-e94cfe3a741f",
+     "title": "AI赋能一站式戏剧学习数智空间",
+     "seconds": 540,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 300
+    },
+    {
+     "resource_id": "df66d5a8-74c3-436c-ba9c-a32268a93b97",
+     "title": "AI赋能中医药文化进校园——跨学科项目式学习的智慧实践",
+     "seconds": 555,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 301
+    },
+    {
+     "resource_id": "aae78d62-e5b9-44e4-9712-ca6f71354127",
+     "title": "AI赋能葫芦丝教学，探秘《迷人的火塘》",
+     "seconds": 578,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 302
+    },
+    {
+     "resource_id": "104aaad3-4b09-4eb1-8786-a35ed2feb4d7",
+     "title": "AI赋能高中音乐思政育人——以《音乐鉴赏——峥嵘岁月》为例",
+     "seconds": 597,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 303
+    },
+    {
+     "resource_id": "24e71e97-7fee-42f7-9ab9-de2861c859e8",
+     "title": "“AI+”心育新视野：基于多模态数据的小学生情绪识别与个性化关怀实践",
+     "seconds": 430,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 304
+    },
+    {
+     "resource_id": "362f962c-7054-4fe7-bc9b-2fa0a72ee346",
+     "title": "“AI三标一圈”48小时定制天籁——高中艺术节AI美育浸润案例",
+     "seconds": 494,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 305
+    },
+    {
+     "resource_id": "cbc09fce-52d0-444a-8760-77b23de6dcec",
+     "title": "“心声侦测”：多模型AI心理支持系统",
+     "seconds": 598,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 306
+    },
+    {
+     "resource_id": "3e8d0aa4-1ed2-4cfc-812c-97c840855ef7",
+     "title": "《飞呀飞声临其境》——AI赋能音乐课实践案例",
+     "seconds": 585,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 307
+    },
+    {
+     "resource_id": "dec0d499-3d8e-411b-952b-0a271961cb48",
+     "title": "人工智能赋能初中体育教学：体能智能体的开发与应用实践",
+     "seconds": 540,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 308
+    },
+    {
+     "resource_id": "e88c87d0-12d7-4d50-9fd3-4f59e85b5533",
+     "title": "人工智能赋能幼儿园美育： 大班美术活动《奇妙的梯田》应用案例",
+     "seconds": 597,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 309
+    },
+    {
+     "resource_id": "fae63646-ee94-4d8e-b5c8-100963b1e9b0",
+     "title": "人工智能赋能铜梁龙文化融入小学思政德育",
+     "seconds": 378,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 310
+    },
+    {
+     "resource_id": "16913f06-614f-472d-9771-d16d711a5f90",
+     "title": "以智赋能 以心育心：合肥市人工智能赋能心理健康教育协同创新实践",
+     "seconds": 571,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 311
+    },
+    {
+     "resource_id": "83a729eb-9827-436b-8aba-27678f8cd517",
+     "title": "古调今弹传非遗 数智融合育创新——古琴艺术",
+     "seconds": 582,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 312
+    },
+    {
+     "resource_id": "1a44caa7-8321-483b-b3bc-25b25168db4c",
+     "title": "塑造个性审美生命：美术“创造-情感”能力的人机协同智能评估",
+     "seconds": 599,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 313
+    },
+    {
+     "resource_id": "664992ab-3b2f-4e4b-95e9-3faf4edda425",
+     "title": "大沩智慧体育 AI 运动吧系统助力体育教学数字化转型",
+     "seconds": 598,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 314
+    },
+    {
+     "resource_id": "0f116144-7dcf-488c-971e-e28ca59a83f8",
+     "title": "守护原创，GenAI助力小学音乐跨学科主题学习",
+     "seconds": 596,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 315
+    },
+    {
+     "resource_id": "a049934e-ea0d-4e02-a58d-418056e17ff6",
+     "title": "微任务·真选择·可迁移：AI助力幼儿价值养成",
+     "seconds": 532,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 316
+    },
+    {
+     "resource_id": "306d6ee0-0dfe-4c4a-b857-17acddeaa0e4",
+     "title": "我的故事——如何用人工智能情感识别工具构建积极自我",
+     "seconds": 898,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 317
+    },
+    {
+     "resource_id": "d21140e0-21f6-476b-8693-71f61e1e4731",
+     "title": "指尖陶土绘红史，AI光影赋新生 ——红军故事陶艺教学创新实践",
+     "seconds": 438,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 318
+    },
+    {
+     "resource_id": "b215b97a-4d2f-470c-9ea9-fe11e280f3b4",
+     "title": "智慧体测赋能区域小学生体质健康管理一体化实施",
+     "seconds": 634,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 319
+    },
+    {
+     "resource_id": "69505eb5-467c-4330-926f-901f8090464b",
+     "title": "智绘壮锦：AI赋能非遗传承的跨学科教学实践",
+     "seconds": 531,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 320
+    },
+    {
+     "resource_id": "7c6665c4-790b-4976-875a-68127f9e40bb",
+     "title": "步道乐跑 + 生成式 AI高中生个性化《体质提升报告》视频",
+     "seconds": 484,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 321
+    },
+    {
+     "resource_id": "cd9291a3-5b84-4a96-835a-150ec41809e4",
+     "title": "激活潜能，智慧转化：AI支持下小学高段潜能生CBT三维成长实践",
+     "seconds": 589,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 322
+    },
+    {
+     "resource_id": "f01dd5af-ede0-452b-80fb-c0dbc3a0a89f",
+     "title": "爱心小叮当系统：AI赋能学生情绪监测与心理预警",
+     "seconds": 554,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 323
+    },
+    {
+     "resource_id": "aa763881-bf13-423f-95e0-47cf6c5c0ca1",
+     "title": "电子童声：一日时序的AI变奏",
+     "seconds": 582,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 324
+    },
+    {
+     "resource_id": "e9fd8d39-5837-416c-b5fc-c8966fe1d565",
+     "title": "留坝县城关小学中医药文化数字展厅",
+     "seconds": 599,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 325
+    },
+    {
+     "resource_id": "cf6a5b6e-d811-4c89-8aa7-b5dfff444f4e",
+     "title": "艺启童真・智动幻境AI+VR 重构美术课堂新体验",
+     "seconds": 546,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 326
+    },
+    {
+     "resource_id": "9e9a1120-32dc-477a-aca5-e4a97cc55a7c",
+     "title": "解锁心理咨询督导新方式——小青咨道AI赋能初中生个性化心理辅导实践",
+     "seconds": 545,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 327
+    },
+    {
+     "resource_id": "7fcf9de8-101e-4e06-9cff-89f659be4f0f",
+     "title": "让高中生“走进”河北文化——《五彩燕赵招贴设计》美育浸润VR实践案例",
+     "seconds": 589,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 328
+    },
+    {
+     "resource_id": "79a7f955-e0d1-41a9-90df-a639f4cd5ce1",
+     "title": "AI破传统之困，智阅启教学新篇——文曲智阅助力作文批改减负增效实",
+     "seconds": 599,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 329
+    },
+    {
+     "resource_id": "110dbe51-cecc-49ab-9774-99f8131d85e7",
+     "title": "AI赋能习作评改教学",
+     "seconds": 576,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 330
+    },
+    {
+     "resource_id": "cb115e3f-51f4-473c-af13-0affb44ca979",
+     "title": "AI赋能高中语文思辨性作文评改教学实践",
+     "seconds": 397,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 331
+    },
+    {
+     "resource_id": "740112ff-4145-4329-91a3-c1230831123b",
+     "title": "AI赋能：高中语文作文教学的三维创新实践案例",
+     "seconds": 539,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 332
+    },
+    {
+     "resource_id": "42982c03-5650-47e7-9996-b3226424c9b1",
+     "title": "Deepseek 赋能初中英语单元写作批改-人机协同“减负增效”实践",
+     "seconds": 494,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 333
+    },
+    {
+     "resource_id": "b3be7d3a-a7a5-4fce-912b-f30e39c32ec5",
+     "title": "DeepSeek+飞书赋能高中语文教学——批量智能优化作文",
+     "seconds": 525,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 334
+    },
+    {
+     "resource_id": "bc54b081-56c9-4657-8ce1-5bf288886ec7",
+     "title": "Deepseek助力小学语文习作修改的实践探索——从“被动修改”到“主动思辨”",
+     "seconds": 561,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 335
+    },
+    {
+     "resource_id": "ff8e9d59-3a1b-4881-ba07-d7b24ceb47fc",
+     "title": "“师-生-机”联动：人工智能在高中影视鉴赏评价中的应用",
+     "seconds": 533,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 336
+    },
+    {
+     "resource_id": "c9967616-d393-4737-8bcf-9d293c907cdb",
+     "title": "人工智能在高中物理作业评价中的应用案例",
+     "seconds": 600,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 337
+    },
+    {
+     "resource_id": "59d95a01-0bf3-4ba3-9cb2-9e8a817cae20",
+     "title": "人工智能辅助高中历史试题命制",
+     "seconds": 520,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 338
+    },
+    {
+     "resource_id": "6110304b-38a6-43b9-9299-c4a10d957bc1",
+     "title": "人机协同·学评融合——数智赋能小学英语“TASK”口语评价模式",
+     "seconds": 570,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 339
+    },
+    {
+     "resource_id": "5514f6fe-5192-4636-9ca6-9bb613499ccc",
+     "title": "人机协同的作文批改实践",
+     "seconds": 590,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 340
+    },
+    {
+     "resource_id": "7a624b85-305a-470a-8969-0698c673ef0d",
+     "title": "人机协同，数据赋能——AI工具支撑下的初中作文个性化批改新模式",
+     "seconds": 527,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 341
+    },
+    {
+     "resource_id": "3aad5999-2f98-4a02-8b0f-8fab5d5e1dad",
+     "title": "以AI为翼，开启英语应用文写作批改新篇——以邀请信为例",
+     "seconds": 579,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 342
+    },
+    {
+     "resource_id": "1c827b82-91e5-4cfe-9a03-3473eda0e8c3",
+     "title": "双AI助评：豆包+元宝赋能高中议论文评价与提升",
+     "seconds": 506,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 343
+    },
+    {
+     "resource_id": "cd4d00d9-8656-4753-a9d0-623d8fac57b4",
+     "title": "基于AI课堂教学评估：教与学的双向奔赴",
+     "seconds": 430,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 344
+    },
+    {
+     "resource_id": "7042a54c-1661-4f6f-bd03-e3a5100c2d30",
+     "title": "基于知识库的智能辅助高中语文议论文分析与指导",
+     "seconds": 531,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 345
+    },
+    {
+     "resource_id": "38bc7ac9-164e-4601-aeb9-64bd0934282c",
+     "title": "基于讯飞朗读微信小程序的初中诗歌个性化学习路径探索",
+     "seconds": 585,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 346
+    },
+    {
+     "resource_id": "6b81ce61-e402-4fb4-b8cc-4ad9992d4e03",
+     "title": "小学脑科学课堂的数据驱动评价实践",
+     "seconds": 575,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 347
+    },
+    {
+     "resource_id": "2797fb2d-c7d6-4ae4-8a86-77cefa5a401a",
+     "title": "数智赋能下的“童画解码”：幼儿美术评价实践",
+     "seconds": 593,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 348
+    },
+    {
+     "resource_id": "0626acc7-88d4-473b-8e6e-9c21cfd5631b",
+     "title": "智启口语力，评学共成长：AI 全流程赋能《What do we like to eat》口语测评实践案例",
+     "seconds": 455,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 349
+    },
+    {
+     "resource_id": "c5db2fad-8380-4917-ab9b-178a0c58fc56",
+     "title": "智能助评，妙笔生花：乡村小学写作教学的人机协同创新实践",
+     "seconds": 598,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 350
+    },
+    {
+     "resource_id": "f5dd1472-e0fa-447f-bd7b-9f94fdb24330",
+     "title": "智能试题精准适配 学业评测效能提升",
+     "seconds": 565,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 351
+    },
+    {
+     "resource_id": "edd385de-4475-4c19-81fd-15ba9d9849ef",
+     "title": "智评共生·AI赋能——国家平台与Deepseek双擎驱动下的精准测评",
+     "seconds": 522,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 352
+    },
+    {
+     "resource_id": "08d6b2b3-dcc6-447a-b407-07be63a728c7",
+     "title": "破解“哑巴英语”困境：借力AI智能体与口语易APP，打造口语学习闭环",
+     "seconds": 587,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 353
+    },
+    {
+     "resource_id": "5992ae7e-a74d-404b-ad3f-eba736ed78b0",
+     "title": "设计理想校园-校园问题大侦探",
+     "seconds": 692,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 354
+    },
+    {
+     "resource_id": "31ac999b-66df-499a-b3bb-d9f40550614f",
+     "title": "豆包AI辅助初中作文评价模式的创新实践",
+     "seconds": 592,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 355
+    },
+    {
+     "resource_id": "07262546-18f4-4fcc-931e-68a9961d9b64",
+     "title": "豆包与Our Teacher：九年级英语作文批改实践",
+     "seconds": 577,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 356
+    },
+    {
+     "resource_id": "8da6ee1f-6803-4f56-9a7a-a61d381834e1",
+     "title": "飞书联动豆包和DeepSeek助力作文智能批改",
+     "seconds": 512,
+     "course_id": "165d9433-5486-43e4-926e-3f33b92635e4",
+     "order": 357
+    }
+   ]
+  },
+  {
+   "key": "course:b2ec4202-c747-4ad2-a1b1-35a6c277c856",
+   "title": "科学素养提升",
+   "kind": "course",
+   "cap": 1.0,
+   "sort": 40,
+   "courses": [
+    {
+     "id": "b2ec4202-c747-4ad2-a1b1-35a6c277c856",
+     "title": "科学素养提升",
+     "ti": 1.0,
+     "max_period": "1",
+     "lib_id": "bb042e69-9a11-49a1-af22-0c3fab2e92b9"
+    }
+   ],
+   "resources": [
+    {
+     "resource_id": "77b207ae-98cd-41e7-836c-afc8308871a6",
+     "title": "全国中小学科技教育校长局长专题培训1",
+     "seconds": 588,
+     "course_id": "b2ec4202-c747-4ad2-a1b1-35a6c277c856",
+     "order": 1
+    },
+    {
+     "resource_id": "99116ebc-3ee4-49d7-828b-2ec5c18f822d",
+     "title": "全国中小学科技教育校长局长专题培训2",
+     "seconds": 599,
+     "course_id": "b2ec4202-c747-4ad2-a1b1-35a6c277c856",
+     "order": 2
+    },
+    {
+     "resource_id": "340631a0-3699-420d-a88c-522b4b7c8bb4",
+     "title": "全国中小学科技教育校长局长专题培训3",
+     "seconds": 471,
+     "course_id": "b2ec4202-c747-4ad2-a1b1-35a6c277c856",
+     "order": 3
+    },
+    {
+     "resource_id": "f4829eb9-a683-421e-a5e2-f8f803d00af9",
+     "title": "全国中小学科技教育校长局长专题培训4",
+     "seconds": 599,
+     "course_id": "b2ec4202-c747-4ad2-a1b1-35a6c277c856",
+     "order": 4
+    },
+    {
+     "resource_id": "49ca5275-5d44-4d25-bc90-a7ce256406cd",
+     "title": "全国中小学科技教育校长局长专题培训5",
+     "seconds": 571,
+     "course_id": "b2ec4202-c747-4ad2-a1b1-35a6c277c856",
+     "order": 5
+    },
+    {
+     "resource_id": "1fb0bddd-004c-4329-a572-c0862b66f5a4",
+     "title": "全国中小学科技教育校长局长专题培训6",
+     "seconds": 571,
+     "course_id": "b2ec4202-c747-4ad2-a1b1-35a6c277c856",
+     "order": 6
+    },
+    {
+     "resource_id": "f14ef68f-40a6-499e-b69d-5f896d181643",
+     "title": "当AI拿起画笔",
+     "seconds": 2848,
+     "course_id": "b2ec4202-c747-4ad2-a1b1-35a6c277c856",
+     "order": 7
+    },
+    {
+     "resource_id": "91e268d7-6958-494d-9dfb-3ff8acb0d559",
+     "title": "打印过去、现在和未来",
+     "seconds": 3421,
+     "course_id": "b2ec4202-c747-4ad2-a1b1-35a6c277c856",
+     "order": 8
+    },
+    {
+     "resource_id": "5a0a2b52-4953-40b9-89d9-3cea4fb89097",
+     "title": "机器人技术研究进展",
+     "seconds": 2805,
+     "course_id": "b2ec4202-c747-4ad2-a1b1-35a6c277c856",
+     "order": 9
+    },
+    {
+     "resource_id": "99f3eda0-73de-4f43-9f24-4a130185f384",
+     "title": "AI时代教师如何教学生如何学-人工智能与科学教育协同的新定位与新范式",
+     "seconds": 3277,
+     "course_id": "b2ec4202-c747-4ad2-a1b1-35a6c277c856",
+     "order": 10
+    },
+    {
+     "resource_id": "0099eb1b-118d-4fa1-94aa-3a2bd200e007",
+     "title": "Al for Science 范式革新及其在中学的落地实践",
+     "seconds": 3556,
+     "course_id": "b2ec4202-c747-4ad2-a1b1-35a6c277c856",
+     "order": 11
+    },
+    {
+     "resource_id": "81bce062-70f3-4b45-b55b-481caa791d96",
+     "title": "初中生物学贯通课程构建与实践探索",
+     "seconds": 2077,
+     "course_id": "b2ec4202-c747-4ad2-a1b1-35a6c277c856",
+     "order": 12
+    },
+    {
+     "resource_id": "501b2e24-0e09-49f4-b75a-d49acb967fb4",
+     "title": "初中科学探究跨学科课程的开发与实践",
+     "seconds": 1758,
+     "course_id": "b2ec4202-c747-4ad2-a1b1-35a6c277c856",
+     "order": 13
+    },
+    {
+     "resource_id": "7f0bf7b5-639b-43c1-af08-1be79ac51085",
+     "title": "北京青少年科技俱乐部活动-青少年科学素质教育的实践平台",
+     "seconds": 2742,
+     "course_id": "b2ec4202-c747-4ad2-a1b1-35a6c277c856",
+     "order": 14
+    },
+    {
+     "resource_id": "c6af9f11-5ef8-4b48-863e-30a35871785c",
+     "title": "年级视域下的全学科融合课程顶层设计和实施探索",
+     "seconds": 1667,
+     "course_id": "b2ec4202-c747-4ad2-a1b1-35a6c277c856",
+     "order": 15
+    },
+    {
+     "resource_id": "4b3b4f90-e820-43ee-b7e1-bec048adb0dd",
+     "title": "科技教育如何突破专业壁垒",
+     "seconds": 2177,
+     "course_id": "b2ec4202-c747-4ad2-a1b1-35a6c277c856",
+     "order": 16
+    },
+    {
+     "resource_id": "30b64b29-2534-4ff5-88f7-7bc5159f7933",
+     "title": "素养导向的初中生物跨学科项目式学习以《探寻生命的奥秘，为母亲节献礼》为例",
+     "seconds": 1666,
+     "course_id": "b2ec4202-c747-4ad2-a1b1-35a6c277c856",
+     "order": 17
+    },
+    {
+     "resource_id": "a8625c19-62e0-4d9e-a1f2-e69cf0e5c915",
+     "title": "职业万花筒跨学科课程设计实施与科学素养培养的育人实践",
+     "seconds": 1824,
+     "course_id": "b2ec4202-c747-4ad2-a1b1-35a6c277c856",
+     "order": 18
+    },
+    {
+     "resource_id": "0b4619f2-12dc-4b2c-84bf-cfa91545a195",
+     "title": "聚焦素养发展的真实情境学习任务设计与实践探索-以跨学科学习任务《种植三色牵牛花》为例",
+     "seconds": 1230,
+     "course_id": "b2ec4202-c747-4ad2-a1b1-35a6c277c856",
+     "order": 19
+    },
+    {
+     "resource_id": "e5e91f47-4c3e-4c1c-8597-f4120c09a271",
+     "title": "融合科学与工程教育的技术课程设计与实施",
+     "seconds": 2103,
+     "course_id": "b2ec4202-c747-4ad2-a1b1-35a6c277c856",
+     "order": 20
+    },
+    {
+     "resource_id": "94f4cd68-de17-4876-92bd-7a78ce5b0369",
+     "title": "跨学科实践任务的设计与实施",
+     "seconds": 1936,
+     "course_id": "b2ec4202-c747-4ad2-a1b1-35a6c277c856",
+     "order": 21
+    },
+    {
+     "resource_id": "83170d97-18db-4632-8f0b-65ce69936c20",
+     "title": "通过学生社团让科普文化在中学落地生根",
+     "seconds": 1892,
+     "course_id": "b2ec4202-c747-4ad2-a1b1-35a6c277c856",
+     "order": 22
+    }
+   ]
+  },
+  {
+   "key": "course:ca2a448a-5ff5-4183-92c2-6506f6696228",
+   "title": "心理健康教育能力提升",
+   "kind": "course",
+   "cap": 1.0,
+   "sort": 39,
+   "courses": [
+    {
+     "id": "ca2a448a-5ff5-4183-92c2-6506f6696228",
+     "title": "心理健康教育能力提升",
+     "ti": 1.0,
+     "max_period": "1",
+     "lib_id": "bb042e69-9a11-49a1-af22-0c3fab2e92b9"
+    }
+   ],
+   "resources": [
+    {
+     "resource_id": "a80fc623-af06-4b31-be65-28850719005c",
+     "title": "中学生人际交往心理辅导",
+     "seconds": 5810,
+     "course_id": "ca2a448a-5ff5-4183-92c2-6506f6696228",
+     "order": 1
+    },
+    {
+     "resource_id": "45533750-894d-489c-b70e-4bf748b07772",
+     "title": "多学科交叉融合服务于心理健康教育01",
+     "seconds": 2000,
+     "course_id": "ca2a448a-5ff5-4183-92c2-6506f6696228",
+     "order": 2
+    },
+    {
+     "resource_id": "5687ee94-ab13-4bee-8b97-cf1380804435",
+     "title": "多学科交叉融合服务于心理健康教育02",
+     "seconds": 2491,
+     "course_id": "ca2a448a-5ff5-4183-92c2-6506f6696228",
+     "order": 3
+    },
+    {
+     "resource_id": "c39fc3a8-ba57-457e-955c-e8b27f5aa00f",
+     "title": "多学科交叉融合服务于心理健康教育03",
+     "seconds": 977,
+     "course_id": "ca2a448a-5ff5-4183-92c2-6506f6696228",
+     "order": 4
+    },
+    {
+     "resource_id": "022e3a04-88ba-4569-8e50-d24cb4f64240",
+     "title": "班主任开展家庭教育的智慧与策略",
+     "seconds": 4972,
+     "course_id": "ca2a448a-5ff5-4183-92c2-6506f6696228",
+     "order": 5
+    },
+    {
+     "resource_id": "0e46bbcf-82a7-445f-a51b-20e67b3947af",
+     "title": "学生不同错误等级的个案分析方法与技巧01",
+     "seconds": 2225,
+     "course_id": "ca2a448a-5ff5-4183-92c2-6506f6696228",
+     "order": 6
+    },
+    {
+     "resource_id": "8920566b-6e85-4eeb-9034-0ecd02528f76",
+     "title": "学生不同错误等级的个案分析方法与技巧02",
+     "seconds": 2194,
+     "course_id": "ca2a448a-5ff5-4183-92c2-6506f6696228",
+     "order": 7
+    },
+    {
+     "resource_id": "c73f8200-85ca-469f-80ba-6da96cfd4cb3",
+     "title": "学生不同错误等级的个案分析方法与技巧03",
+     "seconds": 2917,
+     "course_id": "ca2a448a-5ff5-4183-92c2-6506f6696228",
+     "order": 8
+    },
+    {
+     "resource_id": "fea47d89-d496-466c-b586-3b1b0d08f912",
+     "title": "家校沟通技巧与实践",
+     "seconds": 7957,
+     "course_id": "ca2a448a-5ff5-4183-92c2-6506f6696228",
+     "order": 9
+    }
+   ]
+  },
+  {
+   "key": "phase:d763f410-d875-4c11-a81e-dc92b6ae0788",
+   "title": "学科教学能力提升",
+   "kind": "phase",
+   "cap": 3.0,
+   "sort": 1,
+   "courses": [
+    {
+     "id": "a09d7192-d7d6-4451-8828-a96d3a5e66ca",
+     "title": "学校美育浸润行动",
+     "ti": 12.1,
+     "max_period": "-1",
+     "lib_id": "bb042e69-9a11-49a1-af22-0c3fab2e92b9",
+     "period": 32728
+    },
+    {
+     "id": "6a46308e-17ff-456a-a320-b5bdb494e93d",
+     "title": "学科美育教学改革专题培训",
+     "ti": 11.4,
+     "max_period": "-1",
+     "lib_id": "bb042e69-9a11-49a1-af22-0c3fab2e92b9",
+     "period": 31043
+    },
+    {
+     "id": "f120b8f7-1768-440e-ae79-3e79dd0650f2",
+     "title": "有效开展每日综合体育活动",
+     "ti": 4.4,
+     "max_period": "-1",
+     "lib_id": "bb042e69-9a11-49a1-af22-0c3fab2e92b9",
+     "period": 12027
+    },
+    {
+     "id": "0b69a573-7585-4450-8bae-48d3e3fd5cc1",
+     "title": "跨学科实验设计",
+     "ti": 7.7,
+     "max_period": "-1",
+     "lib_id": "bb042e69-9a11-49a1-af22-0c3fab2e92b9",
+     "period": 20818
+    },
+    {
+     "id": "12a71d1f-8c22-418e-8ffe-ab0a6741fd74",
+     "title": "孤独症教育骨干教师培训",
+     "ti": 25.4,
+     "max_period": "-1",
+     "lib_id": "bb042e69-9a11-49a1-af22-0c3fab2e92b9",
+     "period": 68834
+    },
+    {
+     "id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "title": "融合教育通识课程",
+     "ti": 28.3,
+     "max_period": "-1",
+     "lib_id": "bb042e69-9a11-49a1-af22-0c3fab2e92b9",
+     "period": 76619
+    },
+    {
+     "id": "87102185-fa21-4565-ad94-ade986c1c141",
+     "title": "面向普教校长与教师的融合教育通识课实录",
+     "ti": 10.0,
+     "max_period": "-1",
+     "lib_id": "bb042e69-9a11-49a1-af22-0c3fab2e92b9",
+     "period": 27157
+    }
+   ],
+   "resources": [
+    {
+     "resource_id": "e3206646-a292-4009-ab79-6f753f9e7c69",
+     "title": "01全面实施学校美育浸润行动的政策解读（上）",
+     "seconds": 1585,
+     "course_id": "a09d7192-d7d6-4451-8828-a96d3a5e66ca",
+     "order": 1,
+     "sub_title": "学校美育浸润行动"
+    },
+    {
+     "resource_id": "4abb7aa1-0904-4b4a-9fc0-22631f22021a",
+     "title": "02全面实施学校美育浸润行动的政策解读（下）",
+     "seconds": 2164,
+     "course_id": "a09d7192-d7d6-4451-8828-a96d3a5e66ca",
+     "order": 2,
+     "sub_title": "学校美育浸润行动"
+    },
+    {
+     "resource_id": "e88d97fd-bf62-467c-a668-8926ea74b949",
+     "title": "01课程与教学论框架下音乐课程的设计与实践（上）",
+     "seconds": 1521,
+     "course_id": "a09d7192-d7d6-4451-8828-a96d3a5e66ca",
+     "order": 3,
+     "sub_title": "学校美育浸润行动"
+    },
+    {
+     "resource_id": "4a2c0fe6-3307-49c8-9c35-7c7bbc470de8",
+     "title": "02课程与教学论框架下音乐课程的设计与实践（下）",
+     "seconds": 1201,
+     "course_id": "a09d7192-d7d6-4451-8828-a96d3a5e66ca",
+     "order": 4,
+     "sub_title": "学校美育浸润行动"
+    },
+    {
+     "resource_id": "70ff7aec-c424-45e5-b3b3-05e0fb4adc00",
+     "title": "01遵循美育特点，有效实现学校美育目标（上）",
+     "seconds": 1074,
+     "course_id": "a09d7192-d7d6-4451-8828-a96d3a5e66ca",
+     "order": 5,
+     "sub_title": "学校美育浸润行动"
+    },
+    {
+     "resource_id": "4a67ba24-ce11-49a6-aaed-238d9fc0de72",
+     "title": "02遵循美育特点，有效实现学校美育目标（下）",
+     "seconds": 1420,
+     "course_id": "a09d7192-d7d6-4451-8828-a96d3a5e66ca",
+     "order": 6,
+     "sub_title": "学校美育浸润行动"
+    },
+    {
+     "resource_id": "cbb73410-5556-4846-b9ab-244260905fd7",
+     "title": "01融合式美育创新 学生艺术团组织建设与多元化高质量艺术实践探索（上）",
+     "seconds": 706,
+     "course_id": "a09d7192-d7d6-4451-8828-a96d3a5e66ca",
+     "order": 7,
+     "sub_title": "学校美育浸润行动"
+    },
+    {
+     "resource_id": "c1ddb9dc-eca0-4ba9-b174-f7d20c485811",
+     "title": "02融合式美育创新 学生艺术团组织建设与多元化高质量艺术实践探索（下）",
+     "seconds": 1802,
+     "course_id": "a09d7192-d7d6-4451-8828-a96d3a5e66ca",
+     "order": 8,
+     "sub_title": "学校美育浸润行动"
+    },
+    {
+     "resource_id": "ee61b485-c6e7-4d60-83ee-896195c46a00",
+     "title": "01从绘画走进学生的心灵世界（上）",
+     "seconds": 1363,
+     "course_id": "a09d7192-d7d6-4451-8828-a96d3a5e66ca",
+     "order": 9,
+     "sub_title": "学校美育浸润行动"
+    },
+    {
+     "resource_id": "459d79b8-283a-4a11-90ba-24b830dd9650",
+     "title": "02从绘画走进学生的心灵世界（下）",
+     "seconds": 1172,
+     "course_id": "a09d7192-d7d6-4451-8828-a96d3a5e66ca",
+     "order": 10,
+     "sub_title": "学校美育浸润行动"
+    },
+    {
+     "resource_id": "9331503a-aff9-411d-9c16-3df4c09f74f9",
+     "title": "01乡村美育提质发展的探索（上）",
+     "seconds": 1333,
+     "course_id": "a09d7192-d7d6-4451-8828-a96d3a5e66ca",
+     "order": 11,
+     "sub_title": "学校美育浸润行动"
+    },
+    {
+     "resource_id": "74045f63-9166-4c85-9d63-73f767c0a95e",
+     "title": "02乡村美育提质发展的探索（下）",
+     "seconds": 1521,
+     "course_id": "a09d7192-d7d6-4451-8828-a96d3a5e66ca",
+     "order": 12,
+     "sub_title": "学校美育浸润行动"
+    },
+    {
+     "resource_id": "fb94481c-635a-4c24-8abb-b2496987fb98",
+     "title": "01学校美育对教师的新要求",
+     "seconds": 876,
+     "course_id": "a09d7192-d7d6-4451-8828-a96d3a5e66ca",
+     "order": 13,
+     "sub_title": "学校美育浸润行动"
+    },
+    {
+     "resource_id": "be3df988-54c6-4dbf-8625-783900062665",
+     "title": "02学科美育育人赋能三要点",
+     "seconds": 915,
+     "course_id": "a09d7192-d7d6-4451-8828-a96d3a5e66ca",
+     "order": 14,
+     "sub_title": "学校美育浸润行动"
+    },
+    {
+     "resource_id": "ecf264d9-3d46-4873-aa1e-79bc511e6a83",
+     "title": "03中华美育文化与创新意识培养",
+     "seconds": 917,
+     "course_id": "a09d7192-d7d6-4451-8828-a96d3a5e66ca",
+     "order": 15,
+     "sub_title": "学校美育浸润行动"
+    },
+    {
+     "resource_id": "f7bc7b1f-fc29-4b69-9c62-95f4e9d82887",
+     "title": "01影视艺术的特质与功能",
+     "seconds": 496,
+     "course_id": "a09d7192-d7d6-4451-8828-a96d3a5e66ca",
+     "order": 16,
+     "sub_title": "学校美育浸润行动"
+    },
+    {
+     "resource_id": "8556b0af-d4e7-40b5-bd17-8257a4308857",
+     "title": "02影视艺术育人价值解析",
+     "seconds": 1268,
+     "course_id": "a09d7192-d7d6-4451-8828-a96d3a5e66ca",
+     "order": 17,
+     "sub_title": "学校美育浸润行动"
+    },
+    {
+     "resource_id": "379abd42-56bb-42cf-9976-4d1e0b742dc9",
+     "title": "03影视艺术育人实践的路径方法",
+     "seconds": 814,
+     "course_id": "a09d7192-d7d6-4451-8828-a96d3a5e66ca",
+     "order": 18,
+     "sub_title": "学校美育浸润行动"
+    },
+    {
+     "resource_id": "77b70b35-0052-4280-a201-0fd22e9e39b1",
+     "title": "01舞蹈美育的价值定位与政策导向",
+     "seconds": 646,
+     "course_id": "a09d7192-d7d6-4451-8828-a96d3a5e66ca",
+     "order": 19,
+     "sub_title": "学校美育浸润行动"
+    },
+    {
+     "resource_id": "15e5b911-82fe-40b0-987d-87f494dd9a7a",
+     "title": "02舞蹈美育的学科规律与教学方法",
+     "seconds": 592,
+     "course_id": "a09d7192-d7d6-4451-8828-a96d3a5e66ca",
+     "order": 20,
+     "sub_title": "学校美育浸润行动"
+    },
+    {
+     "resource_id": "5561c8ed-b2d0-4548-8210-3fe40447e7b8",
+     "title": "03舞蹈编创与跨学科融合",
+     "seconds": 555,
+     "course_id": "a09d7192-d7d6-4451-8828-a96d3a5e66ca",
+     "order": 21,
+     "sub_title": "学校美育浸润行动"
+    },
+    {
+     "resource_id": "e5db1711-2a31-4b33-9849-77182c5233df",
+     "title": "04舞蹈中的文化认同与校园实践",
+     "seconds": 522,
+     "course_id": "a09d7192-d7d6-4451-8828-a96d3a5e66ca",
+     "order": 22,
+     "sub_title": "学校美育浸润行动"
+    },
+    {
+     "resource_id": "3dcc062f-4d65-4fbd-b741-f712ca7e802c",
+     "title": "01以美润心 涵养爱心：全面实施学校美育浸润行动的四川经验",
+     "seconds": 1284,
+     "course_id": "a09d7192-d7d6-4451-8828-a96d3a5e66ca",
+     "order": 23,
+     "sub_title": "学校美育浸润行动"
+    },
+    {
+     "resource_id": "5331d99f-351a-433b-b40b-79da02533fb3",
+     "title": "02用心写好美育浸润行动的翠屏样本",
+     "seconds": 894,
+     "course_id": "a09d7192-d7d6-4451-8828-a96d3a5e66ca",
+     "order": 24,
+     "sub_title": "学校美育浸润行动"
+    },
+    {
+     "resource_id": "3960462f-22e6-4c79-9e86-4ba115329772",
+     "title": "03全景美育 交响育人",
+     "seconds": 1100,
+     "course_id": "a09d7192-d7d6-4451-8828-a96d3a5e66ca",
+     "order": 25,
+     "sub_title": "学校美育浸润行动"
+    },
+    {
+     "resource_id": "ba0dd06d-8638-4e94-9a14-b7e3cd27b4ac",
+     "title": "01时代呼唤与民大担当",
+     "seconds": 427,
+     "course_id": "a09d7192-d7d6-4451-8828-a96d3a5e66ca",
+     "order": 26,
+     "sub_title": "学校美育浸润行动"
+    },
+    {
+     "resource_id": "0dc6d1fb-12d4-4b86-8375-073a6c664ca1",
+     "title": "02知行同构：构建“课内+课外+社会”三位一体的美育实践体系",
+     "seconds": 639,
+     "course_id": "a09d7192-d7d6-4451-8828-a96d3a5e66ca",
+     "order": 27,
+     "sub_title": "学校美育浸润行动"
+    },
+    {
+     "resource_id": "935a56bf-bf4f-4396-a890-ad9a94108f7e",
+     "title": "03美美与共：美育成果的全域浸润与社会辐射",
+     "seconds": 527,
+     "course_id": "a09d7192-d7d6-4451-8828-a96d3a5e66ca",
+     "order": 28,
+     "sub_title": "学校美育浸润行动"
+    },
+    {
+     "resource_id": "f63e64e2-d09c-44a9-9bd7-aee26dcc6ec7",
+     "title": "01数字化赋能美育教学的实践探索（上）",
+     "seconds": 1052,
+     "course_id": "a09d7192-d7d6-4451-8828-a96d3a5e66ca",
+     "order": 29,
+     "sub_title": "学校美育浸润行动"
+    },
+    {
+     "resource_id": "9e360bc7-8e2b-4692-ac06-aead3df84e91",
+     "title": "02数字化赋能美育教学的实践探索（下）",
+     "seconds": 2342,
+     "course_id": "a09d7192-d7d6-4451-8828-a96d3a5e66ca",
+     "order": 30,
+     "sub_title": "学校美育浸润行动"
+    },
+    {
+     "resource_id": "87d178d5-5e65-4898-902d-7cec80479565",
+     "title": "学科美育概念的意义理解与落实",
+     "seconds": 2908,
+     "course_id": "6a46308e-17ff-456a-a320-b5bdb494e93d",
+     "order": 1,
+     "sub_title": "学科美育教学改革专题培训"
+    },
+    {
+     "resource_id": "8c1275d3-c287-44de-aeda-bdd95c8f93f4",
+     "title": "学科美育的定位、目标和路径",
+     "seconds": 3753,
+     "course_id": "6a46308e-17ff-456a-a320-b5bdb494e93d",
+     "order": 2,
+     "sub_title": "学科美育教学改革专题培训"
+    },
+    {
+     "resource_id": "2db9ef3a-dcaf-445b-9230-9bd794bf3314",
+     "title": "01数学美育：内涵意义与实践路径",
+     "seconds": 1003,
+     "course_id": "6a46308e-17ff-456a-a320-b5bdb494e93d",
+     "order": 3,
+     "sub_title": "学科美育教学改革专题培训"
+    },
+    {
+     "resource_id": "85a31fed-78e4-4007-81b2-447899fcf70a",
+     "title": "02以“美”之道 解“不美”之惑——探寻多边形面积",
+     "seconds": 878,
+     "course_id": "6a46308e-17ff-456a-a320-b5bdb494e93d",
+     "order": 4,
+     "sub_title": "学科美育教学改革专题培训"
+    },
+    {
+     "resource_id": "072cf4e7-92e2-4c54-90b7-592e28b4db3a",
+     "title": "03探寻平方差公式之美",
+     "seconds": 1074,
+     "course_id": "6a46308e-17ff-456a-a320-b5bdb494e93d",
+     "order": 5,
+     "sub_title": "学科美育教学改革专题培训"
+    },
+    {
+     "resource_id": "a272bef8-8be4-4802-b3d3-f0595d74b21a",
+     "title": "01语文美育：让审美与学科教学深度融合",
+     "seconds": 1434,
+     "course_id": "6a46308e-17ff-456a-a320-b5bdb494e93d",
+     "order": 6,
+     "sub_title": "学科美育教学改革专题培训"
+    },
+    {
+     "resource_id": "22b8edc6-93bf-4334-8e58-47de592c3d2e",
+     "title": "02小学语文美育案例",
+     "seconds": 762,
+     "course_id": "6a46308e-17ff-456a-a320-b5bdb494e93d",
+     "order": 7,
+     "sub_title": "学科美育教学改革专题培训"
+    },
+    {
+     "resource_id": "09e431a2-83ab-449a-8482-7b06ec5dda39",
+     "title": "03初中语文美育案例",
+     "seconds": 750,
+     "course_id": "6a46308e-17ff-456a-a320-b5bdb494e93d",
+     "order": 8,
+     "sub_title": "学科美育教学改革专题培训"
+    },
+    {
+     "resource_id": "c5c21fbf-c1eb-427c-b93d-c424c64c49d2",
+     "title": "01英语美育：内涵目标与实践策略",
+     "seconds": 1292,
+     "course_id": "6a46308e-17ff-456a-a320-b5bdb494e93d",
+     "order": 9,
+     "sub_title": "学科美育教学改革专题培训"
+    },
+    {
+     "resource_id": "5ce4700b-17b0-43bf-9be0-582764ec3c8d",
+     "title": "02英语美育的实践策略（上）",
+     "seconds": 752,
+     "course_id": "6a46308e-17ff-456a-a320-b5bdb494e93d",
+     "order": 10,
+     "sub_title": "学科美育教学改革专题培训"
+    },
+    {
+     "resource_id": "6c2a0ccd-b981-4daf-bec7-644e39b69f88",
+     "title": "03英语美育的实践策略（下）",
+     "seconds": 1219,
+     "course_id": "6a46308e-17ff-456a-a320-b5bdb494e93d",
+     "order": 11,
+     "sub_title": "学科美育教学改革专题培训"
+    },
+    {
+     "resource_id": "66f2a122-cf7e-4a3b-ac62-969962672fe8",
+     "title": "01化学美育：让科学素养与审美素养协同发展",
+     "seconds": 983,
+     "course_id": "6a46308e-17ff-456a-a320-b5bdb494e93d",
+     "order": 12,
+     "sub_title": "学科美育教学改革专题培训"
+    },
+    {
+     "resource_id": "abc0d9e7-a745-42bc-9179-0e0610eaf978",
+     "title": "02制“碱”之路的孤勇者——侯德榜",
+     "seconds": 644,
+     "course_id": "6a46308e-17ff-456a-a320-b5bdb494e93d",
+     "order": 13,
+     "sub_title": "学科美育教学改革专题培训"
+    },
+    {
+     "resource_id": "2574a64a-ae2a-43db-b302-fd8c4584c04d",
+     "title": "03“化学与社会·跨学科实践”——重现珊瑚礁色彩之美",
+     "seconds": 871,
+     "course_id": "6a46308e-17ff-456a-a320-b5bdb494e93d",
+     "order": 14,
+     "sub_title": "学科美育教学改革专题培训"
+    },
+    {
+     "resource_id": "e1e25310-76d5-4820-9a03-b985c589197c",
+     "title": "01“三浸润·四融合”的设计思路",
+     "seconds": 1020,
+     "course_id": "6a46308e-17ff-456a-a320-b5bdb494e93d",
+     "order": 15,
+     "sub_title": "学科美育教学改革专题培训"
+    },
+    {
+     "resource_id": "2eef024a-716e-44bc-9835-20047bfec023",
+     "title": "02“三浸润·四融合”的长沙实践",
+     "seconds": 563,
+     "course_id": "6a46308e-17ff-456a-a320-b5bdb494e93d",
+     "order": 16,
+     "sub_title": "学科美育教学改革专题培训"
+    },
+    {
+     "resource_id": "8b2ba6d9-b1b1-4b34-a2dc-db4786cbe23e",
+     "title": "03“三浸润·四融合”的雨花探索",
+     "seconds": 632,
+     "course_id": "6a46308e-17ff-456a-a320-b5bdb494e93d",
+     "order": 17,
+     "sub_title": "学科美育教学改革专题培训"
+    },
+    {
+     "resource_id": "bd4cab9e-a23a-4a94-a833-90a0a2e71e55",
+     "title": "04让美在课堂里自然生长",
+     "seconds": 599,
+     "course_id": "6a46308e-17ff-456a-a320-b5bdb494e93d",
+     "order": 18,
+     "sub_title": "学科美育教学改革专题培训"
+    },
+    {
+     "resource_id": "0ed6d2c4-d95a-4c4a-a060-2163c7835549",
+     "title": "学科美育在艺术院校的实践探索",
+     "seconds": 3863,
+     "course_id": "6a46308e-17ff-456a-a320-b5bdb494e93d",
+     "order": 19,
+     "sub_title": "学科美育教学改革专题培训"
+    },
+    {
+     "resource_id": "6a8d4951-e1a4-4468-b9f4-2c8cfb2db378",
+     "title": "01学科融美，智汇海淀",
+     "seconds": 906,
+     "course_id": "6a46308e-17ff-456a-a320-b5bdb494e93d",
+     "order": 20,
+     "sub_title": "学科美育教学改革专题培训"
+    },
+    {
+     "resource_id": "23012e38-1488-455b-b688-585d1af664f4",
+     "title": "02教研赋能数学学科美育落地生根",
+     "seconds": 1120,
+     "course_id": "6a46308e-17ff-456a-a320-b5bdb494e93d",
+     "order": 21,
+     "sub_title": "学科美育教学改革专题培训"
+    },
+    {
+     "resource_id": "063271f8-cd3d-4bbf-a4ef-e1e8a57f15c2",
+     "title": "03十二年制贯通式学科美育创新实践",
+     "seconds": 939,
+     "course_id": "6a46308e-17ff-456a-a320-b5bdb494e93d",
+     "order": 22,
+     "sub_title": "学科美育教学改革专题培训"
+    },
+    {
+     "resource_id": "06a028e5-b9e5-4b0d-bfa2-e4a6a349a0bb",
+     "title": "01深圳学科美育教学改革的课堂路径与区域实践",
+     "seconds": 1059,
+     "course_id": "6a46308e-17ff-456a-a320-b5bdb494e93d",
+     "order": 23,
+     "sub_title": "学科美育教学改革专题培训"
+    },
+    {
+     "resource_id": "06312242-e492-4679-98d3-45d20788f63b",
+     "title": "02深圳市光明区公明中学学科美育的校本化探索与实践",
+     "seconds": 905,
+     "course_id": "6a46308e-17ff-456a-a320-b5bdb494e93d",
+     "order": 24,
+     "sub_title": "学科美育教学改革专题培训"
+    },
+    {
+     "resource_id": "7d44f4e3-5999-44c9-89a3-864fb9b88894",
+     "title": "03宝安区实验学校的“三全三美”学科美育工作模式",
+     "seconds": 1114,
+     "course_id": "6a46308e-17ff-456a-a320-b5bdb494e93d",
+     "order": 25,
+     "sub_title": "学科美育教学改革专题培训"
+    },
+    {
+     "resource_id": "b61073dd-5fb7-4e8f-b210-25ae7f73fdbb",
+     "title": "01理解：体育是什么",
+     "seconds": 837,
+     "course_id": "f120b8f7-1768-440e-ae79-3e79dd0650f2",
+     "order": 1,
+     "sub_title": "有效开展每日综合体育活动"
+    },
+    {
+     "resource_id": "756d2aba-5835-48a6-bfd7-f131ca1e4524",
+     "title": "02担当：教师做什么",
+     "seconds": 1835,
+     "course_id": "f120b8f7-1768-440e-ae79-3e79dd0650f2",
+     "order": 2,
+     "sub_title": "有效开展每日综合体育活动"
+    },
+    {
+     "resource_id": "974ed148-0c88-41f7-a739-f6fbf4f5ac3d",
+     "title": "03提质：学校要什么",
+     "seconds": 656,
+     "course_id": "f120b8f7-1768-440e-ae79-3e79dd0650f2",
+     "order": 3,
+     "sub_title": "有效开展每日综合体育活动"
+    },
+    {
+     "resource_id": "205a59be-943b-4649-a481-2ff7fb6d3c48",
+     "title": "04增效：学生会什么",
+     "seconds": 537,
+     "course_id": "f120b8f7-1768-440e-ae79-3e79dd0650f2",
+     "order": 4,
+     "sub_title": "有效开展每日综合体育活动"
+    },
+    {
+     "resource_id": "cc24ff1f-fe58-41bf-8cd7-f1f04b677c75",
+     "title": "01为什么提出体育场景式育人",
+     "seconds": 1339,
+     "course_id": "f120b8f7-1768-440e-ae79-3e79dd0650f2",
+     "order": 5,
+     "sub_title": "有效开展每日综合体育活动"
+    },
+    {
+     "resource_id": "0cef27d6-c7e4-49c1-9fa8-ca7f87f62a2f",
+     "title": "02学生一日体能锻炼场景学练指引",
+     "seconds": 806,
+     "course_id": "f120b8f7-1768-440e-ae79-3e79dd0650f2",
+     "order": 6,
+     "sub_title": "有效开展每日综合体育活动"
+    },
+    {
+     "resource_id": "6b1968dd-b306-4af4-9e02-788653833a9f",
+     "title": "03暑期中小学生体育锻炼指引",
+     "seconds": 806,
+     "course_id": "f120b8f7-1768-440e-ae79-3e79dd0650f2",
+     "order": 7,
+     "sub_title": "有效开展每日综合体育活动"
+    },
+    {
+     "resource_id": "19e7c2e3-28b7-4d98-89f7-14fe078a3dec",
+     "title": "“双达标”推动湘江新区学校体育高质量发展",
+     "seconds": 1075,
+     "course_id": "f120b8f7-1768-440e-ae79-3e79dd0650f2",
+     "order": 8,
+     "sub_title": "有效开展每日综合体育活动"
+    },
+    {
+     "resource_id": "81218a5d-b4a5-46f3-8f00-d22451fe4cf3",
+     "title": "聚焦强健体魄的体育课程建设",
+     "seconds": 1675,
+     "course_id": "f120b8f7-1768-440e-ae79-3e79dd0650f2",
+     "order": 9,
+     "sub_title": "有效开展每日综合体育活动"
+    },
+    {
+     "resource_id": "01f0fb2d-e88c-420f-8a71-eef08884fb78",
+     "title": "幸福体育，赋能未来",
+     "seconds": 1071,
+     "course_id": "f120b8f7-1768-440e-ae79-3e79dd0650f2",
+     "order": 10,
+     "sub_title": "有效开展每日综合体育活动"
+    },
+    {
+     "resource_id": "4ed468f4-5a98-42e3-9fab-4bb6e575059b",
+     "title": "以“四个转变”为纲，构筑“一生一案”的校园体育育人新样态",
+     "seconds": 1390,
+     "course_id": "f120b8f7-1768-440e-ae79-3e79dd0650f2",
+     "order": 11,
+     "sub_title": "有效开展每日综合体育活动"
+    },
+    {
+     "resource_id": "d8be0f8f-aedc-4301-bde3-578035e400d1",
+     "title": "01STEM教育与跨学科实验教学",
+     "seconds": 899,
+     "course_id": "0b69a573-7585-4450-8bae-48d3e3fd5cc1",
+     "order": 1,
+     "sub_title": "跨学科实验设计"
+    },
+    {
+     "resource_id": "baa01487-f046-45c4-9404-75aed168004e",
+     "title": "02万物皆数：像数学家一样思考",
+     "seconds": 984,
+     "course_id": "0b69a573-7585-4450-8bae-48d3e3fd5cc1",
+     "order": 2,
+     "sub_title": "跨学科实验设计"
+    },
+    {
+     "resource_id": "4b27a4a5-6924-4e93-a143-bd50fa92c4ec",
+     "title": "03万物之理-像科学家一样思考01",
+     "seconds": 1031,
+     "course_id": "0b69a573-7585-4450-8bae-48d3e3fd5cc1",
+     "order": 3,
+     "sub_title": "跨学科实验设计"
+    },
+    {
+     "resource_id": "5617f402-b58b-4120-ac6c-f12bcd9a69f1",
+     "title": "03万物之理-像科学家一样思考02",
+     "seconds": 1151,
+     "course_id": "0b69a573-7585-4450-8bae-48d3e3fd5cc1",
+     "order": 4,
+     "sub_title": "跨学科实验设计"
+    },
+    {
+     "resource_id": "49bcb4f3-81c7-440a-863e-c2d564de404d",
+     "title": "04万物成智：让机器像人一样思考",
+     "seconds": 878,
+     "course_id": "0b69a573-7585-4450-8bae-48d3e3fd5cc1",
+     "order": 5,
+     "sub_title": "跨学科实验设计"
+    },
+    {
+     "resource_id": "630055c0-f11a-4f7b-915b-a55bde0c77d4",
+     "title": "基于真实问题情境的高中生物跨学科实践设计与落地——以《制作泡菜》项目式学习为例",
+     "seconds": 1195,
+     "course_id": "0b69a573-7585-4450-8bae-48d3e3fd5cc1",
+     "order": 6,
+     "sub_title": "跨学科实验设计"
+    },
+    {
+     "resource_id": "70e0132a-a1be-4b7a-be45-822ac664a247",
+     "title": "解密可乐配方",
+     "seconds": 1461,
+     "course_id": "0b69a573-7585-4450-8bae-48d3e3fd5cc1",
+     "order": 7,
+     "sub_title": "跨学科实验设计"
+    },
+    {
+     "resource_id": "60e5bbc9-7a45-490e-bb62-c0a520b423aa",
+     "title": "“小小沙障师：防风固沙实践”跨学科项目设计",
+     "seconds": 1066,
+     "course_id": "0b69a573-7585-4450-8bae-48d3e3fd5cc1",
+     "order": 8,
+     "sub_title": "跨学科实验设计"
+    },
+    {
+     "resource_id": "5b8510b7-8b92-41a8-9f84-239719cb0b0d",
+     "title": "工程思维导向下的小学跨学科实验设计——以“深海电梯——制作可控沉浮的潜艇“为例",
+     "seconds": 904,
+     "course_id": "0b69a573-7585-4450-8bae-48d3e3fd5cc1",
+     "order": 9,
+     "sub_title": "跨学科实验设计"
+    },
+    {
+     "resource_id": "c57da6ad-c244-4db4-8b3c-977f8b8c5755",
+     "title": "探植物生存密码 护黄河生态家园",
+     "seconds": 1044,
+     "course_id": "0b69a573-7585-4450-8bae-48d3e3fd5cc1",
+     "order": 10,
+     "sub_title": "跨学科实验设计"
+    },
+    {
+     "resource_id": "f4e0024b-1cd1-42ab-b15d-2ffdbaf591a4",
+     "title": "智能赋能跨学科融合 《青心护绿，践知成长》实验设计",
+     "seconds": 1048,
+     "course_id": "0b69a573-7585-4450-8bae-48d3e3fd5cc1",
+     "order": 11,
+     "sub_title": "跨学科实验设计"
+    },
+    {
+     "resource_id": "274f6979-4e84-43a5-b6e5-c046d0e3cbd7",
+     "title": "水资源短缺及行动计划",
+     "seconds": 498,
+     "course_id": "0b69a573-7585-4450-8bae-48d3e3fd5cc1",
+     "order": 12,
+     "sub_title": "跨学科实验设计"
+    },
+    {
+     "resource_id": "b17f82e4-ad15-4af0-b420-8b8249ddfbc2",
+     "title": "“航天梦”下的化学启蒙：模拟火箭项目中的跨学科融合与核心素养培养",
+     "seconds": 1147,
+     "course_id": "0b69a573-7585-4450-8bae-48d3e3fd5cc1",
+     "order": 13,
+     "sub_title": "跨学科实验设计"
+    },
+    {
+     "resource_id": "e0f687f8-2b36-4e33-99b5-890cc9fd33d3",
+     "title": "小科学家行动：揭开飞机为什么会飞的秘密",
+     "seconds": 1199,
+     "course_id": "0b69a573-7585-4450-8bae-48d3e3fd5cc1",
+     "order": 14,
+     "sub_title": "跨学科实验设计"
+    },
+    {
+     "resource_id": "e7c21190-4837-43bf-a1fc-a76811a458be",
+     "title": "无人机设计与制作",
+     "seconds": 1012,
+     "course_id": "0b69a573-7585-4450-8bae-48d3e3fd5cc1",
+     "order": 15,
+     "sub_title": "跨学科实验设计"
+    },
+    {
+     "resource_id": "80309b18-421d-49cf-b37f-7db820b4d833",
+     "title": "星辰大海 始于足下 ——探秘空间站中的生命保障系统",
+     "seconds": 1123,
+     "course_id": "0b69a573-7585-4450-8bae-48d3e3fd5cc1",
+     "order": 16,
+     "sub_title": "跨学科实验设计"
+    },
+    {
+     "resource_id": "94e96c16-8e87-4725-99c5-5ec14fa3bb59",
+     "title": "彩色轮旋转是不是可以混合成白光",
+     "seconds": 994,
+     "course_id": "0b69a573-7585-4450-8bae-48d3e3fd5cc1",
+     "order": 17,
+     "sub_title": "跨学科实验设计"
+    },
+    {
+     "resource_id": "7b270d72-7183-4567-b3c1-f97e0454dbb1",
+     "title": "民歌里的“数字乡音”——AI聚类算法中的特征提取",
+     "seconds": 995,
+     "course_id": "0b69a573-7585-4450-8bae-48d3e3fd5cc1",
+     "order": 18,
+     "sub_title": "跨学科实验设计"
+    },
+    {
+     "resource_id": "7fd68df5-27e0-40d1-b466-4793f0a2df5a",
+     "title": "从空白基板到功能电路：芯片贴片全流程认知的跨学科实验教学",
+     "seconds": 990,
+     "course_id": "0b69a573-7585-4450-8bae-48d3e3fd5cc1",
+     "order": 19,
+     "sub_title": "跨学科实验设计"
+    },
+    {
+     "resource_id": "4588ba84-5f42-41d4-83e8-440528812e99",
+     "title": "探秘非晶合金，解锁太空电梯材料密码",
+     "seconds": 1199,
+     "course_id": "0b69a573-7585-4450-8bae-48d3e3fd5cc1",
+     "order": 20,
+     "sub_title": "跨学科实验设计"
+    },
+    {
+     "resource_id": "1784a0de-8870-4665-9b79-2c8c4dee8bc8",
+     "title": "1.培训中心简介与项目目标管理",
+     "seconds": 532,
+     "course_id": "12a71d1f-8c22-418e-8ffe-ab0a6741fd74",
+     "order": 1,
+     "sub_title": "孤独症教育骨干教师培训"
+    },
+    {
+     "resource_id": "d668a7ee-f525-4f2c-b9f7-837816865bb3",
+     "title": "2. 项目内容、实施与保障",
+     "seconds": 1442,
+     "course_id": "12a71d1f-8c22-418e-8ffe-ab0a6741fd74",
+     "order": 2,
+     "sub_title": "孤独症教育骨干教师培训"
+    },
+    {
+     "resource_id": "c7edea8a-ff48-412b-a6a4-cdc6d4c7956a",
+     "title": "1.学院学科特色概况",
+     "seconds": 820,
+     "course_id": "12a71d1f-8c22-418e-8ffe-ab0a6741fd74",
+     "order": 3,
+     "sub_title": "孤独症教育骨干教师培训"
+    },
+    {
+     "resource_id": "3880e02f-8a71-43b6-a3f9-6fafd3a0a0be",
+     "title": "2.关键能力指标体系研制背景与历程",
+     "seconds": 771,
+     "course_id": "12a71d1f-8c22-418e-8ffe-ab0a6741fd74",
+     "order": 4,
+     "sub_title": "孤独症教育骨干教师培训"
+    },
+    {
+     "resource_id": "698ac5d3-c397-4ed3-8e96-8a42f253b3eb",
+     "title": "3.关键能力具体内容",
+     "seconds": 1154,
+     "course_id": "12a71d1f-8c22-418e-8ffe-ab0a6741fd74",
+     "order": 5,
+     "sub_title": "孤独症教育骨干教师培训"
+    },
+    {
+     "resource_id": "df580d7e-bc7a-4dcd-8a11-3fedbc2bd895",
+     "title": "4.关键能力指标体系评估与实施",
+     "seconds": 1615,
+     "course_id": "12a71d1f-8c22-418e-8ffe-ab0a6741fd74",
+     "order": 6,
+     "sub_title": "孤独症教育骨干教师培训"
+    },
+    {
+     "resource_id": "2637b089-070b-480d-82b1-1fe28b77aaa6",
+     "title": "1.融合需要辩证视角",
+     "seconds": 1286,
+     "course_id": "12a71d1f-8c22-418e-8ffe-ab0a6741fd74",
+     "order": 7,
+     "sub_title": "孤独症教育骨干教师培训"
+    },
+    {
+     "resource_id": "b2a99c03-7c12-4054-a216-d70b0361825f",
+     "title": "2. 融合是一种文化",
+     "seconds": 683,
+     "course_id": "12a71d1f-8c22-418e-8ffe-ab0a6741fd74",
+     "order": 8,
+     "sub_title": "孤独症教育骨干教师培训"
+    },
+    {
+     "resource_id": "ff8e8231-e2bc-46f7-8e3e-f5ccea10c5ad",
+     "title": "3.融合是一种接纳",
+     "seconds": 814,
+     "course_id": "12a71d1f-8c22-418e-8ffe-ab0a6741fd74",
+     "order": 9,
+     "sub_title": "孤独症教育骨干教师培训"
+    },
+    {
+     "resource_id": "974bcb70-74f9-4453-bae9-ff02476a4c54",
+     "title": "4.融合是一种环境",
+     "seconds": 1901,
+     "course_id": "12a71d1f-8c22-418e-8ffe-ab0a6741fd74",
+     "order": 10,
+     "sub_title": "孤独症教育骨干教师培训"
+    },
+    {
+     "resource_id": "ff53628b-3a6c-421e-975b-4888c5aaa2f7",
+     "title": "5.融合是一种实践",
+     "seconds": 826,
+     "course_id": "12a71d1f-8c22-418e-8ffe-ab0a6741fd74",
+     "order": 11,
+     "sub_title": "孤独症教育骨干教师培训"
+    },
+    {
+     "resource_id": "d42b989e-1591-4c12-9496-ef9fd616b604",
+     "title": "1.孤独症谱系障碍临床诊断特征",
+     "seconds": 1537,
+     "course_id": "12a71d1f-8c22-418e-8ffe-ab0a6741fd74",
+     "order": 12,
+     "sub_title": "孤独症教育骨干教师培训"
+    },
+    {
+     "resource_id": "87300ddd-b2e4-47af-b9d5-cc196a35c415",
+     "title": "2.常用的教学策略讨论",
+     "seconds": 669,
+     "course_id": "12a71d1f-8c22-418e-8ffe-ab0a6741fd74",
+     "order": 13,
+     "sub_title": "孤独症教育骨干教师培训"
+    },
+    {
+     "resource_id": "34eef023-295d-4c4a-8c05-6f97c6b377fe",
+     "title": "3.1提高学生学习动机的方法",
+     "seconds": 1697,
+     "course_id": "12a71d1f-8c22-418e-8ffe-ab0a6741fd74",
+     "order": 14,
+     "sub_title": "孤独症教育骨干教师培训"
+    },
+    {
+     "resource_id": "aa9fb7c5-e838-45e6-b5cb-f06b5c060133",
+     "title": "3.2提高学生学习动机的方法",
+     "seconds": 1599,
+     "course_id": "12a71d1f-8c22-418e-8ffe-ab0a6741fd74",
+     "order": 15,
+     "sub_title": "孤独症教育骨干教师培训"
+    },
+    {
+     "resource_id": "9d562fcc-8e89-42f9-b20a-10df21379f77",
+     "title": "4.如何正确应对儿童反应与激发动机",
+     "seconds": 878,
+     "course_id": "12a71d1f-8c22-418e-8ffe-ab0a6741fd74",
+     "order": 16,
+     "sub_title": "孤独症教育骨干教师培训"
+    },
+    {
+     "resource_id": "816656a0-5f43-4b59-b2aa-d2389a1cc219",
+     "title": "1.适应于学生的环境",
+     "seconds": 425,
+     "course_id": "12a71d1f-8c22-418e-8ffe-ab0a6741fd74",
+     "order": 17,
+     "sub_title": "孤独症教育骨干教师培训"
+    },
+    {
+     "resource_id": "7af0f87f-e48e-4c55-b06d-5e21e560b186",
+     "title": "2.1环境使用者的立场",
+     "seconds": 1196,
+     "course_id": "12a71d1f-8c22-418e-8ffe-ab0a6741fd74",
+     "order": 18,
+     "sub_title": "孤独症教育骨干教师培训"
+    },
+    {
+     "resource_id": "09f3c889-e56d-465b-9f8d-e146f74c9f63",
+     "title": "2.2环境使用者的立场",
+     "seconds": 886,
+     "course_id": "12a71d1f-8c22-418e-8ffe-ab0a6741fd74",
+     "order": 19,
+     "sub_title": "孤独症教育骨干教师培训"
+    },
+    {
+     "resource_id": "0582779f-233f-42cb-916c-bc52d5d41ed3",
+     "title": "2.3环境使用者的立场",
+     "seconds": 615,
+     "course_id": "12a71d1f-8c22-418e-8ffe-ab0a6741fd74",
+     "order": 20,
+     "sub_title": "孤独症教育骨干教师培训"
+    },
+    {
+     "resource_id": "38e7e530-4abb-4f46-8b23-d10c726b38cb",
+     "title": "3.环境设计者的理念",
+     "seconds": 572,
+     "course_id": "12a71d1f-8c22-418e-8ffe-ab0a6741fd74",
+     "order": 21,
+     "sub_title": "孤独症教育骨干教师培训"
+    },
+    {
+     "resource_id": "1ecc27be-f34e-4c3d-a626-d7bba712ed2b",
+     "title": "4.环境创设综合考虑",
+     "seconds": 481,
+     "course_id": "12a71d1f-8c22-418e-8ffe-ab0a6741fd74",
+     "order": 22,
+     "sub_title": "孤独症教育骨干教师培训"
+    },
+    {
+     "resource_id": "5178b7ce-fb80-42f2-8de9-122b8f43837e",
+     "title": "1.1未来课堂的演变发展",
+     "seconds": 662,
+     "course_id": "12a71d1f-8c22-418e-8ffe-ab0a6741fd74",
+     "order": 23,
+     "sub_title": "孤独症教育骨干教师培训"
+    },
+    {
+     "resource_id": "a25901ba-cf6f-4e49-9516-7925fd51d160",
+     "title": "1.2未来课堂的演变发展",
+     "seconds": 670,
+     "course_id": "12a71d1f-8c22-418e-8ffe-ab0a6741fd74",
+     "order": 24,
+     "sub_title": "孤独症教育骨干教师培训"
+    },
+    {
+     "resource_id": "073984db-51f7-4d20-9bae-8e1ff28203b8",
+     "title": "1.3未来课堂的演变发展",
+     "seconds": 367,
+     "course_id": "12a71d1f-8c22-418e-8ffe-ab0a6741fd74",
+     "order": 25,
+     "sub_title": "孤独症教育骨干教师培训"
+    },
+    {
+     "resource_id": "1551fb76-3f42-45e4-ab4d-65c33f9e342c",
+     "title": "2.1孤独症儿童未来课堂的可能形态与实现路径",
+     "seconds": 885,
+     "course_id": "12a71d1f-8c22-418e-8ffe-ab0a6741fd74",
+     "order": 26,
+     "sub_title": "孤独症教育骨干教师培训"
+    },
+    {
+     "resource_id": "966de587-aee3-4fd9-8809-bef3d3d65bac",
+     "title": "2.2孤独症儿童未来课堂的可能形态与实现路径",
+     "seconds": 835,
+     "course_id": "12a71d1f-8c22-418e-8ffe-ab0a6741fd74",
+     "order": 27,
+     "sub_title": "孤独症教育骨干教师培训"
+    },
+    {
+     "resource_id": "2c6329dc-3eff-4c8e-82cc-68cfbd4ac5f7",
+     "title": "2.3孤独症儿童未来课堂的可能形态与实现路径",
+     "seconds": 1461,
+     "course_id": "12a71d1f-8c22-418e-8ffe-ab0a6741fd74",
+     "order": 28,
+     "sub_title": "孤独症教育骨干教师培训"
+    },
+    {
+     "resource_id": "f68b8320-03bc-4080-ae01-e840dbaa2a88",
+     "title": "1.孤独症学校建设的背景：学校文化何以重要",
+     "seconds": 863,
+     "course_id": "12a71d1f-8c22-418e-8ffe-ab0a6741fd74",
+     "order": 29,
+     "sub_title": "孤独症教育骨干教师培训"
+    },
+    {
+     "resource_id": "8cad0c29-1278-4646-87bc-241067ec56b8",
+     "title": "2.1理论基础：文化、学校文化、孤独症文化",
+     "seconds": 502,
+     "course_id": "12a71d1f-8c22-418e-8ffe-ab0a6741fd74",
+     "order": 30,
+     "sub_title": "孤独症教育骨干教师培训"
+    },
+    {
+     "resource_id": "26e03715-4f07-4886-a342-16f25bf51fde",
+     "title": "2.2理论基础：文化、学校文化、孤独症文化",
+     "seconds": 1343,
+     "course_id": "12a71d1f-8c22-418e-8ffe-ab0a6741fd74",
+     "order": 31,
+     "sub_title": "孤独症教育骨干教师培训"
+    },
+    {
+     "resource_id": "1252b21f-e386-43c8-bf64-032cdca26b17",
+     "title": "2.3理论基础：文化、学校文化、孤独症文化",
+     "seconds": 1403,
+     "course_id": "12a71d1f-8c22-418e-8ffe-ab0a6741fd74",
+     "order": 32,
+     "sub_title": "孤独症教育骨干教师培训"
+    },
+    {
+     "resource_id": "36b4c5de-db18-4606-8cba-c6f940b0c913",
+     "title": "3.孤独症学校文化建设模型及调研问卷",
+     "seconds": 1256,
+     "course_id": "12a71d1f-8c22-418e-8ffe-ab0a6741fd74",
+     "order": 33,
+     "sub_title": "孤独症教育骨干教师培训"
+    },
+    {
+     "resource_id": "61036032-4247-48af-988f-f380056cc6a0",
+     "title": "4.孤独症学校文化建设路径及举例",
+     "seconds": 591,
+     "course_id": "12a71d1f-8c22-418e-8ffe-ab0a6741fd74",
+     "order": 34,
+     "sub_title": "孤独症教育骨干教师培训"
+    },
+    {
+     "resource_id": "57529240-d788-4e86-9f7a-331793fe7e56",
+     "title": "5.孤独症学校品牌建设及形成过程",
+     "seconds": 1334,
+     "course_id": "12a71d1f-8c22-418e-8ffe-ab0a6741fd74",
+     "order": 35,
+     "sub_title": "孤独症教育骨干教师培训"
+    },
+    {
+     "resource_id": "955b06e6-4f6e-4b48-ba09-a38bbfc04e01",
+     "title": "1.融合教育课程与教学调整的实践背景",
+     "seconds": 924,
+     "course_id": "12a71d1f-8c22-418e-8ffe-ab0a6741fd74",
+     "order": 36,
+     "sub_title": "孤独症教育骨干教师培训"
+    },
+    {
+     "resource_id": "0c1dbc27-7c74-4b61-a4c9-659bff02d056",
+     "title": "2.1基于评估的融合教育课程与教学实践",
+     "seconds": 829,
+     "course_id": "12a71d1f-8c22-418e-8ffe-ab0a6741fd74",
+     "order": 37,
+     "sub_title": "孤独症教育骨干教师培训"
+    },
+    {
+     "resource_id": "da0fcb09-338a-4faa-b888-bbdccbc721f1",
+     "title": "2.2基于评估的融合教育课程与教学实践",
+     "seconds": 1628,
+     "course_id": "12a71d1f-8c22-418e-8ffe-ab0a6741fd74",
+     "order": 38,
+     "sub_title": "孤独症教育骨干教师培训"
+    },
+    {
+     "resource_id": "6631b7a4-a0cc-43f6-89a5-a7310485e359",
+     "title": "2.3基于评估的融合教育课程与教学实践",
+     "seconds": 912,
+     "course_id": "12a71d1f-8c22-418e-8ffe-ab0a6741fd74",
+     "order": 39,
+     "sub_title": "孤独症教育骨干教师培训"
+    },
+    {
+     "resource_id": "4e5bd815-47fd-4e78-b075-6bfea4e06186",
+     "title": "3.融合教育中特需学生的课程形式",
+     "seconds": 834,
+     "course_id": "12a71d1f-8c22-418e-8ffe-ab0a6741fd74",
+     "order": 40,
+     "sub_title": "孤独症教育骨干教师培训"
+    },
+    {
+     "resource_id": "5357db6c-5c16-48c3-a789-de7acb502bd9",
+     "title": "1.1感觉调节障碍",
+     "seconds": 482,
+     "course_id": "12a71d1f-8c22-418e-8ffe-ab0a6741fd74",
+     "order": 41,
+     "sub_title": "孤独症教育骨干教师培训"
+    },
+    {
+     "resource_id": "f65dc34c-e0f9-432e-a85d-dd27ffd93f6d",
+     "title": "1.2感觉管理的理解",
+     "seconds": 1187,
+     "course_id": "12a71d1f-8c22-418e-8ffe-ab0a6741fd74",
+     "order": 42,
+     "sub_title": "孤独症教育骨干教师培训"
+    },
+    {
+     "resource_id": "c9d6ec73-2b7c-4d06-8ca8-02cfe541a5f6",
+     "title": "1.3孤独症学生感觉调节异常的生理机制",
+     "seconds": 842,
+     "course_id": "12a71d1f-8c22-418e-8ffe-ab0a6741fd74",
+     "order": 43,
+     "sub_title": "孤独症教育骨干教师培训"
+    },
+    {
+     "resource_id": "8cf0df18-c634-4e44-a75b-8e3e43c989e5",
+     "title": "1.4感觉调节异常的表现以及调节评价依据",
+     "seconds": 410,
+     "course_id": "12a71d1f-8c22-418e-8ffe-ab0a6741fd74",
+     "order": 44,
+     "sub_title": "孤独症教育骨干教师培训"
+    },
+    {
+     "resource_id": "51d98e85-a4a1-4711-8b4e-5200f81b1b4d",
+     "title": "2.感觉管理策略运用",
+     "seconds": 696,
+     "course_id": "12a71d1f-8c22-418e-8ffe-ab0a6741fd74",
+     "order": 45,
+     "sub_title": "孤独症教育骨干教师培训"
+    },
+    {
+     "resource_id": "eefb3177-81b6-4d24-957c-778e0f5f7f49",
+     "title": "3.如何吃好“感觉餐”",
+     "seconds": 618,
+     "course_id": "12a71d1f-8c22-418e-8ffe-ab0a6741fd74",
+     "order": 46,
+     "sub_title": "孤独症教育骨干教师培训"
+    },
+    {
+     "resource_id": "8572a59c-ef2e-435c-81ef-fff5ff335118",
+     "title": "1.物理环境对孤独症学生的影响",
+     "seconds": 930,
+     "course_id": "12a71d1f-8c22-418e-8ffe-ab0a6741fd74",
+     "order": 47,
+     "sub_title": "孤独症教育骨干教师培训"
+    },
+    {
+     "resource_id": "7854b1b3-c784-4132-9df7-38ca4e7c1425",
+     "title": "2.设计原理",
+     "seconds": 1175,
+     "course_id": "12a71d1f-8c22-418e-8ffe-ab0a6741fd74",
+     "order": 48,
+     "sub_title": "孤独症教育骨干教师培训"
+    },
+    {
+     "resource_id": "6f85ccf0-1c0b-4c52-b6e9-a0100dc8117c",
+     "title": "3.设计策略与应用实例",
+     "seconds": 1105,
+     "course_id": "12a71d1f-8c22-418e-8ffe-ab0a6741fd74",
+     "order": 49,
+     "sub_title": "孤独症教育骨干教师培训"
+    },
+    {
+     "resource_id": "9f2d60b6-7047-40d6-80bc-0581e2c58ecd",
+     "title": "1.视觉支持工具介绍",
+     "seconds": 405,
+     "course_id": "12a71d1f-8c22-418e-8ffe-ab0a6741fd74",
+     "order": 50,
+     "sub_title": "孤独症教育骨干教师培训"
+    },
+    {
+     "resource_id": "6850a57a-f58e-4f7f-8971-59af07401b0f",
+     "title": "2.1常用视觉支持工具的设计原则",
+     "seconds": 1137,
+     "course_id": "12a71d1f-8c22-418e-8ffe-ab0a6741fd74",
+     "order": 51,
+     "sub_title": "孤独症教育骨干教师培训"
+    },
+    {
+     "resource_id": "c9c9b2b0-ecdb-4b6e-886e-9a5acda5a067",
+     "title": "2.2常用视觉支持工具的设计原则",
+     "seconds": 724,
+     "course_id": "12a71d1f-8c22-418e-8ffe-ab0a6741fd74",
+     "order": 52,
+     "sub_title": "孤独症教育骨干教师培训"
+    },
+    {
+     "resource_id": "1a2ef8d2-4c6d-4844-aee4-ef201b09649d",
+     "title": "2.3常用视觉支持工具的设计原则",
+     "seconds": 831,
+     "course_id": "12a71d1f-8c22-418e-8ffe-ab0a6741fd74",
+     "order": 53,
+     "sub_title": "孤独症教育骨干教师培训"
+    },
+    {
+     "resource_id": "63da2bd9-eb89-40cd-b40c-8a2c16222cf1",
+     "title": "3.视觉支持工具与AI的碰撞",
+     "seconds": 1051,
+     "course_id": "12a71d1f-8c22-418e-8ffe-ab0a6741fd74",
+     "order": 54,
+     "sub_title": "孤独症教育骨干教师培训"
+    },
+    {
+     "resource_id": "4b306a15-b1dd-4950-83cf-d10ba4049a85",
+     "title": "1.ASD案例观摩",
+     "seconds": 887,
+     "course_id": "12a71d1f-8c22-418e-8ffe-ab0a6741fd74",
+     "order": 55,
+     "sub_title": "孤独症教育骨干教师培训"
+    },
+    {
+     "resource_id": "8ed0bbb9-60ef-4bda-816d-279470b9d849",
+     "title": "2.明确目标技能",
+     "seconds": 674,
+     "course_id": "12a71d1f-8c22-418e-8ffe-ab0a6741fd74",
+     "order": 56,
+     "sub_title": "孤独症教育骨干教师培训"
+    },
+    {
+     "resource_id": "e4a377b3-93bb-4c99-84ef-9ca16fe915d9",
+     "title": "3.遴选适宜策略",
+     "seconds": 1121,
+     "course_id": "12a71d1f-8c22-418e-8ffe-ab0a6741fd74",
+     "order": 57,
+     "sub_title": "孤独症教育骨干教师培训"
+    },
+    {
+     "resource_id": "2d406e86-ec96-4d85-b140-abb09b001aa6",
+     "title": "4.1实施技能教学",
+     "seconds": 1318,
+     "course_id": "12a71d1f-8c22-418e-8ffe-ab0a6741fd74",
+     "order": 58,
+     "sub_title": "孤独症教育骨干教师培训"
+    },
+    {
+     "resource_id": "1efa23b5-0cb9-4ccf-94dc-9e7f730b5f0c",
+     "title": "4.2实施技能教学",
+     "seconds": 611,
+     "course_id": "12a71d1f-8c22-418e-8ffe-ab0a6741fd74",
+     "order": 59,
+     "sub_title": "孤独症教育骨干教师培训"
+    },
+    {
+     "resource_id": "f2a0fabd-f09a-4d62-8ece-3b28c38e0b62",
+     "title": "4.3实施技能教学",
+     "seconds": 609,
+     "course_id": "12a71d1f-8c22-418e-8ffe-ab0a6741fd74",
+     "order": 60,
+     "sub_title": "孤独症教育骨干教师培训"
+    },
+    {
+     "resource_id": "6dce84c1-ae5a-4fd2-bf35-6a6e2e3ef56b",
+     "title": "5.评估教学进步",
+     "seconds": 395,
+     "course_id": "12a71d1f-8c22-418e-8ffe-ab0a6741fd74",
+     "order": 61,
+     "sub_title": "孤独症教育骨干教师培训"
+    },
+    {
+     "resource_id": "a348d4c2-d4e3-45cf-b50e-a1619c2605aa",
+     "title": "1.孤独症儿童教育的现实挑战",
+     "seconds": 296,
+     "course_id": "12a71d1f-8c22-418e-8ffe-ab0a6741fd74",
+     "order": 62,
+     "sub_title": "孤独症教育骨干教师培训"
+    },
+    {
+     "resource_id": "8d9a5fbc-9a63-4a04-a114-208dfdd83d57",
+     "title": "2.结构化教学的基本概念",
+     "seconds": 892,
+     "course_id": "12a71d1f-8c22-418e-8ffe-ab0a6741fd74",
+     "order": 63,
+     "sub_title": "孤独症教育骨干教师培训"
+    },
+    {
+     "resource_id": "baf5dea3-1db2-4b55-8b8b-b125007c866b",
+     "title": "3.1学习环境的结构化",
+     "seconds": 1456,
+     "course_id": "12a71d1f-8c22-418e-8ffe-ab0a6741fd74",
+     "order": 64,
+     "sub_title": "孤独症教育骨干教师培训"
+    },
+    {
+     "resource_id": "ab31d623-68f9-4440-ad70-316c00fbc22b",
+     "title": "3.2学习程序和材料的结构化",
+     "seconds": 905,
+     "course_id": "12a71d1f-8c22-418e-8ffe-ab0a6741fd74",
+     "order": 65,
+     "sub_title": "孤独症教育骨干教师培训"
+    },
+    {
+     "resource_id": "7e480325-64f0-459b-a275-08a21e6568dd",
+     "title": "3.3规则流程的结构化",
+     "seconds": 601,
+     "course_id": "12a71d1f-8c22-418e-8ffe-ab0a6741fd74",
+     "order": 66,
+     "sub_title": "孤独症教育骨干教师培训"
+    },
+    {
+     "resource_id": "92cf92f1-cdfb-4695-8461-b674bfd03d15",
+     "title": "3.4结构化策略的集成-个人工作系统",
+     "seconds": 676,
+     "course_id": "12a71d1f-8c22-418e-8ffe-ab0a6741fd74",
+     "order": 67,
+     "sub_title": "孤独症教育骨干教师培训"
+    },
+    {
+     "resource_id": "9cb27c17-518b-4f03-8ded-6454ca21e1bf",
+     "title": "4.应用结构化教学的注意事项与小结",
+     "seconds": 749,
+     "course_id": "12a71d1f-8c22-418e-8ffe-ab0a6741fd74",
+     "order": 68,
+     "sub_title": "孤独症教育骨干教师培训"
+    },
+    {
+     "resource_id": "9723a527-86e1-4d95-b96b-386de02d931b",
+     "title": "孤独症学校：解码环境密码，绘就成长蓝图",
+     "seconds": 1867,
+     "course_id": "12a71d1f-8c22-418e-8ffe-ab0a6741fd74",
+     "order": 69,
+     "sub_title": "孤独症教育骨干教师培训"
+    },
+    {
+     "resource_id": "57e8943d-51de-4e3b-bc68-0f3e7aa43ab0",
+     "title": "1.精品观摩课",
+     "seconds": 2080,
+     "course_id": "12a71d1f-8c22-418e-8ffe-ab0a6741fd74",
+     "order": 70,
+     "sub_title": "孤独症教育骨干教师培训"
+    },
+    {
+     "resource_id": "918c7297-74e6-4def-9b32-5b3d8b01f8cf",
+     "title": "2.精品说课",
+     "seconds": 196,
+     "course_id": "12a71d1f-8c22-418e-8ffe-ab0a6741fd74",
+     "order": 71,
+     "sub_title": "孤独症教育骨干教师培训"
+    },
+    {
+     "resource_id": "57c5eeff-613c-41bf-bf6d-ea2a8e864a32",
+     "title": "1.1精品说课“认识圆形",
+     "seconds": 266,
+     "course_id": "12a71d1f-8c22-418e-8ffe-ab0a6741fd74",
+     "order": 72,
+     "sub_title": "孤独症教育骨干教师培训"
+    },
+    {
+     "resource_id": "701086bf-edd0-4d12-bfda-f30d10086ce6",
+     "title": "1.2精品说课”认识圆形",
+     "seconds": 1944,
+     "course_id": "12a71d1f-8c22-418e-8ffe-ab0a6741fd74",
+     "order": 73,
+     "sub_title": "孤独症教育骨干教师培训"
+    },
+    {
+     "resource_id": "91284489-20bf-42a5-97a7-b19dc11ce068",
+     "title": "1.1.1 每个儿童享有平等的受教育权利",
+     "seconds": 1004,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 1,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "19dda064-4f68-4c04-8878-c40f80441443",
+     "title": "1.1.2 残障儿童享有平等的教育权利",
+     "seconds": 909,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 2,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "165c6905-75ff-43e2-89c8-0debd74de2a0",
+     "title": "1.2.1 什么是融合教育",
+     "seconds": 1145,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 3,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "7ebd5b81-956e-4443-8b85-a4991327c024",
+     "title": "1.2.2 融合教育的基本观点",
+     "seconds": 942,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 4,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "6cbd5cc9-30de-4383-8b9f-f0b14866cbf8",
+     "title": "1.2.3 融合教育的历史发展",
+     "seconds": 1030,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 5,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "1088ee1f-3ee5-4530-b7b0-02920fa63110",
+     "title": "1.2.4 我国融合教育的发展",
+     "seconds": 1022,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 6,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "53a82a88-184a-4d0c-8976-4d3f1cccd3a2",
+     "title": "2.1.1 为什么残障是一个社会议题",
+     "seconds": 483,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 7,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "0c536a0c-91d9-45ab-ba42-dcbec399d24f",
+     "title": "2.1.2 残障模式的变迁",
+     "seconds": 676,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 8,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "7fba9b87-7207-4863-840c-5e60e1a4fe5c",
+     "title": "2.1.3 残障模式变迁的影响",
+     "seconds": 522,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 9,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "e6709920-29f5-4528-ad2d-bb20f2a7faac",
+     "title": "2.2.1 认识儿童发展共性",
+     "seconds": 399,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 10,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "1d8ddce7-f887-4bc7-865f-4f7e4be2e4e0",
+     "title": "2.2.2 接纳儿童发展的个体差异",
+     "seconds": 581,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 11,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "3e9b645b-d2f3-4a9c-974b-272f06ed1ced",
+     "title": "2.2.3 理解特殊教育需要儿童发展的共性",
+     "seconds": 374,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 12,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "babe3d1f-fb53-4f5b-87a2-b681d4375ed9",
+     "title": "2.2.4 接纳特殊教育需要儿童发展的差异性",
+     "seconds": 455,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 13,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "d46ef5ca-3471-4370-afb3-6f80f82f7a2d",
+     "title": "2.3.1 人皆有潜能",
+     "seconds": 562,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 14,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "c2be4a56-de6e-4fd7-9129-f610b12886ef",
+     "title": "2.3.2 特殊教育需要儿童的潜能如何发挥",
+     "seconds": 406,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 15,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "6636b5b2-66d0-4b0e-85ed-b36063e15bd5",
+     "title": "2.3.3 理解并应对儿童发展的局限",
+     "seconds": 344,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 16,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "04d4c5fd-29b1-4b10-93e6-9a89747aa36d",
+     "title": "2.4.1 从残障到特殊教育需要",
+     "seconds": 432,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 17,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "45e3020a-4062-4032-93a3-07ad9823958f",
+     "title": "2.4.2什么是特殊教育需要",
+     "seconds": 398,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 18,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "d2b19605-dce6-495a-99d6-9c9cd4678f50",
+     "title": "2.4.3特殊教育需要儿童有哪些类别",
+     "seconds": 544,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 19,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "d6cefafc-b3f1-481c-b8a8-079b577a88b6",
+     "title": "3.2.1 何谓注意力缺陷多动障碍儿童",
+     "seconds": 882,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 20,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "131ae9e7-dfe5-4205-af22-21fb4a15e8a4",
+     "title": "3.2.2 如何鉴定注意力缺陷多动障碍儿童？",
+     "seconds": 714,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 21,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "7830a139-8937-4fa5-86e6-cef49d131e5e",
+     "title": "3.2.3 注意力缺陷多动障碍儿童的教育策略",
+     "seconds": 982,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 22,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "1f2fa591-2106-489c-9a7f-603ac14989d2",
+     "title": "3.3.1 何谓情绪与行为障碍儿童",
+     "seconds": 773,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 23,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "4d1c374e-79e7-43f8-bb68-a742329f85d7",
+     "title": "3.3.2 情绪与行为障碍儿童的特点",
+     "seconds": 658,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 24,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "7f6f5e57-f5a8-43f8-aed1-82fbf129a779",
+     "title": "3.3.3 情绪与行为障碍儿童的教育策略",
+     "seconds": 868,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 25,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "f83f65cb-b57a-42b2-b464-920312dca89d",
+     "title": "3.5.1 何谓孤独症谱系障碍儿童",
+     "seconds": 682,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 26,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "50cc7eac-6093-46c5-9353-012807c3ea28",
+     "title": "3.5.2 孤独症谱系障碍儿童的特点",
+     "seconds": 744,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 27,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "e039387a-3537-4974-bcc7-1c16c6d1bc7b",
+     "title": "3.5.3 孤独症谱系障碍儿童的教育策略",
+     "seconds": 917,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 28,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "b99f7979-44aa-4423-a1c7-199c52febb83",
+     "title": "3.9.1 何谓肢体障碍儿童",
+     "seconds": 627,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 29,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "83c37e00-dbb8-4e38-8eb3-5c2d984b1b94",
+     "title": "3.9.2 肢体障碍儿童特点",
+     "seconds": 850,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 30,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "e2391964-ea6c-4509-b45a-fcdd28288857",
+     "title": "3.9.3 肢体障碍儿童的教育策略",
+     "seconds": 798,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 31,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "a1e4823a-edf1-44fd-9d07-a1a440178e70",
+     "title": "3.1.1 何谓学习障碍儿童",
+     "seconds": 965,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 32,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "524fd458-c3ef-47d2-aa7d-6fb1ddfcd905",
+     "title": "3.1.2 学习障碍儿童的特点",
+     "seconds": 872,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 33,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "2277ad7d-c349-4725-8128-27ddad42dd9b",
+     "title": "3.1.3 学习障碍儿童的教育策略",
+     "seconds": 945,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 34,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "3d2762fd-c175-4084-a22c-ef892e880807",
+     "title": "3.6.1 何谓智力障碍儿童",
+     "seconds": 981,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 35,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "95042d08-069c-4ad0-b70a-eb257a8f168c",
+     "title": "3.6.2 智力障碍儿童的分类与特点",
+     "seconds": 977,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 36,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "15986209-481d-4204-a6be-2782bdd0ce96",
+     "title": "3.6.3 智力障碍儿童的教育策略",
+     "seconds": 729,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 37,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "c4801fa2-b47c-4e6c-a3ab-7a1dd7e86b57",
+     "title": "3.4.1 何谓言语与语言障碍儿童",
+     "seconds": 797,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 38,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "5d3acab8-effa-4bff-9139-e99504829a19",
+     "title": "3.4.2 言语与语言障碍儿童的特点",
+     "seconds": 684,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 39,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "719f33b5-5416-4c04-b654-60c199594567",
+     "title": "3.4.3 言语与语言障碍儿童的教育策略",
+     "seconds": 1210,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 40,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "20cd7195-1a73-49bf-899a-ba0206379d4d",
+     "title": "3.7.1 何谓视力障碍儿童",
+     "seconds": 766,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 41,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "c9c96d08-2e26-4b97-b53f-61bc0a906e66",
+     "title": "3.7.2 视力障碍儿童的特点",
+     "seconds": 415,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 42,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "ed8d3942-248c-4fba-980e-88fe897ca93b",
+     "title": "3.7.3 视力障碍儿童的教育策略",
+     "seconds": 500,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 43,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "459b0044-0f99-4869-9f3a-a1135640072f",
+     "title": "3.8.1 何谓听力障碍儿童",
+     "seconds": 822,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 44,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "e5128592-7ac6-4975-b1eb-b6bf78cddf81",
+     "title": "3.8.2 听力障碍儿童的特点",
+     "seconds": 649,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 45,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "f4762bb9-be34-4d2a-9b29-2e4032995369",
+     "title": "3.8.3 听力障碍儿童的教育策略",
+     "seconds": 646,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 46,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "8b2284b2-ebb7-4de9-b6d9-49096494c6d7",
+     "title": "3.10.1 何谓超常儿童",
+     "seconds": 825,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 47,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "6d44de9f-59ac-4d97-a85f-75524966068d",
+     "title": "3.10.2 超常儿童的特点",
+     "seconds": 426,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 48,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "49d4bac9-4c0c-4077-8b87-fa92095cd59d",
+     "title": "3.10.3 超常儿童的教育策略",
+     "seconds": 664,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 49,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "def3a692-2d6f-49f5-b613-f01663f1152d",
+     "title": "4.3.1 何谓通用学习设计  字幕版",
+     "seconds": 975,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 50,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "714dfc04-9698-43cf-8336-184d2b1a96c9",
+     "title": "4.3.2 多样化的呈现方式  字幕版",
+     "seconds": 918,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 51,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "d5397194-f77c-4361-9194-2f0cdd0e99e5",
+     "title": "4.3.3 多元化的表达方式  字幕版",
+     "seconds": 670,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 52,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "8f9ca170-47cc-40f7-8cd4-c2c928587808",
+     "title": "4.3.4 多元化的参与方式  字幕版",
+     "seconds": 697,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 53,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "d9b0368e-7f80-4ed0-b2ad-10541d665d96",
+     "title": "4.2.1 什么是融合教育的课程调整",
+     "seconds": 826,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 54,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "4b04606b-4258-422b-819a-cac54c55614e",
+     "title": "4.2.2 融合教育课程调整的原则",
+     "seconds": 661,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 55,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "71bfc95f-fced-473e-b8fe-5666473a3ab5",
+     "title": "4.2.3 融合教育的课程调整策略",
+     "seconds": 883,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 56,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "cbc36b64-0ed0-4513-b03b-5c81067afad3",
+     "title": "4.1.1 了解基础教育课程改革",
+     "seconds": 1205,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 57,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "9d910789-63a0-44fe-8042-37017175d573",
+     "title": "4.1.2 融合教育与基础教育课程改革",
+     "seconds": 733,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 58,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "c4fd1d5c-e824-4fd8-8991-647f4fb019c3",
+     "title": "4.1.3 以融合教育课程促进所有学生发展",
+     "seconds": 731,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 59,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "1a028d75-4fa2-4d12-a92f-2e85f9d1972d",
+     "title": "4.4.1  朝向融合的教学范式转变  字幕版",
+     "seconds": 845,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 60,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "3dbec6b8-d147-4539-b506-92aa20e62448",
+     "title": "4.4.2  教师如何开展合作教学  字幕版",
+     "seconds": 736,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 61,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "a9c686c3-0fb3-45a7-b8eb-a6b890a3cd18",
+     "title": "4.4.3  以差异化教学回应学生的多样性  字幕版",
+     "seconds": 869,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 62,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "40dee70e-5476-4ec8-b3fa-e4399ecbd176",
+     "title": "4.4.4 以个别化教学回应学生的独特性  字幕版",
+     "seconds": 830,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 63,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "eadc14cf-e914-42b3-9f49-e7757f190300",
+     "title": "5.1.1 为什么要创建融合教育学校",
+     "seconds": 689,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 64,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "1dad3405-57fa-46f1-842b-59e9ab31727a",
+     "title": "5.1.2 融合教育学校的特征",
+     "seconds": 729,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 65,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "e1685845-e139-4191-92a0-d2b7f901e7fd",
+     "title": "5.1.3 融合教育学校的评价标准",
+     "seconds": 505,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 66,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "578632c0-f919-4491-8c0b-0d8c043de309",
+     "title": "5.1.4 融合教育的全校参与模式",
+     "seconds": 381,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 67,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "22857f15-d0f4-4455-9808-a700d94551f9",
+     "title": "5.2.1 学校为什么要创建融合文化",
+     "seconds": 454,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 68,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "298a647c-d787-4c52-8608-7b772f3e6368",
+     "title": "5.2.2 融合文化有何特点",
+     "seconds": 543,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 69,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "2ba62801-4b56-461a-ae72-a71efa806a1f",
+     "title": "5.2.3 融合文化如何建设",
+     "seconds": 751,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 70,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "4820a855-dc2a-48e4-b66e-44eb1e866dd8",
+     "title": "5.3.1 融合教育学校需要什么样的无障碍环境",
+     "seconds": 440,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 71,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "beb17eb4-93bd-445b-9ab7-23019d470133",
+     "title": "5.3.2 校园物理无障碍环境的特点与创设",
+     "seconds": 546,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 72,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "8f5ee2fb-b473-4f9c-9040-b68132d39743",
+     "title": "5.3.3 校园信息无障碍环境的特点与创设",
+     "seconds": 467,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 73,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "d9b848f2-feae-46db-941e-9437722f4a47",
+     "title": "5.4.1 什么是资源教室？  字幕版",
+     "seconds": 363,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 74,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "26903a3f-5e61-4b2f-9b0e-31840d18e686",
+     "title": "5.4.2 资源教师的职责有哪些？ 字幕版",
+     "seconds": 417,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 75,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "cf146280-aef0-4edc-864e-81bafbac982d",
+     "title": "5.4.3 资源教室如何建设？",
+     "seconds": 362,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 76,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "854f6e52-7a54-471a-91c7-cb2b3f6c46f5",
+     "title": "5.4.4 资源教室如何运作？  字幕版",
+     "seconds": 374,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 77,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "3df5f3c1-d327-4788-947d-87d58637faf9",
+     "title": "5.5.1 创设平等接纳的班级文化",
+     "seconds": 530,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 78,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "238e69c5-1033-40cf-8557-b85ce6917cd2",
+     "title": "5.5.2 布置包容参与的教室环境",
+     "seconds": 810,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 79,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "5286b2ed-8374-446b-acc6-86eedfc4450e",
+     "title": "5.5.3 开展适宜的融合班级活动+字幕",
+     "seconds": 733,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 80,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "b640a560-6d7f-4135-841a-788c31bdd4d5",
+     "title": "5.5.4 建立突发事件的应对机制",
+     "seconds": 526,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 81,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "469b32c4-2390-4479-8d90-d28ca2fa067b",
+     "title": "6.1.1 校长要充分认可融合教育的必要性与价值",
+     "seconds": 576,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 82,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "dd5169db-22bf-4bf2-9b36-696cd907126c",
+     "title": "6.1.2 校长要具备领导融合教育的意愿与能力",
+     "seconds": 617,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 83,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "a1816645-add5-40de-9c4f-e58ccf542d83",
+     "title": "6.2.1 建立融合教育的共同愿景",
+     "seconds": 660,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 84,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "88bd9df3-b24c-48c1-a8ec-73d0bbeb35e4",
+     "title": "6.2.2 形成管理规范与协同机制",
+     "seconds": 629,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 85,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "2c74dc98-5f82-4cca-890f-ea05f0076624",
+     "title": "6.2.3 推动课程与教学改革",
+     "seconds": 688,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 86,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "cc56bc88-7d3f-44e3-b491-43964b4ba190",
+     "title": "6.3.1 营造融合教育文化",
+     "seconds": 644,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 87,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "4c428209-e193-4fb5-ad9e-827409e16950",
+     "title": "6.3.2 培育融合教育工作团队",
+     "seconds": 620,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 88,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "9075b069-c5fe-4ca7-8e98-7b3ebfb1fdad",
+     "title": "6.3.3 推进融合教育的课程教学",
+     "seconds": 629,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 89,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "1ef0d298-ddff-4a8e-ad49-bb203426320f",
+     "title": "6.3.4 完善融合教育资源保障  字幕版",
+     "seconds": 460,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 90,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "26b438c2-0f5b-47eb-8f66-88fd924725f1",
+     "title": "7.2.1 全校范围支持的目标和核心内容",
+     "seconds": 625,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 91,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "ce33feee-9ffd-491a-8c92-0c8d3665bbc3",
+     "title": "7.2.2 实施全校范围支持的常用策略",
+     "seconds": 631,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 92,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "4ac398f6-caac-4a02-90af-d9914f90a840",
+     "title": "7.4.1 个别化干预的目标与核心内容",
+     "seconds": 628,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 93,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "6831988f-c71a-435c-9595-b35d2fc20b9b",
+     "title": "7.4.2 开展个别化干预的常见模式",
+     "seconds": 607,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 94,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "a48ff1dc-0023-434d-ac40-7c42f5dccd36",
+     "title": "7.3.1 额外小组支持的目标和核心内容",
+     "seconds": 647,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 95,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "f5f1cb98-274e-42d7-be08-554c4a3f3987",
+     "title": "7.3.2 额外小组支持的内容和常用策略",
+     "seconds": 653,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 96,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "0ed43c18-c9dc-4ab3-a702-f4dbee5db5ab",
+     "title": "7.1.1 认识多层级支持体系",
+     "seconds": 665,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 97,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "8a4cdc5a-2bc6-4c14-810f-656bc278f532",
+     "title": "7.1.2 学校多层级支持体系的特点",
+     "seconds": 568,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 98,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "03c77bf4-a664-4173-adff-2ff8022be23b",
+     "title": "8.2.1 融合教育团队的多样化构成",
+     "seconds": 598,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 99,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "731cf8a7-456e-404d-a3fb-1aebfd2b90c3",
+     "title": "8.2.2 理解融合教育中的相关服务",
+     "seconds": 425,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 100,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "bcd7ff17-1a37-4cda-a1fc-caa6147fd539",
+     "title": "8.2.3 融合教育团队的协同运行",
+     "seconds": 395,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 101,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "9cd63548-aa84-456a-875b-519d2e31f6bc",
+     "title": "8.1.1 家校共育的重要性和价值",
+     "seconds": 592,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 102,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "d290991d-8395-4342-b698-dd7e48af3fbd",
+     "title": "8.1.2 家校共育的困境和挑战+字幕",
+     "seconds": 709,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 103,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "8718b3ae-be22-449a-b616-b8823d217edc",
+     "title": "8.1.3 家校共育的内容与策略+字幕",
+     "seconds": 701,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 104,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "a45c0e3a-c934-408d-8ae9-535b88e4730e",
+     "title": "9.2.1 理解教师融合教育持续专业发展的内涵  字幕版",
+     "seconds": 534,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 105,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "12d143d4-1df8-41a8-bdea-58c906d19306",
+     "title": "9.2.2  促进教师融合教育的教学反思",
+     "seconds": 862,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 106,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "6e5fd370-c3fe-49a0-9dda-1c2f651dec68",
+     "title": "9.2.3 培养教师的融合教育专业智慧  字幕版",
+     "seconds": 654,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 107,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "17e36137-cbbe-415e-b3fd-c770a449446b",
+     "title": "9.2.4 倡导教师融合教育的终身学习  字幕版",
+     "seconds": 761,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 108,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "85c3f175-cdbf-4499-b185-3a54d3fbd0d8",
+     "title": "9.2.5 朝向融合教育教师的发展目标  字幕版",
+     "seconds": 804,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 109,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "e5cd941b-94eb-45b2-9fca-ea484ce0af85",
+     "title": "9.1.1何谓教师的融合教育素养？  字幕版",
+     "seconds": 728,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 110,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "de308e58-b041-453c-bd7c-2cc05b67334a",
+     "title": "9.1.2 理解教师的融合教育素养标准  字幕版",
+     "seconds": 615,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 111,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "5598b7df-a3fd-49a3-9087-04c32253faa8",
+     "title": "9.1.3 明确教师的融合教育工作角色  字幕版",
+     "seconds": 899,
+     "course_id": "c7044ffc-64b4-44b9-a866-0c117ff104d1",
+     "order": 112,
+     "sub_title": "融合教育通识课程"
+    },
+    {
+     "resource_id": "9682ae4b-66ae-4185-8501-420547877a37",
+     "title": "引言：授课理念",
+     "seconds": 548,
+     "course_id": "87102185-fa21-4565-ad94-ade986c1c141",
+     "order": 1,
+     "sub_title": "面向普教校长与教师的融合教育通识课实录"
+    },
+    {
+     "resource_id": "81ce2aed-88e8-4eac-84c4-250d855b59d3",
+     "title": "课前热身活动：人类寻宝记",
+     "seconds": 359,
+     "course_id": "87102185-fa21-4565-ad94-ade986c1c141",
+     "order": 2,
+     "sub_title": "面向普教校长与教师的融合教育通识课实录"
+    },
+    {
+     "resource_id": "82ef28d6-f9c6-4b69-aec5-adbf4af95f59",
+     "title": "微课1 融合教育从哪里开始？",
+     "seconds": 403,
+     "course_id": "87102185-fa21-4565-ad94-ade986c1c141",
+     "order": 3,
+     "sub_title": "面向普教校长与教师的融合教育通识课实录"
+    },
+    {
+     "resource_id": "e66abc29-0bad-4862-a603-53af2d6a1c27",
+     "title": "微课2  每间教室都能遇到马克·伊尚",
+     "seconds": 474,
+     "course_id": "87102185-fa21-4565-ad94-ade986c1c141",
+     "order": 4,
+     "sub_title": "面向普教校长与教师的融合教育通识课实录"
+    },
+    {
+     "resource_id": "897a5334-f2b3-45c7-8402-5f63a262666e",
+     "title": "微课3 融合从改变我们的语言开始",
+     "seconds": 558,
+     "course_id": "87102185-fa21-4565-ad94-ade986c1c141",
+     "order": 5,
+     "sub_title": "面向普教校长与教师的融合教育通识课实录"
+    },
+    {
+     "resource_id": "c91c7930-8f77-40ea-915b-3a355ab0dae7",
+     "title": "微课4  什么是融合教育？",
+     "seconds": 655,
+     "course_id": "87102185-fa21-4565-ad94-ade986c1c141",
+     "order": 6,
+     "sub_title": "面向普教校长与教师的融合教育通识课实录"
+    },
+    {
+     "resource_id": "cd074d74-fc42-4f95-bf18-c51bb9481c64",
+     "title": "微课5 融合教育师资培养的 3H 理论",
+     "seconds": 411,
+     "course_id": "87102185-fa21-4565-ad94-ade986c1c141",
+     "order": 7,
+     "sub_title": "面向普教校长与教师的融合教育通识课实录"
+    },
+    {
+     "resource_id": "6f6290e3-ebdc-4bd7-881b-53252a8f58b8",
+     "title": "微课6 答疑：关于“残障儿童、“特殊儿童”一词的使用场景的讨论",
+     "seconds": 676,
+     "course_id": "87102185-fa21-4565-ad94-ade986c1c141",
+     "order": 8,
+     "sub_title": "面向普教校长与教师的融合教育通识课实录"
+    },
+    {
+     "resource_id": "462d9a5e-88bd-4a49-86a3-7e66d57ae684",
+     "title": "微课1  学会转换视角看待 “障碍” 问题",
+     "seconds": 478,
+     "course_id": "87102185-fa21-4565-ad94-ade986c1c141",
+     "order": 9,
+     "sub_title": "面向普教校长与教师的融合教育通识课实录"
+    },
+    {
+     "resource_id": "c703e517-a2cc-43fc-af08-b3b4759beabe",
+     "title": "微课2  从 “个人障碍”到“环境障碍”视角转换练习",
+     "seconds": 331,
+     "course_id": "87102185-fa21-4565-ad94-ade986c1c141",
+     "order": 10,
+     "sub_title": "面向普教校长与教师的融合教育通识课实录"
+    },
+    {
+     "resource_id": "eff5eb62-e3ca-49c7-8577-a619e6f484a5",
+     "title": "微课3 理解残障的“社会模式”与“医学模式”",
+     "seconds": 441,
+     "course_id": "87102185-fa21-4565-ad94-ade986c1c141",
+     "order": 11,
+     "sub_title": "面向普教校长与教师的融合教育通识课实录"
+    },
+    {
+     "resource_id": "b9c584b1-eb92-40a2-8cbd-4f18765ca372",
+     "title": "微课4 用 ”社会模式”理解教育场域中的 “障碍”",
+     "seconds": 607,
+     "course_id": "87102185-fa21-4565-ad94-ade986c1c141",
+     "order": 12,
+     "sub_title": "面向普教校长与教师的融合教育通识课实录"
+    },
+    {
+     "resource_id": "dc6b4888-8ae3-4dbd-b742-89b054c5153d",
+     "title": "微课5  教育的“融合转向”",
+     "seconds": 435,
+     "course_id": "87102185-fa21-4565-ad94-ade986c1c141",
+     "order": 13,
+     "sub_title": "面向普教校长与教师的融合教育通识课实录"
+    },
+    {
+     "resource_id": "529aab58-479f-4d6e-9335-d46d4c7cba8e",
+     "title": "微课6  融合教育多层级支持体系",
+     "seconds": 623,
+     "course_id": "87102185-fa21-4565-ad94-ade986c1c141",
+     "order": 14,
+     "sub_title": "面向普教校长与教师的融合教育通识课实录"
+    },
+    {
+     "resource_id": "2df6f53c-d52b-4607-8886-ca3e248109e2",
+     "title": "微课7  学校融合教育整体推进的基本路径",
+     "seconds": 538,
+     "course_id": "87102185-fa21-4565-ad94-ade986c1c141",
+     "order": 15,
+     "sub_title": "面向普教校长与教师的融合教育通识课实录"
+    },
+    {
+     "resource_id": "c7a06f0b-64a0-49c4-9ae7-543bea8b101f",
+     "title": "微课1.3  学习环境评估及实施案例",
+     "seconds": 434,
+     "course_id": "87102185-fa21-4565-ad94-ade986c1c141",
+     "order": 16,
+     "sub_title": "面向普教校长与教师的融合教育通识课实录"
+    },
+    {
+     "resource_id": "8bfc1266-5236-4232-8fd8-8876c5d47ac6",
+     "title": "微课2 个性化学习与支持第二步——计划",
+     "seconds": 429,
+     "course_id": "87102185-fa21-4565-ad94-ade986c1c141",
+     "order": 17,
+     "sub_title": "面向普教校长与教师的融合教育通识课实录"
+    },
+    {
+     "resource_id": "b61c74ce-9a63-4a5b-8f1a-343bbf78a8be",
+     "title": "微课3.1 个性化学习与支持第三步——教学",
+     "seconds": 642,
+     "course_id": "87102185-fa21-4565-ad94-ade986c1c141",
+     "order": 18,
+     "sub_title": "面向普教校长与教师的融合教育通识课实录"
+    },
+    {
+     "resource_id": "10660a60-ec0a-4307-a413-6dfd2dbdad99",
+     "title": "微课3.2 合作学习（一）",
+     "seconds": 631,
+     "course_id": "87102185-fa21-4565-ad94-ade986c1c141",
+     "order": 19,
+     "sub_title": "面向普教校长与教师的融合教育通识课实录"
+    },
+    {
+     "resource_id": "9644d7d1-5a03-41fb-9d28-21a754689f4c",
+     "title": "微课3.3 合作学习（二）",
+     "seconds": 506,
+     "course_id": "87102185-fa21-4565-ad94-ade986c1c141",
+     "order": 20,
+     "sub_title": "面向普教校长与教师的融合教育通识课实录"
+    },
+    {
+     "resource_id": "6d8b41c2-86ed-4a60-a592-e4248233c8c7",
+     "title": "微课3.4 同伴辅导",
+     "seconds": 519,
+     "course_id": "87102185-fa21-4565-ad94-ade986c1c141",
+     "order": 21,
+     "sub_title": "面向普教校长与教师的融合教育通识课实录"
+    },
+    {
+     "resource_id": "d1519e8a-08a5-444b-92a6-817d93e27946",
+     "title": "微课3.5 通用学习设计（一）——理解学生的差异性和多样性",
+     "seconds": 687,
+     "course_id": "87102185-fa21-4565-ad94-ade986c1c141",
+     "order": 22,
+     "sub_title": "面向普教校长与教师的融合教育通识课实录"
+    },
+    {
+     "resource_id": "6f47af90-3d52-4da4-9f22-89f9b95d016a",
+     "title": "微课3.6 通用学习设计（二）——通用设计的基本原则",
+     "seconds": 919,
+     "course_id": "87102185-fa21-4565-ad94-ade986c1c141",
+     "order": 23,
+     "sub_title": "面向普教校长与教师的融合教育通识课实录"
+    },
+    {
+     "resource_id": "c470586b-8e4e-4e94-9b77-96d3238867f2",
+     "title": "微课3.7 通用学习设计（三） ——通用设计理念在教育领域中的应用",
+     "seconds": 593,
+     "course_id": "87102185-fa21-4565-ad94-ade986c1c141",
+     "order": 24,
+     "sub_title": "面向普教校长与教师的融合教育通识课实录"
+    },
+    {
+     "resource_id": "e6034238-9c8b-4ce9-993e-c4c7d95ea17b",
+     "title": "微课3.8 通用学习设计（四）——通用学习设计的基本原则",
+     "seconds": 721,
+     "course_id": "87102185-fa21-4565-ad94-ade986c1c141",
+     "order": 25,
+     "sub_title": "面向普教校长与教师的融合教育通识课实录"
+    },
+    {
+     "resource_id": "c71bccb4-2f74-41f4-aa95-fb97cb649023",
+     "title": "微课3.9 通用学习设计（五）——通用学习设计策略（1）",
+     "seconds": 848,
+     "course_id": "87102185-fa21-4565-ad94-ade986c1c141",
+     "order": 26,
+     "sub_title": "面向普教校长与教师的融合教育通识课实录"
+    },
+    {
+     "resource_id": "3c8687e4-71d6-4344-87c2-3bcee80f0745",
+     "title": "微课3.10 通用学习设计（六）——通用学习设计策略（2）",
+     "seconds": 1102,
+     "course_id": "87102185-fa21-4565-ad94-ade986c1c141",
+     "order": 27,
+     "sub_title": "面向普教校长与教师的融合教育通识课实录"
+    },
+    {
+     "resource_id": "55e14b00-1c26-4ab9-a068-0213e9074914",
+     "title": "微课4 个性化学习与支持第四步——评价",
+     "seconds": 150,
+     "course_id": "87102185-fa21-4565-ad94-ade986c1c141",
+     "order": 28,
+     "sub_title": "面向普教校长与教师的融合教育通识课实录"
+    },
+    {
+     "resource_id": "33d1cbcd-45ef-41dd-afc0-d49213758632",
+     "title": "微课1 什么是行动研究——关于“如何”的问题",
+     "seconds": 836,
+     "course_id": "87102185-fa21-4565-ad94-ade986c1c141",
+     "order": 29,
+     "sub_title": "面向普教校长与教师的融合教育通识课实录"
+    },
+    {
+     "resource_id": "6bd84ec8-2adc-459e-9f9f-4ca75119c2d1",
+     "title": "微课2 什么是行动研究——寻求解决问题的方案",
+     "seconds": 540,
+     "course_id": "87102185-fa21-4565-ad94-ade986c1c141",
+     "order": 30,
+     "sub_title": "面向普教校长与教师的融合教育通识课实录"
+    },
+    {
+     "resource_id": "521e4197-123a-4bdc-89b2-7506329daaf7",
+     "title": "微课3 行动研究与其他研究有何不同？",
+     "seconds": 449,
+     "course_id": "87102185-fa21-4565-ad94-ade986c1c141",
+     "order": 31,
+     "sub_title": "面向普教校长与教师的融合教育通识课实录"
+    },
+    {
+     "resource_id": "26ef2b2a-9a9f-4ec5-82ea-f93ef91f500a",
+     "title": "微课4  如何提出行动研究问题",
+     "seconds": 649,
+     "course_id": "87102185-fa21-4565-ad94-ade986c1c141",
+     "order": 32,
+     "sub_title": "面向普教校长与教师的融合教育通识课实录"
+    },
+    {
+     "resource_id": "966886f3-3aed-4b48-ab9e-057e33f6189e",
+     "title": "微课5 为什么在学校实践中要选择行动研究方法",
+     "seconds": 838,
+     "course_id": "87102185-fa21-4565-ad94-ade986c1c141",
+     "order": 33,
+     "sub_title": "面向普教校长与教师的融合教育通识课实录"
+    },
+    {
+     "resource_id": "0ee27a60-d923-42af-b2c6-d05dd993cad9",
+     "title": "微课6  如何做行动研究",
+     "seconds": 569,
+     "course_id": "87102185-fa21-4565-ad94-ade986c1c141",
+     "order": 34,
+     "sub_title": "面向普教校长与教师的融合教育通识课实录"
+    },
+    {
+     "resource_id": "1857c07b-dd22-4ccd-91e0-e1871a4d5fa0",
+     "title": "微课7  行动研究数据收集和解释",
+     "seconds": 540,
+     "course_id": "87102185-fa21-4565-ad94-ade986c1c141",
+     "order": 35,
+     "sub_title": "面向普教校长与教师的融合教育通识课实录"
+    },
+    {
+     "resource_id": "a648eae6-ff80-4f05-af71-ef89130e4b2c",
+     "title": "微课8 开展行动研究的基本原则：5C原则",
+     "seconds": 1312,
+     "course_id": "87102185-fa21-4565-ad94-ade986c1c141",
+     "order": 36,
+     "sub_title": "面向普教校长与教师的融合教育通识课实录"
+    },
+    {
+     "resource_id": "9763d73f-6e33-4d50-8da5-3fd0aa6c39f8",
+     "title": "上海虹口区复兴实验小学融合教育行动研究案例",
+     "seconds": 1661,
+     "course_id": "87102185-fa21-4565-ad94-ade986c1c141",
+     "order": 37,
+     "sub_title": "面向普教校长与教师的融合教育通识课实录"
+    },
+    {
+     "resource_id": "2acd017a-506f-4075-be08-a5b7808983a0",
+     "title": "上海静安区闸北田家炳小学融合教育行动研究案例",
+     "seconds": 1713,
+     "course_id": "87102185-fa21-4565-ad94-ade986c1c141",
+     "order": 38,
+     "sub_title": "面向普教校长与教师的融合教育通识课实录"
+    },
+    {
+     "resource_id": "50bc044d-06c1-4679-9324-f9023b258ccb",
+     "title": "四川天府新区正兴中学融合教育行动研究案例",
+     "seconds": 782,
+     "course_id": "87102185-fa21-4565-ad94-ade986c1c141",
+     "order": 39,
+     "sub_title": "面向普教校长与教师的融合教育通识课实录"
+    },
+    {
+     "resource_id": "efa5ff23-93f8-4bcc-8c63-3fecc8b4c1ce",
+     "title": "江苏南京孝陵卫初中融合教育行动研究案例",
+     "seconds": 811,
+     "course_id": "87102185-fa21-4565-ad94-ade986c1c141",
+     "order": 40,
+     "sub_title": "面向普教校长与教师的融合教育通识课实录"
+    },
+    {
+     "resource_id": "87d8b261-f1e7-4397-9670-cfe328c3f032",
+     "title": "江苏徐州第二十六中学融合教育行动研究案例",
+     "seconds": 739,
+     "course_id": "87102185-fa21-4565-ad94-ade986c1c141",
+     "order": 41,
+     "sub_title": "面向普教校长与教师的融合教育通识课实录"
+    }
+   ]
+  }
+ ]
+}

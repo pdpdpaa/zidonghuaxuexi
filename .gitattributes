@@ -1,0 +1,8 @@
+# 统一换行符：避免 Windows 上 core.autocrlf=true 检出时把仓库里已有的 CRLF 再转成 CRCRLF，
+# 从而导致 Python 续行符（\）失效、出现 IndentationError（main.py 曾因此无法启动）。
+* text=auto eol=lf
+*.ico binary
+*.png binary
+*.jpg binary
+*.zip binary
+*.exe binary

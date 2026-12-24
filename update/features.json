@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "features": [
+    {
+      "id": "ylxue",
+      "title": "公需课 / 专业课（昌邑、坊子等）",
+      "description": "ylxue 插件平台（昌邑 wfgyxx.cn、坊子 fzqwdx.net 等），支持极速/正常学习模式",
+      "default": true
+    },
+    {
+      "id": "qlteacher",
+      "title": "教师教育网（qlteacher）",
+      "description": "山东省教师教育网 yxjc.qlteacher.com，接口驱动学习 / 考试处理",
+      "default": true
+    },
+    {
+      "id": "smartedu",
+      "title": "暑期研修（国家中小学智慧教育平台）",
+      "description": "basic.smartedu.cn 暑期教师研修专题，按学时缺口学习",
+      "default": true
+    },
+    {
+      "id": "dangjian",
+      "title": "灯塔党建（灯塔-党建在线）",
+      "description": "灯塔-党建在线（dtdjzx.gov.cn）在线班级，手动登录后按课程顺序自动学习",
+      "default": true
+    }
+  ]
+}

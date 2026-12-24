@@ -1,0 +1,1343 @@
+# -*- coding: utf-8 -*-
+"""自动学习引擎（Playwright + 系统 Edge/Chrome 持久化资料）。
+
+流程：
+1. 启动浏览器并打开培训主页；未登录时等待用户在浏览器中手动登录（含勾选协议、滑块验证），程序只检测登录态；
+2. 从培训主页捕获 courses_period 接口（失败则解析卡片文字）得到各课程已学习学时；
+3. 按模块缺口选时长最长的视频，直接进入学习页，静音按 1.0x 只播放凑够学时所需的部分；
+4. 暂停上报 → 回到培训主页核对学时 → 实测校准“每学时需观看多久” → 继续直到 5 个模块全部认定。
+"""
+import re
+import socket
+import threading
+import time
+import traceback
+from datetime import datetime
+from urllib.parse import quote, urlparse
+
+from . import progress as progress_mod
+from .meta import Meta, Course, Resource, course_by_id, load_meta
+from . import paths
+from . import state as state_mod
+
+# 平台视频插件每秒检测实际播放速率，超过 1.2x 会强制暂停并重置为 1x
+# （提示“系统检测到倍速播放，已自动暂停学习”），所以固定按 1.0x 正常速度播放。
+PLAY_RATE = 1.0
+
+# ---------- 断网检测（突然断网时等待恢复，而不是报错退出/跳过视频） ----------
+_NET_ERR_HINTS = (
+    "err_internet_disconnected", "err_name_not_resolved", "err_name_resolution_failed",
+    "err_connection", "err_network", "err_timed_out", "err_proxy", "err_address_unreachable",
+    "err_socket", "err_empty_response", "net::err", "getaddrinfo", "enotfound",
+    "econnrefused", "econnreset", "etimedout", "ehostunreach", "networkerror",
+    "failed to fetch", "socket hang up", "目标计算机积极拒绝",
+)
+
+
+def is_net_error(err) -> bool:
+    try:
+        s = str(err or "").lower()
+    except Exception:
+        return False
+    return any(h in s for h in _NET_ERR_HINTS)
+
+
+def network_online(url: str = "", timeout: float = 3.0) -> bool:
+    """能否联网：先探测目标网站，再探测公共 DNS / 百度（任一可连即在线）。"""
+    hosts = []
+    try:
+        h = urlparse(url or "").hostname
+        if h:
+            hosts += [(h, 443), (h, 80)]
+    except Exception:
+        pass
+    hosts += [("223.5.5.5", 443), ("119.29.29.29", 443), ("www.baidu.com", 443)]
+    for h, port in hosts:
+        try:
+            s = socket.create_connection((h, port), timeout=timeout)
+            try:
+                s.close()
+            except Exception:
+                pass
+            return True
+        except Exception:
+            continue
+    return False
+
+# ============================================================
+# 注入 JS
+# ============================================================
+
+HIDE_JS = r"""
+(() => {
+  try { Object.defineProperty(document, 'hidden', { get: () => false, configurable: true }); } catch (e) {}
+  try { Object.defineProperty(document, 'visibilityState', { get: () => 'visible', configurable: true }); } catch (e) {}
+  try { Object.defineProperty(document, 'webkitHidden', { get: () => false, configurable: true }); } catch (e) {}
+  try { Object.defineProperty(document, 'webkitVisibilityState', { get: () => 'visible', configurable: true }); } catch (e) {}
+})();
+"""
+
+LOGIN_CHECK_JS = r"""
+() => {
+  const vis = (el) => {
+    if (!el) return false;
+    const r = el.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2) return false;
+    const s = getComputedStyle(el);
+    return !(s.display === 'none' || s.visibility === 'hidden' || parseFloat(s.opacity || '1') === 0);
+  };
+  const u = location.href || '';
+  const host = location.hostname || '';
+  const basic = /(^|\.)smartedu\.cn$/i.test(host);
+  if (!basic) return { logged_in: false, url: u, reason: 'not_basic' };
+  if (/\/login|\/sso|passport|\/signin/i.test(u)) return { logged_in: false, url: u, reason: 'login_page' };
+  const els = Array.from(document.querySelectorAll('a, button, div, span'));
+  let loginVisible = false;
+  for (const el of els) {
+    if (!vis(el)) continue;
+    const t = (el.innerText || '').replace(/\s+/g, '');
+    if (t !== '登录' && t !== '立即登录') continue;
+    const r = el.getBoundingClientRect();
+    if (r.top > 650) continue;
+    const cls = typeof el.className === 'string' ? el.className : '';
+    if (cls.indexOf('un-login') >= 0 || el.tagName === 'A' || el.tagName === 'BUTTON') { loginVisible = true; break; }
+  }
+  return { logged_in: !loginVisible, url: u };
+}
+"""
+
+_PICK_VIDEO = r"""
+  const __pickVideo = () => {
+    const vids = Array.from(document.querySelectorAll('video'));
+    if (!vids.length) return null;
+    let best = null, bestArea = 0;
+    for (const x of vids) {
+      const r = x.getBoundingClientRect();
+      const s = getComputedStyle(x);
+      let a = 0;
+      if (r.width > 60 && r.height > 40 && s.display !== 'none' && s.visibility !== 'hidden') a = r.width * r.height;
+      if (a > bestArea) { bestArea = a; best = x; }
+    }
+    return best || vids[0];
+  };
+"""
+
+STATE_JS = (r"""() => {
+""" + _PICK_VIDEO + r"""
+  const v = __pickVideo();
+  const body = document.body ? (document.body.innerText || '') : '';
+  const url = location.href || '';
+  const flags = {
+    login: /请先登录|登录后方能学习|登录已失效|重新登录/.test(body) || location.hostname.indexOf('sso.') === 0
+           || /\/login|\/sso/i.test(location.pathname + location.search),
+    locked: /未解锁|暂未开放|请先完成|非培训面向对象|请报名后再进入学习|需完善个人信息|审核通过后|未到开课时间|培训暂未开始/.test(body),
+    abnormal: /判定为异常/.test(body)
+  };
+  if (!v) return { has: false, url: url, title: document.title || '', flags: flags };
+  const d = (typeof v.duration === 'number' && isFinite(v.duration) && v.duration > 0) ? v.duration : 0;
+  return {
+    has: true, t: v.currentTime || 0, d: d, paused: !!v.paused, ended: !!v.ended,
+    ready: v.readyState || 0, rate: v.playbackRate || 1, muted: !!v.muted,
+    seeking: !!v.seeking, url: url, flags: flags,
+    bodyHead: body.replace(/\s+/g, ' ').trim().slice(0, 160)
+  };
+}""")
+
+ENFORCE_JS = (r"""(args) => {
+""" + _PICK_VIDEO + r"""
+  const v = __pickVideo();
+  if (!v) return { ok: false };
+  try { if (args.mute) v.muted = true; } catch (e) {}
+  try { if (Math.abs((v.playbackRate || 1) - args.rate) > 0.01) v.playbackRate = args.rate; } catch (e) {}
+  return { ok: true, rate: v.playbackRate || 1, muted: !!v.muted, paused: !!v.paused };
+}""")
+
+PLAY_JS = (r"""(args) => {
+""" + _PICK_VIDEO + r"""
+  const v = __pickVideo();
+  if (!v) return { ok: false };
+  let bigClicked = false;
+  if (args.big) {
+    const btn = document.querySelector('.vjs-big-play-button');
+    if (btn) {
+      const r = btn.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) { try { btn.click(); bigClicked = true; } catch (e) {} }
+    }
+  }
+  try {
+    const p = v.play();
+    if (p && p.catch) p.catch(() => {});
+  } catch (e) {}
+  return { ok: true, big: bigClicked, paused: !!v.paused };
+}""")
+
+PAUSE_JS = (r"""() => {
+""" + _PICK_VIDEO + r"""
+  const v = __pickVideo();
+  if (!v) return { ok: false };
+  try { v.pause(); } catch (e) {}
+  return { ok: true, t: v.currentTime || 0 };
+}""")
+
+CLICK_TEXT_JS = r"""(args) => {
+  const vis = (el) => {
+    if (!el) return false;
+    const r = el.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2) return false;
+    const s = getComputedStyle(el);
+    if (s.display === 'none' || s.visibility === 'hidden' || parseFloat(s.opacity || '1') === 0) return false;
+    return true;
+  };
+  const want = args.texts || [];
+  const norm = (s) => (s || '').replace(/\s+/g, '');
+  const roots = [];
+  if (args.modalOnly) {
+    for (const sel of ['.ant-modal', '.ant-modal-root', '.fish-modal', 'div[role="dialog"]', '.el-dialog', '.el-message-box', '.layui-layer']) {
+      try {
+        document.querySelectorAll(sel).forEach(el => { if (vis(el)) roots.push(el); });
+      } catch (e) {}
+    }
+    if (!roots.length) return { clicked: false };
+  } else {
+    roots.push(document);
+  }
+  for (const root of roots) {
+    const els = Array.from(root.querySelectorAll('button, a, span, div'));
+    const cands = [];
+    for (const el of els) {
+      if (!vis(el)) continue;
+      const t = norm(el.innerText || '');
+      if (!t || t.length > 20) continue;
+      if (!want.includes(t)) continue;
+      let inner = false;
+      for (const ch of el.querySelectorAll('button, a, span, div')) {
+        const ct = norm(ch.innerText || '');
+        if (ct && ct.length <= 20 && want.includes(ct)) { inner = true; break; }
+      }
+      if (inner) continue;
+      cands.push(el);
+    }
+    if (cands.length) {
+      cands.sort((a, b) => (a.tagName === 'BUTTON' ? 0 : 1) - (b.tagName === 'BUTTON' ? 0 : 1));
+      const el = cands[0];
+      try { el.scrollIntoView({ block: 'center' }); } catch (e) {}
+      try { el.click(); } catch (e) {}
+      return { clicked: true, text: norm(el.innerText || '').slice(0, 20) };
+    }
+  }
+  return { clicked: false };
+}"""
+
+DOM_PROGRESS_JS = r"""() => {
+  const out = [];
+  const els = Array.from(document.querySelectorAll('div'));
+  for (const el of els) {
+    const cls = typeof el.className === 'string' ? el.className : '';
+    if (cls.indexOf('index-module_box_') < 0) continue;
+    const txt = (el.innerText || '').replace(/\s+/g, ' ').trim();
+    if (txt.length < 10 || txt.length > 900) continue;
+    if (txt.indexOf('已学习') < 0) continue;
+    out.push(txt);
+  }
+  return out;
+}"""
+
+
+# ============================================================
+# 小工具
+# ============================================================
+
+def fmt_sec(sec) -> str:
+    try:
+        sec = int(max(0, float(sec)))
+    except Exception:
+        sec = 0
+    h, m, s = sec // 3600, (sec % 3600) // 60, sec % 60
+    if h:
+        return f"{h}小时{m:02d}分{s:02d}秒"
+    if m:
+        return f"{m}分{s:02d}秒"
+    return f"{s}秒"
+
+
+def shorten(text, n: int = 36) -> str:
+    t = re.sub(r"\s+", " ", str(text or "")).strip()
+    return t if len(t) <= n else t[: max(0, n - 1)] + "…"
+
+
+class StudyEngine:
+    def __init__(self, settings: dict, meta: Meta = None,
+                 on_log=None, on_status=None, on_progress=None, on_finished=None):
+        self.settings = dict(settings or {})
+        self.meta = meta or load_meta()
+        self._log_cb = on_log or (lambda level, msg: None)
+        self._status_cb = on_status or (lambda text: None)
+        self._progress_cb = on_progress or (lambda snap: None)
+        self._finished_cb = on_finished or (lambda result: None)
+
+        self.stop_event = threading.Event()
+        self.pause_event = threading.Event()
+
+        self._pw = None
+        self._context = None
+        self._page = None
+        self._hooked = set()
+        self._status_text = ""
+        self._log_fp = None
+        self._last_pos = {}
+        self._last_snapshot = None
+
+    # ---------- 回调 ----------
+    def log(self, level: str, msg: str):
+        line = f"[{datetime.now().strftime('%H:%M:%S')}] [{level}] {msg}"
+        try:
+            if self._log_fp is not None:
+                self._log_fp.write(line + "\n")
+                self._log_fp.flush()
+        except Exception:
+            pass
+        try:
+            self._log_cb(level, msg)
+        except Exception:
+            pass
+
+    def _set_status(self, text: str):
+        if text != self._status_text:
+            self._status_text = text
+            try:
+                self._status_cb(text)
+            except Exception:
+                pass
+
+    def _emit(self, snap):
+        self._last_snapshot = snap
+        # 本地断点记忆：按专题短名保存进度快照（界面不可用/控制台运行时也能记住学到哪）
+        try:
+            if self.meta is not None and getattr(self.meta, "modules", None):
+                state_mod.save_snapshot(self.meta.short_name,
+                                        state_mod.snapshot_payload(self.meta, snap),
+                                        train_title=self.meta.train_title)
+        except Exception:
+            pass
+        try:
+            self._progress_cb(snap)
+        except Exception:
+            pass
+
+    # ---------- 控制 ----------
+    def request_stop(self):
+        self.stop_event.set()
+
+    def set_paused(self, paused: bool):
+        if paused:
+            self.pause_event.set()
+        else:
+            self.pause_event.clear()
+
+    @property
+    def is_paused(self) -> bool:
+        return self.pause_event.is_set()
+
+    def _wait(self, sec: float) -> bool:
+        """可被停止打断的等待；返回 False 表示已请求停止。"""
+        end = time.time() + max(0.0, sec)
+        while True:
+            if self.stop_event.is_set():
+                return False
+            left = end - time.time()
+            if left <= 0:
+                return True
+            time.sleep(min(0.12, max(0.02, left)))
+
+    # ---------- 断网等待 ----------
+    def _net_ok(self) -> bool:
+        """当前是否能联网（探测异常时当作在线，交给正常流程重试）。"""
+        try:
+            url = getattr(getattr(self, "meta", None), "train_url", "") or ""
+            return network_online(url, 3.0)
+        except Exception:
+            return True
+
+    def _wait_net(self, why: str = "") -> bool:
+        """断网时停下来等网络恢复（不误报错退出、不把视频标成坏视频、不消耗重试次数）。
+        返回 False 表示期间被请求停止。"""
+        if self.stop_event.is_set():
+            return False
+        if self._net_ok():
+            return True
+        extra = f"（{shorten(str(why), 60)}）" if why else ""
+        self.log("warn", f"检测到网络已断开或平台暂时连不上{extra}，已暂停并等待网络恢复…（已学进度不会丢失）")
+        self._set_status("网络已断开 · 等待恢复")
+        t0 = time.time()
+        last_note = 0.0
+        while not self.stop_event.is_set():
+            if self._wait(2.5):
+                if self._net_ok():
+                    self.log("success", f"网络已恢复（断开约 {int(time.time() - t0)} 秒），自动继续学习")
+                    self._set_status("运行中")
+                    return True
+            elapsed = time.time() - t0
+            if elapsed - last_note >= 60:
+                last_note = elapsed
+                self.log("info", f"仍在等待网络恢复…（已等待 {int(elapsed)} 秒，已学进度已保存）")
+        return False
+
+    # ---------- 基础 ----------
+    @staticmethod
+    def _eval(page, js: str, arg=None, default=None):
+        try:
+            if page is None or page.is_closed():
+                return default
+            if arg is None:
+                return page.evaluate(js)
+            return page.evaluate(js, arg)
+        except Exception:
+            return default
+
+    def _attach_page(self, page):
+        try:
+            pid = id(page)
+            if pid in self._hooked:
+                return
+            self._hooked.add(pid)
+            page.set_default_timeout(12000)
+            page.set_default_navigation_timeout(60000)
+            page.on("dialog", self._on_dialog)
+        except Exception:
+            pass
+
+    def _on_dialog(self, dialog):
+        try:
+            msg = shorten(getattr(dialog, "message", "") or "", 40)
+            self.log("warn", f"页面弹出对话框「{msg}」，自动确认")
+            dialog.accept()
+        except Exception:
+            pass
+
+    def _initial_page(self):
+        pages = []
+        try:
+            pages = [p for p in self._context.pages if not p.is_closed()]
+        except Exception:
+            pass
+        page = pages[0] if pages else None
+        if page is None:
+            page = self._context.new_page()
+        self._attach_page(page)
+        return page
+
+    def _active_page(self):
+        if self._page is not None:
+            try:
+                if not self._page.is_closed():
+                    return self._page
+            except Exception:
+                pass
+        pages = []
+        try:
+            pages = [p for p in self._context.pages if not p.is_closed()]
+        except Exception:
+            pass
+        if pages:
+            self._page = pages[-1]
+            self._attach_page(self._page)
+            return self._page
+        try:
+            p = self._context.new_page()
+            self._attach_page(p)
+            self._page = p
+            return p
+        except Exception:
+            return None
+
+    # ---------- 浏览器 ----------
+    def _launch(self):
+        args = [
+            "--autoplay-policy=no-user-gesture-required",
+            "--disable-blink-features=AutomationControlled",
+            "--disable-popup-blocking",
+            "--no-first-run",
+            "--no-default-browser-check",
+            "--disable-features=Translate,msEdgeTranslate",
+            "--hide-crash-restore-bubble",
+            "--disable-session-crashed-bubble",
+            "--start-maximized",
+        ]
+        prefer = self.settings.get("browser") or "自动选择"
+        table = {
+            "Microsoft Edge": [("msedge", "Microsoft Edge")],
+            "Google Chrome": [("chrome", "Google Chrome")],
+            "自动选择": [("msedge", "Microsoft Edge"), ("chrome", "Google Chrome"), (None, "内置 Chromium")],
+        }
+        order = table.get(prefer) or table["自动选择"]
+        errs = []
+        profile = str(paths.profile_dir())
+        for ch, label in order:
+            kwargs = dict(
+                user_data_dir=profile,
+                headless=bool(self.settings.get("headless", False)),
+                no_viewport=True,
+                locale="zh-CN",
+                args=args,
+                ignore_default_args=["--enable-automation"],
+            )
+            if ch:
+                kwargs["channel"] = ch
+            try:
+                ctx = self._pw.chromium.launch_persistent_context(**kwargs)
+                ctx.add_init_script(HIDE_JS)
+                self._log_safe(f"已启动浏览器：{label}")
+                return ctx
+            except Exception as e:
+                errs.append(f"{label}: {shorten(str(e).splitlines()[0] if str(e) else repr(e), 110)}")
+                continue
+        raise RuntimeError("浏览器启动失败（" + "；".join(errs) + "）。请确认已安装 Edge 或 Chrome。")
+
+    def _log_safe(self, msg):
+        try:
+            self.log("info", msg)
+        except Exception:
+            pass
+
+    # ---------- 登录 ----------
+    def _is_logged_in(self, page) -> bool:
+        st = self._eval(page, LOGIN_CHECK_JS)
+        return bool(st and st.get("logged_in"))
+
+    def _goto_training(self, page=None):
+        page = page or self._active_page()
+        if page is None:
+            return
+        try:
+            page.goto(self.meta.train_url, wait_until="domcontentloaded", timeout=60000)
+        except Exception as e:
+            self.log("warn", f"打开培训主页较慢：{shorten(str(e), 80)}")
+            if is_net_error(e):
+                self._wait_net(str(e))
+
+    def _wait_for_login(self) -> bool:
+        self._set_status("等待登录")
+        self.log("warn", "需要登录：请在打开的浏览器窗口中手动完成登录（账号、密码、勾选协议、滑块验证等全部由你操作，"
+                         "程序只检测登录状态，不代替登录）；登录成功后程序自动继续")
+        page = self._active_page()
+        if page is not None:
+            try:
+                page.bring_to_front()
+            except Exception:
+                pass
+        last_remind = time.time()
+        while not self.stop_event.is_set():
+            pages = []
+            try:
+                pages = [p for p in self._context.pages if not p.is_closed()]
+            except Exception:
+                pass
+            if not pages:
+                page = self._active_page()
+                if page is None:
+                    # 用户把整个浏览器窗口关了：无法再等待登录，直接结束等待
+                    self.log("warn", "浏览器窗口已关闭，停止等待登录（重新点击开始学习即可再次打开）")
+                    return False
+                self._goto_training(page)
+                time.sleep(0.5)
+                continue
+            for p in pages:
+                try:
+                    st = p.evaluate(LOGIN_CHECK_JS)
+                except Exception:
+                    continue
+                u = (st or {}).get("url") or ""
+                if (st or {}).get("logged_in") and "basic.smartedu.cn" in u:
+                    self._page = p
+                    self._attach_page(p)
+                    self.log("success", "登录成功，开始自动学习")
+                    self._set_status("运行中")
+                    try:
+                        p.bring_to_front()
+                    except Exception:
+                        pass
+                    return True
+            now = time.time()
+            if now - last_remind > 25:
+                last_remind = now
+                self.log("info", "仍在等待登录…（在浏览器里完成账号、密码、协议勾选、滑块验证并登录后会自动继续）")
+            time.sleep(0.3)
+        return False
+
+    # ---------- 培训主页 / 进度 ----------
+    def _read_progress(self, max_wait: float = 26.0, allow_dom: bool = True):
+        page = self._active_page()
+        if page is None:
+            return None, "no_page"
+        bucket = []
+
+        def on_response(resp):
+            try:
+                if "courses_period/actions/list" in (resp.url or ""):
+                    bucket.append(resp)
+            except Exception:
+                pass
+
+        try:
+            page.on("response", on_response)
+        except Exception:
+            pass
+        try:
+            self._goto_training(page)
+            t0 = time.time()
+            got = None
+            while time.time() - t0 < max_wait:
+                if self.stop_event.is_set():
+                    return None, "stopped"
+                try:
+                    page.wait_for_timeout(320)
+                except Exception:
+                    time.sleep(0.32)
+                for r in list(bucket):
+                    try:
+                        j = r.json()
+                    except Exception:
+                        continue
+                    m = progress_mod.normalize_map(j)
+                    if m is not None:
+                        got = m
+                        break
+                if got is not None:
+                    break
+                st = self._eval(page, LOGIN_CHECK_JS) or {}
+                if (not st.get("logged_in")) and st.get("url") and time.time() - t0 > 3.5:
+                    # 再给接口一点时间，避免登录态检测误判
+                    try:
+                        page.wait_for_timeout(800)
+                    except Exception:
+                        time.sleep(0.8)
+                    if bucket:
+                        for r in list(bucket):
+                            try:
+                                m = progress_mod.normalize_map(r.json())
+                            except Exception:
+                                m = None
+                            if m is not None:
+                                got = m
+                                break
+                    if got is None:
+                        return None, "login"
+                    break
+            if got is None:
+                st = self._eval(page, LOGIN_CHECK_JS) or {}
+                if st.get("logged_in") is False:
+                    return None, "login"
+                if allow_dom:
+                    dm = self._dom_progress_map(page)
+                    if dm:
+                        self.log("warn", "未捕获到进度接口，已改用页面卡片文字解析进度")
+                        return dm, "ok"
+                return None, "timeout"
+            return got, "ok"
+        finally:
+            try:
+                page.remove_listener("response", on_response)
+            except Exception:
+                pass
+
+    def _dom_progress_map(self, page):
+        blocks = self._eval(page, DOM_PROGRESS_JS, default=None)
+        if not blocks:
+            return None
+        courses = sorted(self.meta.all_courses(), key=lambda c: -len(c.title))
+        out = {}
+        for txt in blocks:
+            m = re.search(r"已学习\s*([0-9]+(?:\.[0-9]+)?)", txt)
+            if not m:
+                continue
+            try:
+                val = float(m.group(1))
+            except Exception:
+                continue
+            matched = None
+            for c in courses:
+                if c.title and c.title in txt:
+                    matched = c
+                    break
+            if matched and matched.id not in out:
+                out[matched.id] = val
+        return out if out else None
+
+    def _log_progress(self, snap):
+        parts = [f"总体 {snap.overall_recognized:.2f}/{snap.overall_cap:.2f} 学时（已学习 {snap.overall_studied:.2f}）"]
+        for s in snap.states:
+            if s.complete:
+                parts.append(f"{s.title} ✓")
+            else:
+                parts.append(f"{s.title} 已认定{s.recognized:.2f}/{s.cap:.0f}（已学习{s.studied:.2f}）")
+        self.log("info", "进度 | " + " | ".join(parts))
+
+    # ---------- 弹窗 / 报名 ----------
+    def _click_text(self, page, texts, modal_only=False):
+        res = self._eval(page, CLICK_TEXT_JS, {"texts": list(texts), "modalOnly": bool(modal_only)}, default=None)
+        return res or {"clicked": False}
+
+    def _dismiss_tip_modal(self, page, texts=("我知道了", "知道了")):
+        res = self._click_text(page, texts, modal_only=True)
+        if res.get("clicked"):
+            self.log("info", f"关闭提示弹窗：{res.get('text')}")
+            return True
+        return False
+
+    def _handle_enroll(self, page):
+        if page is None:
+            return
+        try:
+            res = self._click_text(page, ["立即报名"], modal_only=False)
+            if not res.get("clicked"):
+                return
+            self.log("info", "检测到尚未报名，已点击「立即报名」")
+            self._wait(2.5)
+            res2 = self._click_text(page, ["确定", "确认", "立即报名"], modal_only=True)
+            if res2.get("clicked"):
+                self.log("info", f"确认报名弹窗：{res2.get('text')}")
+                self._wait(2.5)
+            # 关闭可能弹出的问卷/新窗口
+            for p in list(self._context.pages):
+                try:
+                    if p is not page and not p.is_closed() and "wenjuan" in (p.url or ""):
+                        p.close()
+                except Exception:
+                    pass
+        except Exception as e:
+            self.log("warn", f"自动报名尝试失败：{shorten(str(e), 70)}")
+
+    # ---------- 学习页 ----------
+    def _study_url(self, res: Resource, course: Course) -> str:
+        lib = course.lib_id or self.meta.library_id
+        return (
+            "https://basic.smartedu.cn/teacherTraining/courseDetail"
+            f"?courseId={course.id}&tag={quote(self.meta.train_title, safe='')}"
+            f"&channelId=&libraryId={lib}&resourceId={res.resource_id}"
+        )
+
+    def _open_study(self, page, res: Resource, course: Course) -> str:
+        url = self._study_url(res, course)
+        try:
+            page.goto(url, wait_until="domcontentloaded", timeout=60000)
+        except Exception as e:
+            self.log("warn", f"打开学习页较慢：{shorten(str(e), 70)}")
+            if is_net_error(e) and not self._wait_net(str(e)):
+                return "stopped"
+        self._wait(1.6)
+        if self.stop_event.is_set():
+            return "stopped"
+        try:
+            cur = page.url or ""
+        except Exception:
+            cur = ""
+        st = self._eval(page, LOGIN_CHECK_JS) or {}
+        if st and st.get("logged_in") is False and "basic.smartedu.cn" not in cur:
+            return "login"
+        if "courseDetail" in cur:
+            return "ok"
+        # 被重定向到课程概览页（或权限/登录提示）：尝试点“开始学习/继续学习”
+        self.log("info", "学习页发生跳转，尝试从课程页点击「开始学习」进入…")
+        before = set()
+        try:
+            before = {id(p) for p in self._context.pages}
+        except Exception:
+            pass
+        clicked = self._click_text(page, ["开始学习", "继续学习"])
+        if clicked.get("clicked"):
+            self.log("info", f"已点击「{clicked.get('text')}」")
+            self._wait(3.0)
+            # 新标签页或同页跳转
+            try:
+                pages = [p for p in self._context.pages if not p.is_closed()]
+            except Exception:
+                pages = []
+            new_pages = [p for p in pages if id(p) not in before]
+            if new_pages:
+                self._page = new_pages[-1]
+                self._attach_page(self._page)
+                page = self._page
+                try:
+                    page.bring_to_front()
+                except Exception:
+                    pass
+                self._wait(2.0)
+            for _ in range(10):
+                try:
+                    if "courseDetail" in (page.url or ""):
+                        return "ok"
+                except Exception:
+                    pass
+                self._wait(0.6)
+            st = self._eval(page, STATE_JS) or {}
+            flags = st.get("flags") or {}
+            if flags.get("login"):
+                return "login"
+            if flags.get("locked"):
+                return "locked"
+        st = self._eval(page, STATE_JS) or {}
+        flags = st.get("flags") or {}
+        if flags.get("login"):
+            return "login"
+        if flags.get("locked"):
+            return "locked"
+        return "redirect"
+
+    def _wait_video_ready(self, page, timeout: float = 28.0) -> str:
+        t0 = time.time()
+        while time.time() - t0 < timeout:
+            if self.stop_event.is_set():
+                return "stopped"
+            self._dismiss_tip_modal(page)
+            st = self._eval(page, STATE_JS) or {}
+            flags = st.get("flags") or {}
+            if flags.get("login"):
+                return "login"
+            if st.get("has") and float(st.get("d") or 0) > 1 and int(st.get("ready") or 0) >= 1:
+                return "ok"
+            try:
+                page.wait_for_timeout(500)
+            except Exception:
+                time.sleep(0.5)
+        st = self._eval(page, STATE_JS) or {}
+        flags = st.get("flags") or {}
+        if flags.get("login"):
+            return "login"
+        if flags.get("locked"):
+            return "locked"
+        return "timeout"
+
+    def _pause_video(self, page):
+        self._eval(page, PAUSE_JS, default=None)
+
+    # ---------- 播放监控 ----------
+    def _watch(self, page, target_advance: float, res: Resource) -> dict:
+        rate = PLAY_RATE
+        mute = bool(self.settings.get("mute", True))
+        wall0 = time.time()
+        advance = 0.0
+        last_t = None
+        last_time = wall0
+        last_move = wall0
+        last_play_try = 0.0
+        played_since_resume = False
+        paused_logged = False
+        last_status_adv = -10.0   # 实时进度显示节流（每 +3 秒刷新一次状态栏）
+
+        while True:
+            if self.stop_event.is_set():
+                self._pause_video(page)
+                return {"status": "stopped", "advance": advance, "last_t": last_t}
+            if self.pause_event.is_set():
+                if not paused_logged:
+                    self._pause_video(page)
+                    self._set_status("已暂停")
+                    self.log("info", f"已暂停（当前视频：{shorten(res.title, 22)}，本段已看 +{fmt_sec(advance)}）")
+                    paused_logged = True
+                while self.pause_event.is_set() and not self.stop_event.is_set():
+                    time.sleep(0.15)
+                if self.stop_event.is_set():
+                    return {"status": "stopped", "advance": advance, "last_t": last_t}
+                paused_logged = False
+                self._set_status("运行中")
+                last_t = None
+                last_move = time.time()
+                last_time = time.time()
+                played_since_resume = False
+                last_status_adv = -10.0
+
+            clicked = self._click_text(page, ["我知道了", "知道了"], modal_only=True)
+            if clicked.get("clicked"):
+                self.log("info", f"关闭提示弹窗：{clicked.get('text')}")
+                try:
+                    page.wait_for_timeout(400)
+                except Exception:
+                    time.sleep(0.4)
+
+            st = self._eval(page, STATE_JS) or {}
+            now = time.time()
+            if not st.get("has"):
+                if now - last_move > 22:
+                    if not self._net_ok():
+                        # 断网时页面/视频加载不出来：等网络恢复后重新判断，而不是判成"没有视频"跳过
+                        t_off = time.time()
+                        if not self._wait_net("视频加载失败"):
+                            return {"status": "stopped", "advance": advance, "last_t": last_t}
+                        wall0 += time.time() - t_off
+                        last_move = time.time()
+                        last_t = None
+                        continue
+                    return {"status": "no_video", "advance": advance, "last_t": last_t}
+                try:
+                    page.wait_for_timeout(500)
+                except Exception:
+                    time.sleep(0.5)
+                continue
+            flags = st.get("flags") or {}
+            if flags.get("login"):
+                self._pause_video(page)
+                return {"status": "login", "advance": advance, "last_t": last_t}
+            if flags.get("abnormal"):
+                self.log("warn", "页面提示：学习记录被判定为异常，请重新学习课程")
+            t = float(st.get("t") or 0)
+            d = float(st.get("d") or 0)
+            paused = bool(st.get("paused"))
+            ended = bool(st.get("ended"))
+            seeking = bool(st.get("seeking"))
+
+            if ended or (d > 1 and t >= d - 0.35 and not paused and t > 0):
+                if last_t is not None and t > last_t:
+                    delta = t - last_t
+                    dt = max(0.05, now - last_time)
+                    if delta <= rate * dt * 1.9 + 3.5:
+                        advance += delta
+                self._pause_video(page)
+                try:
+                    page.wait_for_timeout(1200)
+                except Exception:
+                    time.sleep(1.2)
+                return {"status": "ended", "advance": advance, "last_t": max(last_t or 0, t), "duration": d}
+
+            if not paused and not seeking:
+                if last_t is not None:
+                    delta = t - last_t
+                    dt = max(0.05, now - last_time)
+                    if delta > 0:
+                        if delta <= rate * dt * 1.9 + 3.5:
+                            advance += delta
+                        # 超过允许速度，判断为续播/拖动跳变，不计入
+                        last_move = now
+                        played_since_resume = True
+                    elif delta < -0.5:
+                        last_move = now
+                last_t = t
+                last_time = now
+                # 实时监测显示：已看 X / 目标 Y（首次满 1 秒后开始，之后约每 3 秒刷新）
+                if advance >= 1.0 and (last_status_adv < 0 or advance - last_status_adv >= 3.0):
+                    last_status_adv = advance
+                    self._set_status(f"播放中：{shorten(res.title, 14)} 已看 {fmt_sec(advance)} / 目标 {fmt_sec(target_advance)}")
+            else:
+                last_time = now
+
+            # 维持倍速/静音
+            self._eval(page, ENFORCE_JS, {"rate": rate, "mute": mute}, default=None)
+
+            if advance >= target_advance:
+                self._pause_video(page)
+                try:
+                    page.wait_for_timeout(1200)
+                except Exception:
+                    time.sleep(1.2)
+                return {"status": "done", "advance": advance, "last_t": last_t}
+
+            if paused and not ended:
+                # 主动开始/恢复播放：刚打开页面是暂停态，需尽快点播
+                if now - last_play_try > 2.2:
+                    self._eval(page, PLAY_JS, {"big": (not played_since_resume)}, default=None)
+                    last_play_try = now
+                if now - last_move > 75:
+                    if not self._net_ok():
+                        # 断网：等网络恢复，不把视频标成坏视频、不消耗重试次数
+                        t_off = time.time()
+                        if not self._wait_net("视频播放中断"):
+                            self._pause_video(page)
+                            return {"status": "stopped", "advance": advance, "last_t": last_t}
+                        wall0 += time.time() - t_off
+                        last_t = None
+                        last_move = time.time()
+                        last_time = last_move
+                        last_play_try = 0.0
+                        continue
+                    self._pause_video(page)
+                    return {"status": "stalled", "advance": advance, "last_t": last_t}
+            else:
+                if now - last_move > 80:
+                    if not self._net_ok():
+                        t_off = time.time()
+                        if not self._wait_net("视频播放中断"):
+                            self._pause_video(page)
+                            return {"status": "stopped", "advance": advance, "last_t": last_t}
+                        wall0 += time.time() - t_off
+                        last_t = None
+                        last_move = time.time()
+                        last_time = last_move
+                        last_play_try = 0.0
+                        continue
+                    self._pause_video(page)
+                    return {"status": "stalled", "advance": advance, "last_t": last_t}
+
+            if now - wall0 > (target_advance / max(rate, 0.5)) * 1.9 + 240:
+                self._pause_video(page)
+                try:
+                    page.wait_for_timeout(800)
+                except Exception:
+                    time.sleep(0.8)
+                return {"status": "timeout", "advance": advance, "last_t": last_t}
+
+            try:
+                page.wait_for_timeout(650)
+            except Exception:
+                time.sleep(0.65)
+
+    # ---------- 主循环 ----------
+    def _read_progress_retry(self, tries: int = 3):
+        i = 0
+        while i < tries:
+            if self.stop_event.is_set():
+                return None, "stopped"
+            cmap, msg = self._read_progress()
+            if cmap is not None:
+                return cmap, "ok"
+            if msg in ("login", "stopped"):
+                return None, msg
+            if not self._net_ok():
+                # 断网读不到进度：等网络恢复后重新读取，不计入失败次数（否则会误报"无法读取学习进度"）
+                if not self._wait_net("读取学习进度失败"):
+                    return None, "stopped"
+                continue
+            i += 1
+            if i < tries:
+                self.log("warn", f"读取学习进度失败（{msg}），重试 {i}/{tries - 1}…")
+                self._wait(2.0)
+        return None, "timeout"
+
+    def _study_loop(self) -> str:
+        cmap, msg = self._read_progress_retry(3)
+        if cmap is None:
+            if msg == "login":
+                if not self._wait_for_login():
+                    return "stopped"
+                cmap, msg = self._read_progress_retry(3)
+            if cmap is None and not self._net_ok():
+                # 断网：等网络恢复再读一次，不误报"无法读取学习进度"
+                if not self._wait_net("无法读取学习进度"):
+                    return "stopped"
+                cmap, msg = self._read_progress_retry(3)
+            if cmap is None:
+                self.log("error", "无法读取学习进度：请确认已登录、已报名本专题，且培训主页能正常显示学时。")
+                self._set_status("读取进度失败")
+                return "error"
+        snap = progress_mod.snapshot(self.meta, cmap)
+        self._emit(snap)
+        self._log_progress(snap)
+        self._handle_enroll(self._active_page())
+        if snap.complete:
+            self.log("success", f"检测到全部 {self.meta.total_cap:g} 学时已全部认定，无需再学习！")
+            self._set_status("已完成")
+            return "completed"
+
+        buffer = float(self.settings.get("buffer", 0.10))
+        rate = PLAY_RATE
+        # 上次校准节奏（同一专题本地记忆）：没有则用默认 2700 秒/学时，之后按实测更新
+        sec_per_unit = state_mod.load_calibration(self.meta.short_name)
+        if abs(sec_per_unit - 2700.0) > 1.0:
+            self.log("info", f"沿用上次校准节奏：每 1 学时约需观看 {fmt_sec(sec_per_unit)} 视频内容")
+        blocked_modules = set()
+        skip_res = set()
+        bad_res = set()
+        fail_streak = 0
+        total_fail = 0
+
+        while not self.stop_event.is_set():
+            self._emit(snap)
+            if snap.complete:
+                self.log("success", f"★ 全部 {self.meta.total_cap:g} 学时已认定完成！")
+                self._set_status("已完成")
+                return "completed"
+            pending = [s for s in snap.states if (not s.complete) and (s.key not in blocked_modules)]
+            if not pending:
+                self.log("warn", "剩余模块未能自动完成（视频受限或学时未入账），已停止。可在浏览器中手动检查。")
+                self._set_status("部分完成")
+                return "partial"
+            ms = pending[0]
+            module = self.meta.module(ms.key)
+            if module is None:
+                blocked_modules.add(ms.key)
+                continue
+
+            need_units = max(0.0, ms.cap - ms.recognized) + buffer
+            planned = max(40.0, need_units * sec_per_unit * 1.03)
+            self._set_status(f"学习中：{ms.title}")
+            self.log("info", f"—— 模块【{ms.title}】已认定 {ms.recognized:.2f}/{ms.cap:.2f}，本次计划观看约 {fmt_sec(planned)} 视频内容 ——")
+
+            cands = sorted(module.resources, key=lambda r: (-r.seconds, r.order))
+            cands = [r for r in cands if r.resource_id not in skip_res and r.resource_id not in bad_res]
+
+            acc = 0.0
+            used = []
+            attempted = 0
+            got_login = False
+
+            for res in cands:
+                if self.stop_event.is_set():
+                    return "stopped"
+                if acc >= planned * 0.985:
+                    break
+                course = course_by_id(self.meta, res.course_id)
+                if course is None:
+                    bad_res.add(res.resource_id)
+                    continue
+                page = self._active_page()
+                if page is None:
+                    self.log("error", "浏览器页面已关闭")
+                    return "error"
+                self._set_status(f"打开视频：{shorten(res.title, 18)}")
+                res_open = self._open_study(page, res, course)
+                if res_open == "stopped":
+                    return "stopped"
+                if res_open == "login":
+                    got_login = True
+                    break
+                if res_open != "ok":
+                    fl = ""
+                    if res_open == "locked":
+                        fl = "（页面提示受限/未报名/待认证）"
+                    self.log("warn", f"打开视频页失败：{res_open}{fl}，换下一个视频")
+                    bad_res.add(res.resource_id)
+                    continue
+
+                ready = self._wait_video_ready(page, 28.0)
+                if ready == "stopped":
+                    return "stopped"
+                if ready == "login":
+                    got_login = True
+                    break
+                if ready != "ok":
+                    self.log("warn", f"视频加载未就绪（{ready}），换下一个视频")
+                    bad_res.add(res.resource_id)
+                    continue
+
+                st = self._eval(page, STATE_JS) or {}
+                t0 = float(st.get("t") or 0)
+                d = float(st.get("d") or 0)
+                if bool(st.get("ended")) or (d > 1 and t0 >= d - 2.5):
+                    self.log("info", "该视频此前已看完，跳过")
+                    skip_res.add(res.resource_id)
+                    continue
+
+                prev = self._last_pos.get(res.resource_id)
+                if prev is not None and prev > 240 and t0 < prev - 420:
+                    self.log("warn", f"续播位置异常（上次 {fmt_sec(prev)}，本次 {fmt_sec(t0)}），跳过该视频")
+                    bad_res.add(res.resource_id)
+                    continue
+
+                remaining = max(0.0, d - t0 - 0.8)
+                if d < 1 or remaining < 5:
+                    skip_res.add(res.resource_id)
+                    continue
+                want = min(remaining, planned - acc)
+                if want < 5:
+                    break
+
+                attempted += 1
+                self._set_status(f"播放中：{shorten(res.title, 18)}")
+                self.log("info", f"▶ 播放：{shorten(res.title, 30)}（总长 {fmt_sec(d)}，从 {fmt_sec(t0)} 开始，计划看 {fmt_sec(want)}，{rate:g}x 静音）")
+                wr = self._watch(page, want, res)
+                adv = float(wr.get("advance") or 0.0)
+                acc += adv
+                if wr.get("last_t") is not None:
+                    try:
+                        self._last_pos[res.resource_id] = float(wr["last_t"])
+                    except Exception:
+                        pass
+                status = wr.get("status")
+                if status == "stopped":
+                    return "stopped"
+                if status == "login":
+                    got_login = True
+                    break
+                if status == "ended":
+                    skip_res.add(res.resource_id)
+                    self.log("info", f"  视频已播完（本段 +{fmt_sec(adv)}），继续下一段")
+                    continue
+                if status == "done":
+                    used.append(res)
+                    self.log("info", f"  本段结束（+{fmt_sec(adv)}，累计 {fmt_sec(acc)}）")
+                    continue
+                if status in ("stalled", "timeout", "no_video", "error"):
+                    self.log("warn", f"  播放未正常完成（{status}），本段 +{fmt_sec(adv)}")
+                    if adv > 30:
+                        used.append(res)
+                    bad_res.add(res.resource_id)
+                    if adv > 0:
+                        continue
+                    continue
+                used.append(res)
+
+            if self.stop_event.is_set():
+                return "stopped"
+            if got_login:
+                if not self._wait_for_login():
+                    return "stopped"
+                cmap2, msg2 = self._read_progress_retry(2)
+                if cmap2 is not None:
+                    snap = progress_mod.snapshot(self.meta, cmap2)
+                    self._emit(snap)
+                continue
+            if attempted == 0 and acc <= 0:
+                blocked_modules.add(ms.key)
+                self.log("warn", f"模块【{ms.title}】没有可播放的新视频，暂时跳过该模块")
+                continue
+
+            self.log("info", f"本段累计观看约 {fmt_sec(acc)}，暂停上报并核对平台学时…")
+            self._wait(2.0)
+            new_cmap, msg = self._read_progress()
+            if new_cmap is None:
+                if msg == "login":
+                    if not self._wait_for_login():
+                        return "stopped"
+                    continue
+                if msg == "stopped":
+                    return "stopped"
+                if not self._net_ok():
+                    # 断网核对不到学时：等网络恢复再核对，不把已看内容当成"学时未增加"
+                    if not self._wait_net("核对学时失败"):
+                        return "stopped"
+                    continue
+                self.log("warn", "核对进度失败，稍后重试")
+                self._wait(2.0)
+                continue
+            new_snap = progress_mod.snapshot(self.meta, new_cmap)
+            new_ms = next((s for s in new_snap.states if s.key == ms.key), ms)
+            gained_pool = new_ms.raw_credit - ms.raw_credit
+            gained_rec = new_ms.recognized - ms.recognized
+
+            if gained_pool <= 0.002 and acc > 0:
+                # 服务端可能有几秒延迟，再刷新一次
+                self._wait(3.0)
+                cmap2, _ = self._read_progress()
+                if cmap2 is not None:
+                    s2 = progress_mod.snapshot(self.meta, cmap2)
+                    ms2 = next((s for s in s2.states if s.key == ms.key), new_ms)
+                    if ms2.raw_credit - ms.raw_credit > 0.002:
+                        new_snap, new_ms = s2, ms2
+                        gained_pool = new_ms.raw_credit - ms.raw_credit
+                        gained_rec = new_ms.recognized - ms.recognized
+
+            snap = new_snap
+            self._emit(snap)
+            self.log("info", f"学时核对：【{ms.title}】已学习 {new_ms.studied:.2f}，已认定 {new_ms.recognized:.2f}/{new_ms.cap:.2f}（本次 +{max(0.0, gained_rec):.2f}）")
+            self._log_progress(snap)
+
+            if gained_pool > 0.002 and acc > 0:
+                measured = acc / gained_pool
+                measured = max(900.0, min(10800.0, measured))
+                old = sec_per_unit
+                if abs(measured - old) > old * 0.06:
+                    sec_per_unit = round(measured, 1)
+                    self.log("info", f"已校准节奏：每 1 学时约需观看 {fmt_sec(sec_per_unit)} 视频内容")
+                else:
+                    sec_per_unit = round(0.55 * old + 0.45 * measured, 1)
+                # 记住本次校准，下次继续学习沿用
+                state_mod.save_calibration(self.meta.short_name, sec_per_unit, self.meta.train_title)
+                fail_streak = 0
+            else:
+                fail_streak += 1
+                total_fail += 1
+                self.log("warn", f"本次观看 {fmt_sec(acc)} 后平台学时没有增加（连续 {fail_streak} 次）")
+                for r in used:
+                    bad_res.add(r.resource_id)
+                if fail_streak >= 3:
+                    blocked_modules.add(ms.key)
+                    fail_streak = 0
+                    self.log("warn", f"模块【{ms.title}】连续多次未计入学时，暂时跳过该模块")
+                elif not used:
+                    blocked_modules.add(ms.key)
+                    fail_streak = 0
+                if total_fail >= 10:
+                    self.log("error", "多次观看后学时仍未增加，可能账号学习记录受限或平台规则变化，已停止。")
+                    self._set_status("学时未入账")
+                    return "error"
+
+            if snap.complete:
+                self._emit(snap)
+                self.log("success", "★ 全部 10 学时已认定完成！")
+                self._set_status("已完成")
+                return "completed"
+
+        return "stopped"
+
+    # ---------- 生命周期 ----------
+    def _cleanup(self):
+        try:
+            if self._context is not None:
+                self._context.close()
+        except Exception:
+            pass
+        self._context = None
+        self._page = None
+        try:
+            if self._log_fp is not None:
+                self._log_fp.close()
+        except Exception:
+            pass
+        self._log_fp = None
+
+    def run(self):
+        try:
+            from playwright.sync_api import sync_playwright
+        except Exception as e:
+            self._log_safe(f"缺少 Playwright 依赖：{e}")
+            self._set_status("环境缺少依赖")
+            self._finished_cb("error")
+            return
+        try:
+            paths.logs_dir().mkdir(parents=True, exist_ok=True)
+            log_path = self.settings.get("log_path")
+            if log_path:
+                # 与专题解析日志共用同一个运行日志文件（追加写入）
+                self._log_fp = open(log_path, "a", encoding="utf-8")
+            else:
+                self._log_fp = open(paths.logs_dir() / f"run_{datetime.now().strftime('%Y%m%d_%H%M%S')}.log",
+                                    "w", encoding="utf-8")
+        except Exception:
+            self._log_fp = None
+        self.stop_event.clear()
+        self.pause_event.clear()
+        result = "error"
+        self._set_status("正在启动浏览器…")
+        try:
+            m = self.meta
+            self.log("info", f"专题：{m.train_title}（{m.short_name}）｜网址：{m.train_url}｜"
+                             f"{len(m.modules)} 个模块 / {sum(len(x.resources) for x in m.modules)} 个视频 / 共 {m.total_cap:g} 学时")
+            self.log("info", f"教师暑期研修自动学习助手启动（目标：{m.total_cap:g} 学时，按 {PLAY_RATE:g}x 正常速度静音播放，只观看凑够学时所需的部分）")
+            with sync_playwright() as pw:
+                self._pw = pw
+                self._context = self._launch()
+                self._page = self._initial_page()
+                self._attach_page(self._page)
+                try:
+                    self._page.bring_to_front()
+                except Exception:
+                    pass
+                self._goto_training(self._page)
+                self._wait(2.5)
+                if self.stop_event.is_set():
+                    result = "stopped"
+                    return
+                if not self._is_logged_in(self._page):
+                    if not self._wait_for_login():
+                        result = "stopped"
+                        return
+                else:
+                    self.log("success", "已检测到登录状态")
+                self._set_status("运行中")
+                result = self._study_loop()
+        except Exception as e:
+            self.log("error", f"运行异常：{type(e).__name__}: {e}")
+            try:
+                self.log("error", traceback.format_exc().strip().splitlines()[-1])
+            except Exception:
+                pass
+            self._set_status("运行出错")
+            result = "error"
+        finally:
+            self._cleanup()
+            if self.stop_event.is_set() and result not in ("completed",):
+                if result != "error":
+                    result = "stopped"
+                self._set_status("已停止")
+            try:
+                self._finished_cb(result)
+            except Exception:
+                pass

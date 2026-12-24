@@ -1,0 +1,13 @@
+# 运行必需（默认手动登录，不需要 ddddocr / onnxruntime / opencv / numpy）
+playwright==1.66.1
+customtkinter==6.0.0
+pillow==13.0.0
+
+# 可选：仅当要用「自动登录（图形验证码识别）」或跑 tests/probe_*.py 实机探测时才安装
+# ddddocr==1.6.1
+# onnxruntime==1.32.0
+# opencv-python==5.1.0.95
+# numpy==2.5.5
+
+# 可选：打包 EXE 时安装
+# pyinstaller==6.22.3
