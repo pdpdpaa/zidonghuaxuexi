@@ -6,6 +6,7 @@
 - 独立课程：已认定 = min(已学习, 课程上限)
 - 阶段（学科教学能力提升）：已认定 = min(Σ min(子课程已学习, 子课程上限), 阶段上限)
 """
+import math
 from dataclasses import dataclass, field
 from typing import Dict, List
 
@@ -36,14 +37,11 @@ class ModuleState:
 def _to_float(v):
     if isinstance(v, bool):
         return None
-    if isinstance(v, (int, float)):
-        return float(v)
-    if isinstance(v, str):
-        try:
-            return float(v.strip())
-        except Exception:
-            return None
-    return None
+    try:
+        value = float(v)
+    except (ValueError, TypeError, OverflowError):
+        return None
+    return value if math.isfinite(value) else None
 
 
 def normalize_map(raw) -> Dict[str, float] | None:
@@ -55,7 +53,14 @@ def normalize_map(raw) -> Dict[str, float] | None:
     if isinstance(raw, dict):
         if len(raw) == 0:
             return {}
-        ok_code = (0, "0", 200, "200", None, True)
+        # 错误响应不能当作课程映射；False 在 Python 中等于 0，须单独判断。
+        ok_code = (0, "0", 200, "200", None)
+        if "success" in raw and raw["success"] not in (True, "true", "1"):
+            return None
+        for field_name in ("code", "status"):
+            code = raw.get(field_name)
+            if code is False or (code is not True and code not in ok_code and code not in ("ok", "success")):
+                return None
         # 常见包装：{"data": {...}} / {"code":0,"data":{...}}
         for key in ("data", "result", "list", "items", "records", "course_periods"):
             if key not in raw:
@@ -64,14 +69,14 @@ def normalize_map(raw) -> Dict[str, float] | None:
             if isinstance(val, (dict, list)):
                 if len(val) == 0:
                     # 空数据：仅当响应码正常时视为“已学习 0 学时”
-                    if raw.get("code", raw.get("status")) in ok_code:
-                        return {}
-                    continue
+                    return {}
                 got = normalize_map(val)
                 if got is not None:
                     return got
-            elif val is None and raw.get("code", raw.get("status")) in ok_code:
+            elif val is None:
                 return {}
+        if any(key in raw for key in ("code", "status", "success")):
+            return None
         # 直接映射 {course_id: 数字}
         out = {}
         numeric = 0

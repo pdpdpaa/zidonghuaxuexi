@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import os
 import shutil
 from pathlib import Path
@@ -68,13 +69,24 @@ def progress_file_for_url(url: str = "") -> Path:
     return d / f"dg_progress_manual_{h}.json"
 
 
+def _as_int(v, default: int = 0) -> int:
+    if isinstance(v, bool):
+        return default
+    try:
+        return int(v)
+    except (TypeError, ValueError, OverflowError):
+        return default
+
+
 def summary(d) -> dict:
     """把进度字典折算成界面用的统计/进度：总课程、已完成、剩余、百分比、是否完成。"""
     if not isinstance(d, dict):
         d = {}
-    courses = d.get("course_list") or []
-    total = len(courses) if courses else int(d.get("actual_total") or 0)
-    done = len(d.get("completed") or [])
+    courses = d.get("course_list")
+    courses = courses if isinstance(courses, list) else []
+    total = len(courses) if courses else max(0, _as_int(d.get("actual_total"), 0))
+    completed = d.get("completed")
+    done = len(completed) if isinstance(completed, list) else 0
     if total and done > total:
         total = done
     complete = (d.get("status") == "completed") or (total > 0 and done >= total)
@@ -82,12 +94,15 @@ def summary(d) -> dict:
     vp = 0.0
     try:
         vp = float(d.get("video_position") or 0)
+        if not math.isfinite(vp) or vp < 0:
+            vp = 0.0
     except Exception:
         vp = 0.0
     return {
         "total": int(total), "done": int(done), "remaining": max(0, int(total) - int(done)),
         "percent": round(pct, 2), "complete": bool(complete),
-        "page": int(d.get("page") or 1), "video": int(d.get("video") or 1),
+        "page": max(1, _as_int(d.get("page") or 1, 1)),
+        "video": max(1, _as_int(d.get("video") or 1, 1)),
         "video_position": vp,
     }
 

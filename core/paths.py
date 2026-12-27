@@ -62,10 +62,7 @@ def data_dir() -> Path:
 
 def _account_base(uid: str | None = None) -> Path:
     """某账号的专属数据根目录：默认账号 = 数据/；其它账号 = 数据/账号/<账号id>/。"""
-    try:
-        aid = uid or current_account_id()
-    except Exception:
-        aid = DEFAULT_ACCOUNT_ID
+    aid = uid or current_account_id()
     if not aid or aid == DEFAULT_ACCOUNT_ID:
         return data_dir()
     return data_dir() / "账号" / _safe_account_id(aid)
@@ -89,30 +86,44 @@ def profile_dir() -> Path:
 
 
 def atomic_write_text(path, text: str, encoding: str = "utf-8", backup: bool = True) -> None:
-    """原子写文本：先写 .tmp 并刷盘，再替换目标文件；替换前保留一份 .bak 备份。
+    """原子写文本：用同目录独立临时文件刷盘，再替换目标；替换前保留完好 .bak。
 
     突然断电 / 被强制结束进程 / 直接关软件时，最坏情况只是保留旧内容，
     不会留下写了一半的坏文件（JSON 解析失败 = 进度/配置"没了"）。"""
     p = Path(path)
     p.parent.mkdir(parents=True, exist_ok=True)
-    tmp = p.with_name(p.name + ".tmp")
-    with open(tmp, "w", encoding=encoding, newline="\n") as f:
-        f.write(text)
-        try:
+    # 旧 .tmp 可能是仅存的可恢复副本，不要原地截断它。刷盘失败不得替换主文件。
+    import tempfile
+    stage = None
+    try:
+        with tempfile.NamedTemporaryFile(mode="w", encoding=encoding, newline="\n", dir=p.parent,
+                                         prefix=p.name + ".", suffix=".part", delete=False) as f:
+            stage = Path(f.name)
+            f.write(text)
             f.flush()
             os.fsync(f.fileno())
-        except Exception:
-            pass
-    if backup:
-        try:
-            if p.exists() and p.stat().st_size > 0:
-                bak = p.with_name(p.name + ".bak")
-                tmp_bak = p.with_name(p.name + ".bak.tmp")
+        if backup and p.is_file() and p.stat().st_size > 0:
+            bak = p.with_name(p.name + ".bak")
+            tmp_bak = p.with_name(p.name + ".bak.tmp")
+            good = True
+            if p.suffix.lower() == ".json":
+                try:
+                    old = json.loads(p.read_text(encoding=encoding))
+                    good = isinstance(old, dict)
+                    if p.name == ACCOUNTS_FILE_NAME:
+                        good = _valid_accounts(old)
+                except (ValueError, RecursionError):
+                    good = False
+            if good:
                 shutil.copyfile(p, tmp_bak)
                 os.replace(tmp_bak, bak)
-        except Exception:
-            pass
-    os.replace(tmp, p)  # Windows / POSIX 都是原子替换
+        os.replace(stage, p)
+    finally:
+        if stage is not None:
+            try:
+                stage.unlink(missing_ok=True)
+            except OSError:
+                pass
     try:
         if os.name != "nt":
             dfd = os.open(str(p.parent), os.O_RDONLY)
@@ -180,11 +191,25 @@ def _normalize_accounts(raw) -> dict:
     return {"schema": 1, "current": cur, "accounts": items}
 
 
+def _valid_accounts(raw) -> bool:
+    items = raw.get("accounts") if isinstance(raw, dict) else None
+    if not isinstance(items, list) or not items:
+        return False
+    ids = set()
+    for item in items:
+        uid = item.get("id") if isinstance(item, dict) else None
+        if not isinstance(uid, str) or not uid or _safe_account_id(uid) != uid or uid.casefold() in ids:
+            return False
+        ids.add(uid.casefold())
+    current = raw.get("current", DEFAULT_ACCOUNT_ID)
+    return current == DEFAULT_ACCOUNT_ID or any(current == item["id"] for item in items)
+
+
 def load_accounts(force: bool = False) -> dict:
     """读取账号清单（带缓存；文件被改过会自动重读；文件损坏时回退 .bak）。"""
     p = accounts_file()
     try:
-        mtime = p.stat().st_mtime if p.exists() else None
+        mtime = p.stat().st_mtime_ns if p.exists() else None
     except Exception:
         mtime = None
     with _ACCOUNT_LOCK:
@@ -194,12 +219,14 @@ def load_accounts(force: bool = False) -> dict:
         raw = None
         try:
             def _valid(txt):
-                return isinstance(json.loads(txt), dict)
+                return _valid_accounts(json.loads(txt))
             txt, _src = read_text_recover(p, validate=_valid)
             if txt:
                 raw = json.loads(txt)
         except Exception:
             raw = None
+        if raw is None and any(os.path.lexists(str(p) + ext) for ext in ("", ".bak", ".tmp")):
+            raise OSError("账号清单和备份均无法读取，请检查文件权限或恢复 accounts.json，未切换到默认账号。")
         data = _normalize_accounts(raw)
         c.update({"path": str(p), "mtime": mtime, "data": data})
         return data
@@ -211,7 +238,7 @@ def save_accounts(data: dict) -> None:
         atomic_write_text(accounts_file(), json.dumps(norm, ensure_ascii=False, indent=2))
         try:
             p = accounts_file()
-            _ACCOUNT_CACHE.update({"path": str(p), "mtime": p.stat().st_mtime if p.exists() else None, "data": norm})
+            _ACCOUNT_CACHE.update({"path": str(p), "mtime": p.stat().st_mtime_ns if p.exists() else None, "data": norm})
         except Exception:
             _ACCOUNT_CACHE.update({"path": "", "mtime": None, "data": None})
 
@@ -222,10 +249,7 @@ def accounts() -> list:
 
 
 def current_account_id() -> str:
-    try:
-        return str(load_accounts().get("current") or DEFAULT_ACCOUNT_ID)
-    except Exception:
-        return DEFAULT_ACCOUNT_ID
+    return str(load_accounts().get("current") or DEFAULT_ACCOUNT_ID)
 
 
 def current_account() -> dict:
@@ -269,12 +293,13 @@ def create_account(name: str, uid: str | None = None) -> dict:
     if uid is None:
         uid = "u" + time.strftime("%Y%m%d%H%M%S") + os.urandom(2).hex()
     aid = _safe_account_id(uid)
-    existing = {a["id"] for a in data["accounts"]}
-    while aid in existing:
-        aid = _safe_account_id(aid + os.urandom(2).hex())
+    existing = {a["id"].casefold() for a in data["accounts"]}
+    base = aid[:32]
+    while aid.casefold() in existing or (data_dir() / "账号" / aid).exists():
+        aid = base + os.urandom(4).hex()
     acc = {"id": aid, "name": finals}
-    data["accounts"].append(acc)
-    save_accounts(data)
+    # 保存成功后再发布新缓存，防止磁盘写入失败留下虚假账号。
+    save_accounts(dict(data, accounts=[*data["accounts"], acc]))
     return dict(acc)
 
 
@@ -285,6 +310,7 @@ def rename_account(uid: str, name: str) -> bool:
     new = str(name or "").strip()[:24]
     if not new:
         return False
+    data = dict(data, accounts=[dict(a) for a in data["accounts"]])
     target = next((a for a in data["accounts"] if a["id"] == uid), None)
     if target is None:
         return False

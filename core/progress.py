@@ -2,6 +2,7 @@
 """学习进度持久化：按课程网址分文件保存，支持断点续跑与统计。"""
 import hashlib
 import json
+import math
 import re
 import threading
 import time
@@ -34,6 +35,7 @@ class ProgressStore:
             "partial": None,   # 当前/上次学到的位置：{kind,sig,label,pos,total,at}
         }
         self.recovered_from = ""   # 主文件损坏时从 .bak / .tmp 恢复（"bak"/"tmp"）
+        self.save_error = ""
         self._last_partial_ts = 0.0
         self._last_progress_ts = 0.0
         self._load()
@@ -49,20 +51,37 @@ class ProgressStore:
                 raw = json.loads(txt)
                 return isinstance(raw, dict) and raw.get("url") == self.url
 
-            txt, src = paths.read_text_recover(self.path, validate=_valid)
+            def _intact(txt):
+                raw = json.loads(txt)
+                if not isinstance(raw, dict) or raw.get("url") != self.url:
+                    return False
+                buckets = raw.get("done", {})
+                return isinstance(buckets, dict) and all(isinstance(buckets.get(k, {}), dict) for k in KINDS)
+
+            txt, src = paths.read_text_recover(self.path, validate=_intact)
+            if txt is None:
+                # 没有完整备份时尽量保留主文件中仍有效的字段。
+                txt, src = paths.read_text_recover(self.path, validate=_valid)
             if txt is None:
                 return
             raw = json.loads(txt)
             if isinstance(raw, dict) and raw.get("url") == self.url:
                 self.data.update(raw)
+                # 旧文件/被手工改过的文件可能字段类型不对（如 done 是列表、partial 是字符串），
+                # 统一纠正为预期结构，避免后续 has/mark/set_partial 抛异常中断学习。
+                if not isinstance(self.data.get("done"), dict):
+                    self.data["done"] = {}
                 for k in KINDS:
-                    self.data.setdefault("done", {}).setdefault(k, {})
-                if self.data.get("partial") is None:
+                    if not isinstance(self.data["done"].get(k), dict):
+                        self.data["done"][k] = {}
+                if not isinstance(self.data.get("partial"), dict):
                     self.data.pop("partial", None)
+                if not isinstance(self.data.get("last_progress"), dict):
+                    self.data.pop("last_progress", None)
                 if src != "main":
                     self.recovered_from = src
                     # 用恢复出来的内容重写主文件，避免下次再回退
-                    self._save_locked()
+                    self._save_locked(backup=False)
         except Exception:
             pass
 
@@ -72,8 +91,8 @@ class ProgressStore:
     def set_status(self, status: str, **extra):
         with self._lock:
             self.data["status"] = status
-            if status == "running":
-                # 新一次运行开始：清掉上一轮残留的"学到哪"（引擎会先读取上一次的位置再开跑）
+            # 启动并不等于已获得新断点。保留旧位置，直至新位置写入或明确完成。
+            if status == "completed":
                 self.data["partial"] = None
             if not self.data.get("started_at"):
                 self.data["started_at"] = self._now()
@@ -92,8 +111,11 @@ class ProgressStore:
             if cur.get("sig") == sig and now - self._last_partial_ts < min_interval:
                 return False
             try:
-                pos_v = round(max(0.0, float(pos or 0)), 1)
-                total_v = round(max(0.0, float(total or 0)), 1)
+                position, duration = float(pos or 0), float(total or 0)
+                if not math.isfinite(position) or not math.isfinite(duration):
+                    return False
+                pos_v = round(max(0.0, position), 1)
+                total_v = round(max(0.0, duration), 1)
             except Exception:
                 return False
             self._last_partial_ts = now
@@ -122,13 +144,21 @@ class ProgressStore:
         """记录界面总体进度（上次学到百分之几），重新打开软件时进度条能恢复到上次的位置。"""
         now = time.time()
         try:
-            p = round(max(0.0, min(100.0, float(percent))), 2)
+            value = float(percent)
+            if not math.isfinite(value):
+                return False
+            p = round(max(0.0, min(100.0, value)), 2)
         except Exception:
             return False
         with self._lock:
             cur = self.data.get("last_progress") or {}
+            if not isinstance(cur, dict):
+                cur = {}
             if not done and not cur.get("done"):
-                old_p = float(cur.get("percent") or 0)
+                try:
+                    old_p = float(cur.get("percent") or 0)
+                except (TypeError, ValueError, OverflowError):
+                    old_p = 0.0
                 if (abs(p - old_p) < min_delta and now - float(self._last_progress_ts or 0) < min_interval
                         and str(detail or "") == str(cur.get("detail") or "")):
                     return False
@@ -180,9 +210,10 @@ class ProgressStore:
                     return True
         return False
 
-    def _save_locked(self):
+    def _save_locked(self, *, backup=True):
         try:
             self.data["updated_at"] = self._now()
-            paths.atomic_write_text(self.path, json.dumps(self.data, ensure_ascii=False, indent=2))
-        except Exception:
-            pass
+            paths.atomic_write_text(self.path, json.dumps(self.data, ensure_ascii=False, indent=2), backup=backup)
+            self.save_error = ""
+        except Exception as exc:
+            self.save_error = str(exc) or type(exc).__name__

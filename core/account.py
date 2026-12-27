@@ -2,8 +2,8 @@
 """多账号管理：切换账号 = 换一个号接着学，不删除任何登录信息与学习进度。
 
 每个账号都有自己独立的：
-- 浏览器资料目录（登录态载体）：默认账号在 数据/browser_profile、数据/暑期研修/浏览器资料；
-  其它账号在 数据/账号/<账号id>/ 下；
+- 浏览器资料目录（登录态载体）：默认账号在 数据/browser_profile（四个模块共用同一个浏览器资料）；
+  其它账号在 数据/账号/<账号id>/browser_profile 下（同样四个模块共用）；
 - 学习进度：默认账号在 数据/progress、数据/暑期研修/进度、数据/灯塔党建；
   其它账号在 数据/账号/<账号id>/ 下；
 - 灯塔党建登录态：数据/灯塔党建/auth.json（或 数据/账号/<账号id>/灯塔党建/auth.json）。
@@ -14,7 +14,6 @@
 """
 from __future__ import annotations
 
-import os
 import subprocess
 import time
 from pathlib import Path
@@ -90,7 +89,6 @@ def remove_account(uid: str) -> dict:
         return {"ok": False, "errors": ["默认账号不可删除"]}
     if uid not in {a["id"] for a in paths.accounts()}:
         return {"ok": False, "errors": ["账号不存在"]}
-    errors = []
     was_current = (uid == paths.current_account_id())
     if was_current:
         try:
@@ -99,23 +97,23 @@ def remove_account(uid: str) -> dict:
         except Exception:
             pass
     d = paths.data_dir() / "账号" / paths._safe_account_id(uid)
-    if d.exists():
-        old = d.with_name(f"{d.name}.old-{time.strftime('%Y%m%d_%H%M%S')}")
-        try:
-            if was_current:
-                # 正在使用中：先换回默认账号再删目录
-                paths.set_current_account(paths.DEFAULT_ACCOUNT_ID)
-            os.rename(str(d), str(old))
-            _remove_dir_later(old)
-        except Exception as e:
-            errors.append(f"{d}：{e}")
-    if errors:
-        # 没删成功：如果刚才把当前账号切到了默认账号，恢复回原账号，保持原样
-        if was_current and uid in {a["id"] for a in paths.accounts()}:
+    staged = None
+    try:
+        if d.exists():
+            old = d.with_name(f"{d.name}.old-{time.time_ns()}")
+            d.rename(old)
+            staged = old
+        # 清单和当前账号一次落盘；在成功前绝不安排清理目录。
+        if not paths.remove_account_entry(uid):
+            raise OSError("账号清单未更新")
+    except Exception as exc:
+        errors = [str(exc)]
+        if staged is not None:
             try:
-                paths.set_current_account(uid)
-            except Exception:
-                pass
-    else:
-        paths.remove_account_entry(uid)
-    return {"ok": not errors, "errors": errors}
+                staged.rename(d)
+            except OSError as restore_error:
+                errors.append(f"恢复目录失败，原资料保留在 {staged}：{restore_error}")
+        return {"ok": False, "errors": errors}
+    if staged is not None:
+        _remove_dir_later(staged)
+    return {"ok": True, "errors": []}

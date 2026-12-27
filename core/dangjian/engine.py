@@ -153,8 +153,7 @@ def set_course_url(url):
     if url:
         COURSE_URL = url
 
-# 统一存储目录（数据/ 与程序文件分离，更新不会触碰）和固定凭证文件
-CREDENTIALS_FILE = _paths.accounts_file()
+# 统一存储目录（数据/ 与程序文件分离，更新不会触碰）
 TOTAL_PAGES = 20
 VIDEOS_PER_PAGE = 8
 MAX_WATCH_SECONDS = 180 * 60
@@ -205,15 +204,24 @@ def load_progress():
     if data is not None:
         p = data.get('page', 1)
         v = data.get('video', 1)
-        done = len(data.get('completed', []))
-        at = data.get('actual_total', TOTAL_PAGES * VIDEOS_PER_PAGE)
+        completed = data.get('completed')
+        done = len(completed) if isinstance(completed, list) else 0
+        try:
+            at = int(data.get('actual_total', TOTAL_PAGES * VIDEOS_PER_PAGE))
+        except (TypeError, ValueError, OverflowError):
+            at = 0
+        if at <= 0:
+            at = TOTAL_PAGES * VIDEOS_PER_PAGE
         st = data.get('status', 'in_progress')
         print(f"{'='*50}")
         print(f"  学习进度恢复")
         print(f"{'='*50}")
         print(f"  当前: 第 {p} 页  第 {v} 个视频")
-        vp = data.get("video_position", 0)
-        if vp > 0:
+        try:
+            vp = float(data.get("video_position", 0) or 0)
+        except (TypeError, ValueError):
+            vp = 0.0
+        if 0 < vp < float("inf"):
             print(f"  视频进度: {int(vp//60)}分{int(vp%60)}秒（将继续播放）")
         print(f"  已完成: {done} / {at} 个")
         if st == "completed":
@@ -255,35 +263,6 @@ def save_progress(page, video, completed, status="in_progress", last_login=None,
         data.pop("video_position", None)
     _write_json_atomic(PROGRESS_FILE, data, backup=True)
 
-
-def save_credentials(username, password):
-    """将账号密码保存到独立凭证文件（保留该账号已保存的网址等其它字段）"""
-    try:
-        d = {}
-        if CREDENTIALS_FILE.exists():
-            d = json.loads(CREDENTIALS_FILE.read_text(encoding="utf-8"))
-        if username:
-            info = d.get(username, {}) if isinstance(d.get(username), dict) else {}
-            if password:
-                info["password"] = password
-            d[username] = info
-            d["_last"] = username
-        CREDENTIALS_FILE.write_text(json.dumps(d, ensure_ascii=False, indent=2), encoding="utf-8")
-    except Exception:
-        pass
-
-
-def get_saved_credentials():
-    """从独立凭证文件读取账号密码"""
-    try:
-        if CREDENTIALS_FILE.exists():
-            d = json.loads(CREDENTIALS_FILE.read_text(encoding="utf-8"))
-            last = d.get("_last", "")
-            if last and last in d:
-                return last, d[last].get("password", "")
-    except Exception:
-        pass
-    return "", ""
 
 def save_video_position(page_num, video_num, pos):
     try:

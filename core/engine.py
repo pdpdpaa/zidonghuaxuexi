@@ -8,6 +8,7 @@
 - 进度落盘，支持断点续学与重复运行不重复统计。
 """
 import asyncio
+import math
 import hashlib
 import re
 import time
@@ -643,25 +644,43 @@ class LearningEngine:
             except Exception:
                 pass
 
+    def _effective_stats(self) -> dict:
+        """统计卡与完成日志统一使用的有效计数：
+        站点适配器上报的总数/已完成课程/测验优先（包含平台上早已学完、本次无需再学的部分），
+        其余（已看课时等）用本地进度标记计数。"""
+        try:
+            counts = dict(self.store.counts())
+        except Exception:
+            counts = {}
+        ov = dict(getattr(self, "_stats_override", None) or {})
+
+        def _n(v):
+            try:
+                return max(0, int(v or 0))
+            except Exception:
+                return 0
+
+        video = _n(counts.get("video", 0))
+        quiz = _n(ov["quiz"]) if ov.get("quiz") is not None else _n(counts.get("quiz", 0))
+        if ov.get("total") is not None:
+            total = _n(ov.get("total"))
+        else:
+            total = video + _n(counts.get("course", 0)) + quiz
+        course = _n(ov["course"]) if ov.get("course") is not None else _n(counts.get("course", 0))
+        if total and course > total:
+            total = course
+        counts["total"] = total
+        counts["course"] = course
+        counts["remaining"] = max(0, total - course)
+        counts["quiz"] = quiz
+        counts["video"] = video
+        return counts
+
     def _emit_stats(self):
         """上报界面统计卡：总课程数量 / 已完成课程 / 剩余课程 / 测试题。
         站点适配器可用 report_stats() 指定「总课程数量 / 已完成课程」；否则按本地完成计数推算。"""
         try:
-            counts = dict(self.store.counts())
-            ov = dict(getattr(self, "_stats_override", None) or {})
-            quiz = int(ov["quiz"]) if ov.get("quiz") is not None else int(counts.get("quiz", 0) or 0)
-            if ov.get("total") is not None:
-                total = int(ov.get("total") or 0)
-            else:
-                total = int(counts.get("video", 0) or 0) + int(counts.get("course", 0) or 0) + quiz
-            course = int(ov["course"]) if ov.get("course") is not None else int(counts.get("course", 0) or 0)
-            if total and course > total:
-                total = course
-            counts["total"] = max(0, total)
-            counts["course"] = max(0, course)
-            counts["remaining"] = max(0, counts["total"] - counts["course"])
-            counts["quiz"] = max(0, quiz)
-            self._stats_cb(counts)
+            self._stats_cb(self._effective_stats())
         except Exception:
             pass
 
@@ -681,7 +700,10 @@ class LearningEngine:
         """上报学习进度（0~100），供界面进度条实时显示。
         仅当百分比/说明/完成标记变化时才回调，避免重复消息刷屏。"""
         try:
-            p = round(max(0.0, min(100.0, float(percent))), 2)
+            value = float(percent)
+            if not math.isfinite(value):
+                return
+            p = round(max(0.0, min(100.0, value)), 2)
         except Exception:
             return
         detail = str(detail or "")
@@ -834,10 +856,13 @@ class LearningEngine:
 
     # ---------- 浏览器/页面 ----------
     async def run(self):
+        # 每次启动创建新引擎；不能清掉 UI 在工作线程调度前已发出的停止或暂停。
+        if self.stop_event.is_set():
+            if self.runlog is not None:
+                self.runlog.close()
+            self._set_status("已停止")
+            return
         from playwright.async_api import async_playwright
-
-        self.stop_event.clear()
-        self.pause_event.clear()
 
         self._set_status("运行中")
         self._log_resume_hint()  # 上次异常中断提示 + 上次学到哪（在清空 partial 之前读）
@@ -859,6 +884,8 @@ class LearningEngine:
             pw = None
             last_err = None
             for attempt in range(2):  # Playwright 驱动偶发首次启动即断开（环境/占用），重试一次
+                if self.stop_event.is_set():
+                    return
                 try:
                     cm = async_playwright()
                     pw = await cm.start()
@@ -872,6 +899,8 @@ class LearningEngine:
             if pw is None:
                 raise last_err or RuntimeError("Playwright 驱动启动失败")
             self._pw = pw
+            if self.stop_event.is_set():
+                return
             ok = await self._open_browser()
             if not ok:
                 failed = True
@@ -920,11 +949,13 @@ class LearningEngine:
                 pass
             self._pw = None
             try:
-                c = self.store.counts()
+                c = self._effective_stats()
                 self.log("info", f"本次结束：状态={self.store.data.get('status')}；累计完成：已看课时 {c.get('video', 0)} · "
                                  f"已完成课程 {c.get('course', 0)} · 完成测验 {c.get('quiz', 0)}")
-                if self.store.data.get("status") != "completed":
-                    self.log("info", "本次进度已保存（本地断点 + 平台学习记录），下次点「开始学习」会自动从断点接着学。")
+                if self.store.save_error:
+                    self.log("warn", f"本地进度未保存，请检查磁盘空间和目录权限。平台进度请在网站核对：{self.store.save_error}")
+                elif self.store.data.get("status") != "completed":
+                    self.log("info", "本地进度已保存，下次开始时将重新核对平台记录。")
                 if self.runlog is not None and self.runlog.path:
                     self.log("info", f"运行日志已保存：{self.runlog.relpath()}")
             except Exception:
@@ -1963,6 +1994,6 @@ class LearningEngine:
         self.store.set_status("completed")
         self._emit_stats()
         self.log("success", "🎉 检测到课程已全部完成！")
-        n = self.store.counts()
+        n = self._effective_stats()
         self.log("success", f"累计完成：已看课时 {n.get('video', 0)} · 已完成课程 {n.get('course', 0)} · 完成测验 {n.get('quiz', 0)}")
         self._set_status("已完成")

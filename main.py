@@ -9,6 +9,8 @@
 所有模块都是手动登录（程序只检测登录态），运行日志自动写入 数据/logs/。
 """
 import asyncio
+import ctypes
+import math
 import os
 import queue
 import sys
@@ -229,6 +231,25 @@ def _cancel_after(win, *names):
             pass
 
 
+def _cancel_all_pending_after(win):
+    """在根窗口最终销毁前取消解释器内全部 Tcl after 回调。
+
+    CustomTkinter 的缩放检查与 Windows 标题栏回调由其子控件注册，ID 不在 App 的
+    显式字段中。Tk 销毁控件时会删除 Tcl command，但未必同步取消 after，之后就会
+    报 invalid command name。根窗口销毁会连同全部子窗口销毁，因此此时清空同一
+    Tcl 解释器的 after 队列不会影响仍存活的界面。
+    """
+    try:
+        pending = win.tk.splitlist(win.tk.call("after", "info"))
+    except Exception:
+        return
+    for aid in pending:
+        try:
+            win.tk.call("after", "cancel", aid)
+        except Exception:
+            pass
+
+
 def _toast_show(win, text, fg_color="#1d4ed8", y=-16, ms=1500):
     """在窗口底部浮出一条提示，ms 毫秒后自动消失（win 需有 _toast_lbl / _toast_after_id 属性与 _hide_toast 方法）。"""
     try:
@@ -290,6 +311,8 @@ class _DialogWindow(ctk.CTkToplevel):
     def __init__(self, parent, title, message="", *, level="info", inputs=None,
                  ok_text="确定", cancel_text="取消", show_cancel=True, danger=False, width=480):
         super().__init__(parent)
+        self._focus_after_id = None
+        self._dialog_destroyed = False
         self.withdraw()
         self.title(title)
         self.configure(fg_color=BG)
@@ -392,18 +415,20 @@ class _DialogWindow(ctk.CTkToplevel):
         except Exception:
             pass
         try:
-            self.after(40, self._take_focus)
-        except Exception:
-            pass
+            if not self._done and self.winfo_exists():
+                self._focus_after_id = self.after(40, self._take_focus)
+        except tk.TclError:
+            self._focus_after_id = None
         try:
             self.wait_window(self)
-        except Exception:
+        except tk.TclError:
             pass
         return self.result
 
     def _take_focus(self):
+        self._focus_after_id = None
         try:
-            if self._done or not self.winfo_exists():
+            if self._done or self._dialog_destroyed or not self.winfo_exists():
                 return
             self.grab_set()
             self.focus_force()
@@ -415,7 +440,51 @@ class _DialogWindow(ctk.CTkToplevel):
                     ent._entry.icursor("end")
                 except Exception:
                     pass
-        except Exception:
+        except tk.TclError:
+            # 窗口可能在焦点操作期间被父窗口销毁。
+            return
+
+    def destroy(self):
+        """幂等取消待执行焦点回调，覆盖父窗口递归销毁子窗口的路径。"""
+        if getattr(self, "_dialog_destroyed", False):
+            return
+        self._dialog_destroyed = True
+        self._done = True
+        aid, self._focus_after_id = getattr(self, "_focus_after_id", None), None
+        if aid is not None:
+            try:
+                self.after_cancel(aid)
+            except tk.TclError:
+                pass
+        # CustomTkinter and child widgets may register their own delayed callbacks
+        # (titlebar restore, scaling). Cancel callbacks owned by this window/tree too.
+        widgets = [self]
+        for widget in widgets:
+            try:
+                widgets.extend(widget.winfo_children())
+            except tk.TclError:
+                pass
+        commands = {
+            str(command): widget
+            for widget in widgets
+            for command in (getattr(widget, "_tclCommands", None) or ())
+        }
+        try:
+            pending = self.tk.splitlist(self.tk.call("after", "info"))
+        except tk.TclError:
+            pending = ()
+        for pending_id in pending:
+            try:
+                script = str(self.tk.call("after", "info", pending_id)[0])
+                command = script.split(maxsplit=1)[0]
+                owner = commands.get(command)
+                if owner is not None:
+                    owner.after_cancel(pending_id)
+            except tk.TclError:
+                pass
+        try:
+            super().destroy()
+        except tk.TclError:
             pass
 
     def _ok(self):
@@ -822,6 +891,9 @@ class App(ctk.CTk):
         self._dj_result = None
         self._active_module = None
         self._stop_requested = False
+        self._exit_pending = False
+        self._exit_timeout_id = None
+        self._topic_request = None
         self._poll_after_id = None
 
         self.btn_update = None
@@ -842,9 +914,17 @@ class App(ctk.CTk):
             pass
         self.protocol("WM_DELETE_WINDOW", self._on_close)
         self._poll_after_id = self.after(100, self._poll_queue)
-        self._set_status("空闲")
+        if self._account_error:
+            self._set_status("账号清单不可用", "error")
+            self._append_log("error", self._account_error + " 修复后请重新打开软件。")
+            for button in (self.btn_start, self.btn_account, self.opt_account):
+                button.configure(state="disabled")
+        else:
+            self._set_status("空闲")
         self._boot_notice_after_id = self.after(900, self._check_boot_notices)
-        self._auto_check_after_id = None  # 公开版不支持自动更新
+        self._auto_check_after_id = None  # 公开版不自动检查更新
+        self._boot_ready = False
+        self._boot_retries = 0
         self._boot_confirm_after_id = self.after(1500, self._confirm_boot)
         self._install_error_hooks()
 
@@ -955,7 +1035,7 @@ class App(ctk.CTk):
         self.grid_rowconfigure(1, weight=1)
         self.grid_columnconfigure(0, weight=1)
 
-        # ---------- 顶部（左上角：仅用于学习交流 / 工具名与版本 / 本版本不支持自动更新提示） ----------
+        # ---------- 顶部（左上角：仅用于学习交流 / 工具名与版本 / 更新提示） ----------
         # 左上角原来的蓝色 ▶ 图标已去掉，文字直接从最左侧开始（左移对齐）；
         # 只有「项目地址」「邮箱」这几个小标签可以点一下复制（只复制网址/邮箱本身），其余说明文字不可复制
         header = ctk.CTkFrame(self, fg_color=BG, height=108)
@@ -967,7 +1047,7 @@ class App(ctk.CTk):
             .pack(side="left")
         ctk.CTkLabel(title_row, text=f"  {APP_TITLE} {__version__}", font=font(12), text_color=MUTED, anchor="w")\
             .pack(side="left", pady=(4, 0), padx=(6, 0))
-        # 第 2 行：本版本不支持自动更新（不可复制）
+        # 第 2 行：更新提示（不可复制）
         self.notice_row, self.lbl_notice, _lbl_notice_tok = self._header_line(
             header, 1, APP_UPDATE_NOTICE, "", "#5eead4", font(12, "bold"), pady=(2, 0))
 
@@ -987,7 +1067,12 @@ class App(ctk.CTk):
                                        button_hover_color="#b45309", text_color="#fed7aa",
                                        dropdown_fg_color=CARD_2, command=self._on_account_change)
         self.opt_account.grid(row=0, column=1, padx=(10, 0))
-        self.opt_account.set(account_mod.current_account().get("name") or paths.DEFAULT_ACCOUNT_NAME)
+        self._account_error = ""
+        try:
+            self.opt_account.set(account_mod.current_account().get("name") or paths.DEFAULT_ACCOUNT_NAME)
+        except OSError as exc:
+            self._account_error = str(exc)
+            self.opt_account.set("账号不可用")
         self.opt_account.set_items_provider(self._account_dropdown_items, self._on_account_change,
                                             self._on_account_delete_clicked, min_width=196)
         try:
@@ -1820,6 +1905,8 @@ class App(ctk.CTk):
                 return
             new_key = enabled[0]
             self.opt_module.set(features.title_of(new_key))
+        if new_key != old:
+            self._topic_request = None
         self._active_module = new_key
         self.settings["module"] = new_key
         url = self.settings.get("url_" + new_key) or config.module_default_url(new_key)
@@ -1910,8 +1997,18 @@ class App(ctk.CTk):
         self._append_log("info", f"使用模块：{config.module_label(module_key)}")
         self._append_log("info", f"目标网址：{s['course_url']}")
 
+    def _claim_update(self):
+        # 所有入口在 Tk 主线程申请，后台线程只投递结果；沿用原标志兼容学习等入口。
+        if self._closing or self.running or self._auto_updating or not self._boot_ready:
+            return False
+        self._auto_updating = True
+        return True
+
     def start_study(self):
-        if self.running:
+        if self.running or self._closing:
+            return
+        if isinstance(self._account_error, str) and self._account_error:
+            ui_alert(self, "账号不可用", self._account_error, "warn")
             return
         if self._auto_updating:
             ui_alert(self, "正在更新", "正在自动下载安装适配更新，请稍候几秒…", "info")
@@ -1924,9 +2021,24 @@ class App(ctk.CTk):
             return
         if not url.lower().startswith(("http://", "https://")):
             url = "https://" + url
-            s["course_url"] = url
+            s["course_url"] = s["url_" + mod] = url
             self.entry_url.delete(0, "end")
             self.entry_url.insert(0, url)
+        self._topic_request = None
+        self.engine = self.worker_thread = None
+        try:
+            self._launch_study(s, mod, url)
+        except Exception as exc:
+            # 初始化引擎、创建线程或 start() 失败时，不会有人发送 done。
+            log = getattr(self.engine, "runlog", None)
+            self.engine = self.worker_thread = None
+            self._on_worker_done()
+            self._set_status("启动失败", "error")
+            self._append_log("error", f"无法启动学习任务：{exc}")
+            if log is not None:
+                log.close()
+
+    def _launch_study(self, s, mod, url):
         if mod == "smartedu":
             try:
                 sm_discover.parse_train_url(url)
@@ -1953,20 +2065,26 @@ class App(ctk.CTk):
         self.engine = engine
 
         def worker():
-            loop = asyncio.new_event_loop()
-            asyncio.set_event_loop(loop)
+            loop = None
+            failed = False
             try:
+                loop = asyncio.new_event_loop()
+                asyncio.set_event_loop(loop)
                 loop.run_until_complete(engine.run())
             except Exception as e:
+                failed = True
                 self.msg_q.put(("log", "error", f"引擎异常：{type(e).__name__}: {e}"))
                 self.msg_q.put(("status", "出错"))
                 self._report_bug("学习异常", f"引擎异常：{type(e).__name__}: {e}", traceback.format_exc())
             finally:
                 try:
-                    loop.close()
+                    if loop is not None:
+                        loop.close()
+                    if failed and getattr(engine, "runlog", None) is not None:
+                        engine.runlog.close()
                 except Exception:
                     pass
-                self.msg_q.put(("done",))
+                self.msg_q.put(("done", failed))
 
         self.worker_thread = threading.Thread(target=worker, daemon=True, name="LearningWorker")
         self.worker_thread.start()
@@ -2036,7 +2154,7 @@ class App(ctk.CTk):
         self.worker_thread.start()
 
     def toggle_pause(self):
-        if not self.running or self.engine is None:
+        if not self.running or self._stop_requested or self.engine is None:
             return
         if not hasattr(self.engine, "set_paused"):
             self._append_log("info", "当前模块不支持暂停，可直接点「停止」（进度已保存，下次接着学）")
@@ -2056,16 +2174,13 @@ class App(ctk.CTk):
         if not self.running:
             return
         self._stop_requested = True
-        if self.engine is None:
-            self.btn_stop.configure(state="disabled", text="停止中…")
-            self._set_status("正在停止…", "warn")
-            self._append_log("warn", "正在停止，请稍候…")
-            return
-        if self.paused:
-            self.paused = False
-            self.engine.set_paused(False)
-            self.btn_pause.configure(text="暂停")
-        self.engine.request_stop()
+        eng = self.engine
+        if eng is not None:
+            eng.request_stop()
+            if self.paused and hasattr(eng, "set_paused"):
+                eng.set_paused(False)
+        self.paused = False
+        self.btn_pause.configure(state="disabled", text="暂停")
         self.btn_stop.configure(state="disabled", text="停止中…")
         self._set_status("正在停止…", "warn")
         self._append_log("warn", "正在停止，请稍候…")
@@ -2085,6 +2200,10 @@ class App(ctk.CTk):
         if self._current_module() != "smartedu":
             self.opt_module.set(config.module_label("smartedu"))
             self._on_module_change()
+        if self._current_module() != "smartedu":
+            return
+        request = self._topic_request = object()
+        original_url = self.entry_url.get()
         self._append_log("info", "开始检测最新暑期研修专题（按年度规律探测并刷新课程/视频清单）…")
 
         def job():
@@ -2094,7 +2213,7 @@ class App(ctk.CTk):
                     self.msg_q.put(("log", "warn", "未探测到可用专题，请把今年研修专题主页网址粘贴到网址框。"))
                     return
                 url = found[0] if isinstance(found, (tuple, list)) else str(found)
-                self.msg_q.put(("set_url", url, "smartedu"))
+                self.msg_q.put(("set_url", url, "smartedu", request, original_url))
                 self.msg_q.put(("log", "success", f"检测到最新专题：{url}"))
             except Exception as e:
                 self.msg_q.put(("log", "error", f"检测最新专题失败：{type(e).__name__}: {e}"))
@@ -2162,6 +2281,7 @@ class App(ctk.CTk):
     def _apply_account_switched(self, acc: dict, closed: int = 0):
         """切换账号后刷新界面：统计与进度条改为显示当前账号自己的数据。"""
         tip = f"（已关闭上一个账号的 {closed} 个自动化浏览器进程）" if closed else ""
+        self._topic_request = None
         self._reset_stats()
         self._reset_progress()
         self._show_saved_progress_hint()
@@ -2419,28 +2539,40 @@ class App(ctk.CTk):
         self._boot_confirm_after_id = None
         if self._closing:
             return
+        if self._boot_ready:
+            return
         try:
-            if updater.confirm_boot():
-                self._append_log("success", f"更新后首次启动自检通过（适配 v{updater.current_version()}）。")
-        except Exception:
-            pass
+            confirmed = updater.confirm_boot()
+        except Exception as exc:
+            self._boot_retries += 1
+            if self._boot_retries <= 3:
+                self._boot_confirm_after_id = self.after(1500, self._confirm_boot)
+            self._append_log("warn", f"启动确认未完成，暂停安装更新。请解除文件占用后重试或重启。{exc}")
+            return
+        self._boot_ready = True
+        if confirmed:
+            self._append_log("success", f"更新后首次启动自检通过（适配 v{updater.current_version()}）。")
 
     # ---------------- 自动安装更新（打开软件自动触发） ----------------
     def _start_auto_update(self, info):
-        if self._auto_updating or self.running:
+        if self._auto_updating or self._closing:
+            return
+        if not self._claim_update():
             self._on_update_available(info)
             return
-        self._auto_updating = True
         self._pending_update_info = info
-        self._auto_update_version = info.version
-        self._append_log("info", f"发现适配更新（{info.update_summary}，当前适配 v{info.current}），正在自动下载并安装，完成后自动重启…")
         try:
+            self._auto_update_version = info.version
+            self._append_log("info", f"发现适配更新（{info.update_summary}，当前适配 v{info.current}），正在自动下载并安装，完成后自动重启…")
             self.btn_update.configure(text="更新中…", state="disabled", fg_color=AMBER,
                                       hover_color="#b45309", text_color="#ffffff")
         except Exception:
             pass
-        threading.Thread(target=self._auto_update_worker, args=(info,), daemon=True,
-                         name="UpdateAutoApply").start()
+        try:
+            threading.Thread(target=self._auto_update_worker, args=(info,), daemon=True,
+                             name="UpdateAutoApply").start()
+        except Exception as exc:
+            self._handle_auto_update_error(str(exc))
 
     def _auto_update_worker(self, info):
         try:
@@ -2541,7 +2673,12 @@ class App(ctk.CTk):
             args.extend(sys.argv[1:])
             os.execv(sys.executable, args)
         except Exception as e:
-            ui_alert(self, "重启失败", f"请手动关闭并重新打开软件。\n{e}", "error")
+            # 窗口此时已销毁，不能再走 tkinter 弹窗；用系统原生 MessageBox 兜底提示
+            try:
+                ctypes.windll.user32.MessageBoxW(
+                    0, f"重启失败，请手动关闭并重新打开软件。\n{e}", APP_TITLE, 0x10)
+            except Exception:
+                pass
 
     def clear_log(self):
         self.log_text.configure(state="normal")
@@ -2557,6 +2694,7 @@ class App(ctk.CTk):
             return
         try:
             for _ in range(120):
+                kind = None
                 item = self.msg_q.get_nowait()
                 kind = item[0]
                 if kind == "log":
@@ -2572,7 +2710,9 @@ class App(ctk.CTk):
                 elif kind == "dj_result":
                     self._dj_result = item[1]
                 elif kind == "set_url":
-                    if item[1]:
+                    if (len(item) == 5 and item[1] and not self.running and item[3] is self._topic_request
+                            and self._current_module() == item[2] and self.entry_url.get() == item[4]):
+                        self._topic_request = None
                         self.entry_url.delete(0, "end")
                         self.entry_url.insert(0, item[1])
                         try:
@@ -2580,7 +2720,17 @@ class App(ctk.CTk):
                         except Exception:
                             pass
                 elif kind == "done":
-                    self._on_worker_done()
+                    try:
+                        if len(item) > 1 and item[1]:
+                            self.engine = None  # 不能用上次的已完成状态覆盖本次启动错误。
+                        self._on_worker_done()
+                    finally:
+                        if self._exit_pending:
+                            self._exit_pending = False
+                            self.running = False
+                            self._on_close()
+                    if self._closing:
+                        return
                 elif kind == "update_checked":
                     info = item[1]
                     if info.framework_required:
@@ -2624,8 +2774,19 @@ class App(ctk.CTk):
                     self._handle_auto_update_error(str(item[1]))
         except queue.Empty:
             pass
-        except Exception:
-            pass
+        except Exception as exc:
+            # 仅终态消息代表后台写入已结束，进度通知异常时不可提前解锁。
+            terminal = kind in ("auto_update_done", "auto_update_error")
+            if terminal:
+                self._auto_updating = False
+                self._pending_update_info = None
+                self._auto_update_version = ""
+            try:
+                if terminal:
+                    self._reset_update_button()
+                self._append_log("warn", f"界面消息 {kind} 处理异常：{exc}。请核对版本，必要时手动重启。")
+            except Exception:
+                traceback.print_exc()
         if not self._closing:
             try:
                 self._poll_after_id = self.after(100, self._poll_queue)
@@ -2636,17 +2797,20 @@ class App(ctk.CTk):
         self._closing = True
         _cancel_after(self, "_poll_after_id", "_auto_check_after_id", "_boot_notice_after_id",
                       "_boot_confirm_after_id", "_toast_after_id")
+        # 清理由根窗口/子窗口和 CustomTkinter 控件注册的未跟踪回调，避免销毁后 Tcl bgerror。
+        _cancel_all_pending_after(self)
         super().destroy()
 
     def _set_progress(self, percent, note=None, done=False):
-        """更新界面总体进度条：percent 0~100；done=True 或到 100% 显示为完成（绿色）。"""
+        """只有明确的完成消息才显示绿色 100%，不把四舍五入当作完成。"""
         try:
-            p = max(0.0, min(100.0, float(percent)))
-        except Exception:
-            p = 0.0
-        finished = bool(done) or p >= 99.5
-        if finished:
-            p = 100.0
+            p = float(percent)
+        except (ValueError, TypeError, OverflowError):
+            return
+        if not math.isfinite(p):
+            return
+        finished = done is True
+        p = 100.0 if finished else max(0.0, min(99.0, p))
         try:
             self.study_bar.configure(mode="determinate",
                                      progress_color=(GREEN if finished else ACCENT))
@@ -2716,7 +2880,9 @@ class App(ctk.CTk):
             if not lp and not partial:
                 return
             pct = float(lp.get("percent") or 0)
-            done = bool(lp.get("done"))
+            if not math.isfinite(pct):
+                pct = 0.0
+            done = lp.get("done") is True
             detail = str(lp.get("detail") or "")
             parts = []
             if detail:
@@ -2740,7 +2906,7 @@ class App(ctk.CTk):
         # 1) 引擎/站点模块上报的进度字典：{"percent", "detail", "done"}
         if isinstance(snap, dict):
             try:
-                self._set_progress(snap.get("percent", 0), snap.get("detail") or "", done=bool(snap.get("done")))
+                self._set_progress(snap.get("percent", 0), snap.get("detail") or "", done=snap.get("done") is True)
             except Exception:
                 pass
             return
@@ -2749,19 +2915,21 @@ class App(ctk.CTk):
             rec = float(getattr(snap, "overall_recognized", 0) or 0)
             cap = float(getattr(snap, "overall_cap", 0) or 0)
             studied = float(getattr(snap, "overall_studied", 0) or 0)
+            if not all(math.isfinite(v) and v >= 0 for v in (rec, cap, studied)) or cap <= 0:
+                return
+            complete = getattr(snap, "complete", False) is True
+            pct = 100.0 if complete else min(99.0, rec / cap * 100.0)
             self._set_status(f"学习中 · 已认定 {rec:.2f}/{cap:g} 学时", "info")
             vals = {
                 "recognized": f"{rec:.2f}",
                 "studied": f"{studied:.2f}",
                 "cap": f"{cap:g}",
-                "percent": f"{(rec / cap * 100 if cap > 0 else 0):.0f}%",
+                "percent": f"{pct:.0f}%",
             }
             for k, text in vals.items():
                 w = self.stat_labels.get(k)
                 if w is not None:
                     w.configure(text=text)
-            pct = (rec / cap * 100.0) if cap > 0 else 0.0
-            complete = bool(getattr(snap, "complete", False))
             note = (f"已认定 {rec:.2f}/{cap:g} 学时（已学习 {studied:.2f}）"
                     + (" · 全部认定完成" if complete else ""))
             self._set_progress(pct, note, done=complete)
@@ -2794,7 +2962,9 @@ class App(ctk.CTk):
         self.btn_pause.configure(state="disabled", text="暂停")
         self.btn_stop.configure(state="disabled", text="停止")
         eng = self.engine
-        if eng is not None and hasattr(eng, "store"):
+        if self._stop_requested and not self._sm_result and not self._dj_result:
+            self._set_status("已停止", "muted")
+        elif eng is not None and hasattr(eng, "store"):
             st = eng.store.data.get("status")
             if st == "completed":
                 self._set_status("已完成", "success")
@@ -2923,50 +3093,35 @@ class App(ctk.CTk):
             except Exception:
                 pass
 
+    def _exit_wait_notice(self):
+        self._exit_timeout_id = None
+        if self._exit_pending and self.running and not self._closing:
+            self._set_status("正在等待任务结束", "warn")
+            self._append_log("warn", "停止已超过 20 秒，仍在等待任务收尾。如浏览器没有响应，请手动关闭本次学习窗口。任务结束后软件会自动退出。")
+
     def _on_close(self):
-        if self._closing:
+        if self._closing or self._exit_pending is True:
+            return
+        if self._auto_updating or getattr(self._update_win, "_applying", False):
+            ui_alert(self, "正在更新", "下载、安装或恢复尚未完成，请完成后再退出。", "info")
             return
         if self.running:
             if not ui_confirm(self, "退出确认", "学习任务正在运行，确定要停止并退出吗？", ok_text="停止并退出", danger=True):
                 return
-            self._closing = True
-            self._stop_requested = True
-            self._append_log("warn", "正在停止任务并关闭自动化浏览器，请稍候…")
-            try:
-                self.update_idletasks()
-            except Exception:
-                pass
-            try:
-                if self.engine is not None:
-                    self.engine.request_stop()
-            except Exception:
-                pass
-            # 等后台线程完成浏览器清理，避免窗口关闭后残留自动化浏览器进程
-            t = self.worker_thread
-            deadline = time.time() + 20.0
-            while t is not None and t.is_alive() and time.time() < deadline:
-                try:
-                    self.update()
-                except Exception:
-                    break
-                t.join(timeout=0.1)
-            try:
-                from core.browser import close_browser_process
-                eng = self.engine
-                close_browser_process(getattr(eng, "_browser_info", None) if eng is not None else None)
-            except Exception:
-                pass
-        else:
-            try:
-                if self.engine is not None:
-                    self.engine.request_stop()
-            except Exception:
-                pass
+            # 确认框会处理其它消息；期间任务可能已结束、更新可能已开始。
+            if self._closing or self._auto_updating or getattr(self._update_win, "_applying", False):
+                return
+            if self.running:
+                self.stop_study()
+                self._exit_pending = True
+                self._exit_timeout_id = self.after(20000, self._exit_wait_notice)
+                return  # 保持队列运行，等 worker 在资源清理后发送 done。
+        self._closing = True
+        _cancel_after(self, "_exit_timeout_id")
         try:
             config.save_settings(self._collect_settings())
-        except Exception:
-            pass
-        self._closing = True
+        except Exception as exc:
+            self._append_log("warn", f"退出时未能保存设置：{exc}")
         try:
             self.destroy()
         except Exception:

@@ -13,6 +13,7 @@ import asyncio
 import base64
 import hashlib
 import json
+import random
 import re
 import time
 from urllib.parse import urlparse, parse_qs
@@ -35,6 +36,21 @@ def _short(s, n=36):
 
 def _norm_title(s):
     return re.sub(r"\s+", "", (s or "")).lower()
+
+
+def _cfg_float(value, default, lo=None, hi=None):
+    """读取可配置的数值参数（rules.json 里可能写成字符串/数字），非法或越界时回落到安全范围。"""
+    try:
+        v = float(value)
+    except (TypeError, ValueError):
+        v = float(default)
+    if v != v:  # NaN
+        v = float(default)
+    if lo is not None and v < lo:
+        v = lo
+    if hi is not None and v > hi:
+        v = hi
+    return v
 
 
 def _exam_decode_answer(item):
@@ -439,6 +455,23 @@ JS_EXAM_RESULT = (r"""() => {
           wrong: wm ? parseInt(wm[1], 10) : null, passed: passed, text: t.slice(0, 200)};
 }""")
 
+# 考试过程中平台弹出的「操作过快 / 答题过快 / 考试异常」类提示（toast / message-box / alert）
+JS_EXAM_ABNORMAL = (r"""() => {
+  const pat = /过快|太快|过短|太短|频繁|稍后再试|请稍后|异常|间隔|手速/;
+  const sels = ['.el-message', '.el-message-box', '.el-notification',
+                '[class*="toast"]', '[role="alert"]'];
+  const seen = [];
+  for (const el of document.querySelectorAll(sels.join(','))) {
+    try {
+      if (!el.getClientRects || el.getClientRects().length === 0) continue;
+      const t = (el.innerText || '').replace(/\s+/g, ' ').trim();
+      if (t && t.length <= 200) seen.push(t);
+    } catch (e) {}
+  }
+  const hit = seen.find(x => pat.test(x));
+  return hit ? hit.slice(0, 120) : '';
+}""")
+
 JS_COURSE_CARDS = (r"""() => {
   __VIS__
   const cards = [];
@@ -789,9 +822,18 @@ class YlxueSite:
         self.exam_done_titles = set()          # 已自动考试合格的培训班（规范化标题）
         self.exam_give_up = set()              # 自动考试未通过/无次数，放弃自动重试的培训班
         self.exam_rounds = {}                  # 培训班 → 已进行的自动考试轮数（防止死循环）
+        self.pending_exams = []                # 课程已学完、待自动考试的培训班（step_center 设置，step_exam 读取）
         self._exam_qbank = {}                  # 试卷接口解析出的标准答案 {规范化题干: [正确选项字母]}
         self._exam_resp_hooked = set()         # 已挂载考试接口监听的 page id
-        self.exam_ready_wait = 8.0             # 开考后等待页面稳定的秒数（太早点选会被平台踢回考试中心）
+        self.exam_ready_wait = _cfg_float(cfg.get("exam_ready_wait"), 8.0, 3.0, 60.0)      # 开考后等待页面稳定的秒数（太早点选会被平台踢回考试中心）
+        self.exam_pick_interval = _cfg_float(cfg.get("exam_pick_interval"), 1.2, 0.3, 15.0)  # 逐题点选间隔（秒）
+        self.exam_min_seconds = _cfg_float(cfg.get("exam_min_seconds"), 20.0, 8.0, 300.0)  # 开考到交卷的最短用时（秒）
+        self.exam_submit_wait = _cfg_float(cfg.get("exam_submit_wait"), 2.0, 0.5, 30.0)    # 答完后交卷前等待（秒）
+        self.exam_abnormal_cooldown = _cfg_float(cfg.get("exam_abnormal_cooldown"), 15.0, 0.0, 300.0)  # 平台提示异常后的冷却（秒）
+        self._exam_extra_wait = 0.0             # 平台提示异常后追加的开考等待（逐次递增）
+        self._exam_started_at = 0.0             # 最近一次点击「开始考试」的时间戳
+        self._exam_dialog_msg = ""              # 考试中浏览器原生弹窗（alert/confirm）的提示文字
+        self.exam_abnormal_retries = {}         # 培训班 → 因平台提示异常/重置而放慢重试的次数
 
     # ---------------- 学习进度上报（界面进度条） ----------------
     @staticmethod
@@ -2506,6 +2548,8 @@ class YlxueSite:
     async def _enter_exam(self, eng, page, tab, title):
         """从学习中心 → 该培训班「考试中心」→ 进入考场 → 开始考试 → 读取试卷。"""
         self._hook_exam_api(page)
+        self._exam_dialog_msg = ""
+        self._exam_started_at = 0.0
         if "/studyCenter" not in (page.url or ""):
             await self._goto_center(eng, page)
         lc = await self._frame_with_text(eng, page, "learning/center", timeout=15, min_len=8)
@@ -2565,6 +2609,7 @@ class YlxueSite:
             r2 = await self._eval(dlg, JS_EXAM_CLICK_BTN, {"texts": ["开始考试"]})
         if not (r2 and r2.get("clicked")):
             return {"ok": False, "why": "点击「开始考试」失败"}
+        self._exam_started_at = time.time()
         paper = await self._frame_with_text(eng, page, "/exam/do?uid=", timeout=22, min_len=8)
         if paper is None:
             return {"ok": False, "why": "试卷页面未加载"}
@@ -2579,7 +2624,10 @@ class YlxueSite:
         if not (isinstance(qs, list) and qs):
             return {"ok": False, "why": "未读取到试题"}
         # 平台要求开考后页面先稳定一小会儿（太早点选答案会被踢回考试中心，试卷作废重进）
-        await asyncio.sleep(float(getattr(self, "exam_ready_wait", 6.0) or 6.0))
+        wait_s = float(self.exam_ready_wait) + float(self._exam_extra_wait)
+        eng.log("info", f"自动考试：开考后先等待 {wait_s:.0f} 秒让试卷页面稳定，再开始作答…")
+        if not await self._exam_sleep(eng, wait_s):
+            return {"ok": False, "why": "已停止"}
         paper = None
         for f in self._all_frames(eng, page):
             try:
@@ -2588,8 +2636,57 @@ class YlxueSite:
             except Exception:
                 pass
         if paper is None or "/exam/do" not in (page.url or ""):
-            return {"ok": False, "why": "开考后考场页面被平台重置"}
+            return {"ok": False, "why": "开考后考场页面被平台重置", "abnormal": True}
+        warn_msg = await self._exam_abnormal_prompt(eng, page)
+        if warn_msg:
+            return {"ok": False, "why": f"平台提示「{_short(warn_msg, 40)}」", "abnormal": True}
         return {"ok": True, "questions": qs, "remaining": remain}
+
+    async def _exam_sleep(self, eng, sec: float) -> bool:
+        """考试等待：可被停止打断；返回 False 表示已请求停止。"""
+        sec = max(0.0, float(sec or 0))
+        try:
+            if eng is not None and hasattr(eng, "_sleep"):
+                return await eng._sleep(sec)
+        except Exception:
+            pass
+        await asyncio.sleep(sec)
+        return True
+
+    async def _on_exam_dialog(self, dialog):
+        """捕获考试中的浏览器原生弹窗（如「操作过快，请稍后再试」），记录并关闭。"""
+        msg = ""
+        try:
+            msg = dialog.message or ""
+        except Exception:
+            pass
+        try:
+            if msg and re.search(r"过快|太快|过短|太短|频繁|稍后再试|请稍后|异常|间隔|手速", msg):
+                self._exam_dialog_msg = msg
+                await dialog.dismiss()
+            else:
+                await dialog.accept()
+        except Exception:
+            pass
+
+    def _take_exam_dialog(self) -> str:
+        msg = (self._exam_dialog_msg or "").strip()
+        self._exam_dialog_msg = ""
+        return msg
+
+    async def _exam_abnormal_prompt(self, eng, page) -> str:
+        """检查平台是否弹出「操作过快/答题过快/考试异常」类提示（原生弹窗或页面 toast）。"""
+        msg = self._take_exam_dialog()
+        if msg:
+            return msg
+        for f in self._all_frames(eng, page):
+            try:
+                r = await f.evaluate(JS_EXAM_ABNORMAL)
+            except Exception:
+                continue
+            if isinstance(r, str) and r.strip():
+                return r.strip()
+        return ""
 
     async def _exam_alive(self, eng, page) -> bool:
         """考场页面是否仍在（未被平台踢回考试中心）。"""
@@ -2626,6 +2723,7 @@ class YlxueSite:
                 return
             self._exam_resp_hooked.add(pid)
             page.on("response", lambda r: asyncio.ensure_future(self._on_exam_response(r)))
+            page.on("dialog", lambda d: asyncio.ensure_future(self._on_exam_dialog(d)))
         except Exception:
             pass
 
@@ -2639,11 +2737,21 @@ class YlxueSite:
                 pass
         if paper is None:
             return 0
-        payload = [{"idx": i, "codes": list(ans or [])} for i, ans in enumerate(answers)]
-        r = await self._eval(paper, JS_EXAM_PICK, payload, default=None)
-        if not isinstance(r, dict):
-            return 0
-        return int(r.get("picked") or 0)
+        # 逐题点选并在题间留出正常作答间隔：一次性秒选全部题目会被平台判为「操作过快/异常」
+        interval = float(self.exam_pick_interval)
+        picked = 0
+        total = len(answers)
+        for i, ans in enumerate(answers):
+            if eng.stop_event.is_set():
+                break
+            payload = [{"idx": i, "codes": list(ans or [])}]
+            r = await self._eval(paper, JS_EXAM_PICK, payload, default=None)
+            if isinstance(r, dict) and int(r.get("picked") or 0) > 0:
+                picked += 1
+            if i < total - 1:
+                if not await self._exam_sleep(eng, interval * random.uniform(0.85, 1.25)):
+                    break
+        return picked
 
     @staticmethod
     def _all_frames(eng, page):
@@ -2713,6 +2821,7 @@ class YlxueSite:
         return None
 
     async def _submit_exam(self, eng, page):
+        self._exam_dialog_msg = ""
         info = await self._frame_with_text(eng, page, "/exam/doInfo", timeout=12, min_len=5)
         # 交卷按钮可能在 doInfo 侧栏，也可能在其它 frame；按文字在全部 frame 找
         hit_f = None
@@ -2767,8 +2876,29 @@ class YlxueSite:
             await asyncio.sleep(0.5)
         if not (isinstance(r2, dict) and r2.get("clicked")):
             return {"ok": False, "why": "无法点击「确认」提交"}
-        # 结果页：exam/result iframe（您的分数为 / 答对 / 答错）
-        resf = await self._wait_any_frame(eng, page, self._frame_probe_js("exam_result"), timeout=22)
+        # 结果页：exam/result iframe（您的分数为 / 答对 / 答错）；同时留意平台弹出的异常提示
+        probe = self._frame_probe_js("exam_result")
+        resf = None
+        abnormal = ""
+        deadline = time.time() + 22
+        while time.time() < deadline:
+            if eng.stop_event.is_set():
+                return {"ok": False, "why": "已停止"}
+            for f in self._all_frames(eng, page):
+                try:
+                    if await f.evaluate(probe):
+                        resf = f
+                        break
+                except Exception:
+                    pass
+            if resf is not None:
+                break
+            abnormal = await self._exam_abnormal_prompt(eng, page)
+            if abnormal:
+                break
+            await asyncio.sleep(0.5)
+        if resf is None and abnormal:
+            return {"ok": False, "abnormal": True, "why": f"平台提示「{_short(abnormal, 46)}」"}
         if resf is None:
             resf = await self._frame_with_text(eng, page, "exam_result", timeout=5, min_len=5)
         if resf is None:
@@ -2784,6 +2914,9 @@ class YlxueSite:
                     break
             if "已交卷" in itxt:
                 return {"ok": True, "passed": None, "score": None, "correct": None, "wrong": None}
+            abnormal = await self._exam_abnormal_prompt(eng, page)
+            if abnormal:
+                return {"ok": False, "abnormal": True, "why": f"平台提示「{_short(abnormal, 46)}」"}
             return {"ok": False, "why": "交卷后未出现成绩结果"}
         await asyncio.sleep(0.6)
         res = await self._eval(resf, JS_EXAM_RESULT, default=None)
@@ -2827,6 +2960,7 @@ class YlxueSite:
                 continue
             self.exam_rounds[nkey] = rounds + 1
             passed = False
+            abnormal = False
             score = None
             attempts_used = 0
             remain_left = None
@@ -2846,6 +2980,7 @@ class YlxueSite:
                     break
                 if not ent.get("ok"):
                     why = ent.get("why") or "进入考场失败"
+                    abnormal = bool(ent.get("abnormal")) or ("重置" in why)
                     eng.log("warn", f"自动考试：进入「{_short(title, 24)}」考场失败（{why}），稍后重试")
                     if ent.get("exhausted"):
                         self.exam_give_up.add(nkey)
@@ -2869,12 +3004,29 @@ class YlxueSite:
                 if picked < len(questions):
                     eng.log("warn", f"自动考试：有 {len(questions) - picked} 道题选项未能选中，放弃本次交卷并重试")
                     break
-                await asyncio.sleep(1.0)
+                # 作答过程中平台若弹出「操作过快 / 答题过快 / 异常」提示：本次不交卷，放慢节奏后重试
+                warn_msg = await self._exam_abnormal_prompt(eng, page)
+                if warn_msg:
+                    abnormal = True
+                    eng.log("warn", f"自动考试：作答过程中平台提示「{_short(warn_msg, 40)}」，本次不交卷，稍后放慢节奏重试")
+                    break
+                # 保证开考到交卷的最短用时：作答太快会被平台判为异常
+                started = float(getattr(self, "_exam_started_at", 0) or 0)
+                if started > 0:
+                    left_s = float(self.exam_min_seconds) - (time.time() - started)
+                    if left_s > 0:
+                        eng.log("info", f"自动考试：作答完成，再等待 {left_s:.0f} 秒后交卷（避免答题过快被平台判异常）…")
+                        if not await self._exam_sleep(eng, left_s):
+                            return "stopped"
+                if not await self._exam_sleep(eng, float(self.exam_submit_wait)):
+                    return "stopped"
                 if not await self._exam_alive(eng, page):
-                    eng.log("warn", "自动考试：作答后考场页面被平台重置（开考后尚未稳定），稍后重新进入考场再试…")
+                    abnormal = True
+                    eng.log("warn", "自动考试：作答后考场页面被平台重置（开考后尚未稳定），稍后放慢节奏重新进入考场再试…")
                     break
                 res = await self._submit_exam(eng, page)
                 if not res.get("ok"):
+                    abnormal = bool(res.get("abnormal"))
                     eng.log("warn", f"自动考试：交卷未成功（{res.get('why') or '未知原因'}），稍后重试")
                     break
                 attempts_used += 1
@@ -2884,6 +3036,7 @@ class YlxueSite:
                           + (f"，答错 {res.get('wrong')} 道" if res.get("wrong") is not None else ""))
                 if res.get("passed"):
                     passed = True
+                    self._exam_extra_wait = 0.0
                     eng.log("success", f"「{_short(title, 26)}」考试合格：{detail}（第 {attempt} 次交卷通过）")
                     await self._close_exam_result(eng, page)
                     break
@@ -2902,6 +3055,7 @@ class YlxueSite:
                 except Exception:
                     pass
             if passed:
+                self._exam_extra_wait = 0.0
                 self.exam_done_titles.add(nkey)
                 try:
                     eng.store.mark("quiz", f"ylxue:exam:{nkey}", f"{_short(title, 22)} 考试{'' if score is None else int(score)}分")
@@ -2909,9 +3063,22 @@ class YlxueSite:
                     pass
             elif eng.stop_event.is_set():
                 return "stopped"
+            elif abnormal:
+                # 平台提示异常/开考后被重置：不计入考试轮数，放慢节奏（延长开考等待 + 冷却）后重试，最多 4 次
+                retries = int(self.exam_abnormal_retries.get(nkey, 0)) + 1
+                self.exam_abnormal_retries[nkey] = retries
+                if retries <= 4:
+                    self._exam_extra_wait = min(20.0, self._exam_extra_wait + 5.0)
+                    self.exam_rounds[nkey] = rounds
+                    cool = float(self.exam_abnormal_cooldown) + self._exam_extra_wait
+                    eng.log("warn", f"「{_short(title, 24)}」检测到平台异常/重置提示，冷却 {cool:.0f} 秒后放慢节奏重试"
+                                    f"（开考后等待 {self.exam_ready_wait + self._exam_extra_wait:.0f} 秒，第 {retries}/4 次）…")
+                    if not await self._exam_sleep(eng, cool):
+                        return "stopped"
+                else:
+                    self.exam_give_up.add(nkey)
+                    eng.log("warn", f"「{_short(title, 24)}」因平台多次提示异常/重置已暂停自动考试，请稍后在「考试中心」手动完成。")
             else:
-                if nkey not in self.exam_give_up and attempts_used == 0 and score is None:
-                    pass
                 eng.log("warn", f"「{_short(title, 26)}」自动考试暂未通过，稍后自动重试；若多次未过请手动在「考试中心」完成。")
             try:
                 await self._goto_center(eng, page)

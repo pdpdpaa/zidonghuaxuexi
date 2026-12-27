@@ -9,6 +9,7 @@
 界面已精简：不保存账号密码，不提供倍速 / 题库 / AI 等无效选项。
 """
 import json
+import math
 from pathlib import Path
 
 from . import paths
@@ -204,6 +205,30 @@ def add_url_history(history, mod: str, url: str, limit: int = MAX_URL_HISTORY) -
     return hist
 
 
+def _normalize_scalars(data):
+    for key, default in DEFAULT_SETTINGS.items():
+        value = data.get(key)
+        if isinstance(default, bool):
+            data[key] = {"true": True, "1": True, "false": False, "0": False}.get(
+                str(value).strip().lower(), default)
+        elif isinstance(default, (int, float)):
+            try:
+                number = float(value)
+                if isinstance(value, bool) or not math.isfinite(number) or number < 0:
+                    raise ValueError
+                if key == "watch_ratio" and not 0 < number <= 1:
+                    raise ValueError
+                if key == "buffer":
+                    number = min(1.0, number)
+                data[key] = type(default)(number)
+            except (TypeError, ValueError, OverflowError):
+                data[key] = default
+
+
+def _module_key(value):
+    return value if isinstance(value, str) and value in MODULE_DEFAULT_URL else MODULES[0][0]
+
+
 def load_settings() -> dict:
     data = dict(DEFAULT_SETTINGS)
     p = config_path()
@@ -217,6 +242,10 @@ def load_settings() -> dict:
             for k, v in raw.items():
                 if k in data:
                     data[k] = v
+            # 只看文件实际提供的字段，不能让默认网址遮住旧版 course_url。
+            module = _module_key(raw.get("module"))
+            key = "url_" + module
+            data[key] = _valid_url(raw.get(key), _valid_url(raw.get("course_url"), MODULE_DEFAULT_URL[module]))
     except Exception:
         pass
     # 固定项以代码为准（老配置文件里的倍速/自动登录等一律不再生效）
@@ -225,15 +254,10 @@ def load_settings() -> dict:
     data["playback_rate"] = 1.0
     data["auto_quiz"] = False
     # 模块与各模块网址
-    if data.get("module") not in MODULE_DEFAULT_URL:
-        data["module"] = MODULES[0][0]
+    data["module"] = _module_key(data.get("module"))
     for key, default in MODULE_DEFAULT_URL.items():
         data["url_" + key] = _valid_url(data.get("url_" + key), default)
-    # 兼容旧配置：只有 course_url 时归到当前模块
-    mod = data["module"]
-    if not str(data.get("url_" + mod) or "").strip():
-        data["url_" + mod] = _valid_url(data.get("course_url"), MODULE_DEFAULT_URL[mod])
-    data["course_url"] = data["url_" + mod]
+    data["course_url"] = data["url_" + data["module"]]
     # 用过的网址（下拉历史）：归一化；老配置没有历史时，把当前各模块网址补进去当第一条
     hist = normalize_url_history(data.get("url_history"))
     for key in MODULE_DEFAULT_URL:
@@ -246,28 +270,9 @@ def load_settings() -> dict:
     # 内置常用平台的修改/隐藏（用户可在界面里改名、改网址、删除，更新不覆盖）
     data["site_overrides"] = normalize_site_overrides(data.get("site_overrides"))
     data["site_hidden"] = normalize_url_history(data.get("site_hidden"), 30)
-    # 类型归一化
-    try:
-        data["buffer"] = min(1.0, max(0.0, float(data.get("buffer") if data.get("buffer") is not None else 0.10)))
-    except Exception:
-        data["buffer"] = 0.10
-    try:
-        data["reading_dwell"] = float(data.get("reading_dwell") or 3.0)
-    except Exception:
-        data["reading_dwell"] = 3.0
-    try:
-        data["watch_ratio"] = float(data.get("watch_ratio") or 0.95)
-    except Exception:
-        data["watch_ratio"] = 0.95
-    try:
-        data["ql_monitor_interval"] = int(float(
-            data.get("ql_monitor_interval", 600) if data.get("ql_monitor_interval") is not None else 600))
-    except Exception:
-        data["ql_monitor_interval"] = 600
+    _normalize_scalars(data)
     em = str(data.get("ql_exam_mode") or "auto").lower()
     data["ql_exam_mode"] = em if em in ("auto", "manual") else "auto"
-    data["fast_finish"] = bool(data.get("fast_finish", False))
-    data["mute"] = bool(data.get("mute", True))
     return data
 
 
@@ -277,7 +282,8 @@ def save_settings(settings: dict) -> None:
     for k in data:
         if k in settings:
             data[k] = settings[k]
-    mod = data.get("module") if data.get("module") in MODULE_DEFAULT_URL else MODULES[0][0]
+    _normalize_scalars(data)
+    mod = _module_key(data.get("module"))
     data["module"] = mod
     for key, default in MODULE_DEFAULT_URL.items():
         data["url_" + key] = _valid_url(data.get("url_" + key), default)

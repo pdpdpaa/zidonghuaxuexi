@@ -35,7 +35,7 @@ from . import APP_UPDATE_NOTICE, paths
 
 SCHEMA = 2
 USER_AGENT = "JXJY-Updater/2.0"
-# 本版本不支持自动更新：不内置更新源，也不内置任何更新凭据 / 签名公钥。
+# 不内置更新源，也不内置任何更新凭据 / 签名公钥。
 DEFAULT_SOURCES = []
 EMBEDDED_PUBKEY = None
 
@@ -58,6 +58,11 @@ MAX_PACKAGE_BYTES = 30 * 1024 * 1024
 MAX_EXTRACT_BYTES = 80 * 1024 * 1024
 MAX_MEMBERS = 3000
 MAX_STATE_ITEMS = 60
+# 旧文件自动清理策略（启动确认成功后 best-effort 执行；见 cleanup_old_files）
+KEEP_BACKUPS = 3          # 保留最近多少批更新备份（另：未确认/事务中/最近一批用于回滚的备份无条件保留）
+KEEP_DOWNLOADS = 5        # 下载目录保留最近多少个 *.zip 更新包
+LOG_KEEP_DAYS = 30        # data/logs/学习日志_*.txt 保留最近多少天
+LOG_NAME_PREFIX = "学习日志_"
 _DIGEST_INFO_SHA256 = bytes.fromhex("3031300d060960864801650304020105000420")
 
 
@@ -174,6 +179,29 @@ def compare_versions(a, b) -> int:
     return (ta > tb) - (ta < tb)
 
 
+def validate_version(value, *, dependency=False) -> str:
+    """发布版本必须是实际日历日期；旧式依赖下限（如 1.2.0）仍可读取。"""
+    from datetime import date
+    v = str(value or "").strip()
+    if dependency and re.fullmatch(r"[0-9]{1,3}\.[0-9]+\.[0-9]+", v):
+        return v
+    if not re.fullmatch(r"[0-9]{4}\.[0-9]{2}\.[0-9]{2}(?:\.[1-9][0-9]{0,8})?", v):
+        raise UpdateError(f"版本号格式应为 YYYY.MM.DD 或 YYYY.MM.DD.N（正整数修订号）：{v}")
+    try:
+        date(*map(int, v.split(".")[:3]))
+    except ValueError as exc:
+        raise UpdateError(f"版本号日期不存在：{v}") from exc
+    return v
+
+
+def validate_entry_versions(entry):
+    if not isinstance(entry, dict):
+        raise UpdateError("版本条目格式错误")
+    validate_version(entry.get("version"))
+    for field in ("min_framework", "requires_core"):
+        validate_version(entry.get(field) or "0.0.0", dependency=True)
+
+
 def today_version(now=None) -> str:
     """按日期生成版本号（YYYY.MM.DD）：不传 now 取当前本地日期。"""
     t = time.localtime() if now is None else now
@@ -189,31 +217,22 @@ def next_version(component: str, root=None, manifest_path=None, today: str = "")
     if component not in COMPONENTS:
         raise UpdateError(f"未知组件：{component}")
     base = str(today or today_version()).strip()
-    if not re.fullmatch(r"\d+(\.\d+){1,3}", base):
-        raise UpdateError(f"日期版本号格式应为 YYYY.MM.DD：{base}")
-    floor = installed_components(root).get(component, "0.0.0")
+    base = validate_version(base)
+    floor = validate_version(installed_components(root).get(component, "0.0.0"), dependency=True)
     if manifest_path:
         raw = _read_json(Path(manifest_path), {})
         if isinstance(raw, dict) and isinstance(raw.get("components"), dict):
             ent = raw["components"].get(component)
             if isinstance(ent, dict):
-                v = str(ent.get("version") or "").strip()
-                if v and compare_versions(v, floor) > 0:
+                v = validate_version(ent.get("version"))
+                if compare_versions(v, floor) > 0:
                     floor = v
     # 基准日期早于已装/清单版本（例如手工传了更早的日期或本机日期偏慢）时，
     # 改用较高版本的日期为基准，保证新版本一定高于已装版本（只升不降）。
-    floor_nums = re.findall(r"\d+", str(floor or ""))[:3]
-    floor_base = ".".join(floor_nums) if len(floor_nums) == 3 else ""
-    if floor_base and compare_versions(base, floor_base) < 0:
-        base = floor_base
-    cand = base
-    n = 0
-    while compare_versions(cand, floor) <= 0:
-        n += 1
-        if n > 999:
-            raise UpdateError("无法自动生成更高的日期版本号")
-        cand = f"{base}.{n}"
-    return cand
+    if compare_versions(base, floor) > 0:
+        return base
+    day = ".".join(floor.split(".")[:3])
+    return validate_version(f"{day}.{_vtuple(floor)[3] + 1}")
 
 
 def current_version(root=None) -> str:
@@ -387,6 +406,7 @@ def _http_get(url: str, timeout: float):
     try:
         return urllib.request.urlopen(req, timeout=timeout)
     except urllib.error.HTTPError as e:
+        e.close()
         if e.code in (401, 403, 404) and _is_github_api(url):
             raise UpdateError(_http_error_text(e.code, "Authorization" in req.headers)) from e
         raise
@@ -442,6 +462,7 @@ def _parse_entry(comp: str, raw: dict, source_url: str) -> dict:
     version = str(raw.get("version") or "").strip()
     if not version:
         raise UpdateError(f"组件 {comp} 缺少版本号")
+    validate_entry_versions(raw)
     url = str(raw.get("url") or "").strip()
     if not url:
         raise UpdateError(f"组件 {comp} 缺少更新包地址")
@@ -509,7 +530,7 @@ def check_update(sources=None, timeout: float = 6.0, root=None, data=None) -> Up
                     parsed[comp] = _parse_entry(comp, comps[comp], src)
             if not parsed:
                 raise UpdateError("更新清单没有可识别的组件")
-            min_fw = str(raw.get("min_framework") or "0.0.0")
+            min_fw = validate_version(raw.get("min_framework") or "0.0.0", dependency=True)
             latest_version = max((e["version"] for e in parsed.values()), key=_vtuple)
             info = UpdateInfo(
                 current=current_version(root_p), framework=fw_now, installed=installed,
@@ -701,6 +722,7 @@ def _merge_dict(base: dict, override: dict) -> dict:
 
 def _clear_pycache(root: Path) -> None:
     for base, dirs, _files in os.walk(root):
+        dirs[:] = [d for d in dirs if d not in {"数据", "runtime", ".venv", ".git", ".workbuddy", "release"}]
         for d in list(dirs):
             if d == "__pycache__":
                 shutil.rmtree(os.path.join(base, d), ignore_errors=True)
@@ -757,6 +779,8 @@ def _journal_data(data=None) -> dict:
 
 def _journal_add(data, batch: str, backup_name: str) -> None:
     j = _journal_data(data)
+    if _journal_path(data).exists() and j.get("batch") != batch:
+        raise UpdateError("存在未完成的更新事务，不能覆盖")
     backups = j.get("backups") if isinstance(j.get("backups"), list) else []
     backups.append(backup_name)
     _write_json_atomic(_journal_path(data), {"batch": batch, "backups": backups, "time": time.strftime("%Y-%m-%d %H:%M:%S")})
@@ -775,8 +799,8 @@ def _journal_remove(data, backup_name: str) -> None:
 def _clear_journal(data=None) -> None:
     try:
         _journal_path(data).unlink(missing_ok=True)
-    except Exception:
-        pass
+    except OSError as exc:
+        raise UpdateError("更新事务文件被占用，无法完成操作，请解除占用并重启恢复") from exc
 
 
 def _health_path(data=None) -> Path:
@@ -788,74 +812,135 @@ def load_health(data=None) -> dict | None:
     return raw if isinstance(raw, dict) else None
 
 
+def _require_idle_update(data):
+    if _journal_path(data).exists():
+        raise UpdateError("上一次更新事务未完成，请重启软件恢复后再试")
+    if _health_path(data).exists():
+        raise UpdateError("上一次更新尚未完成启动确认，请重启软件后再试")
+
+
 def _clear_health(data=None) -> None:
     try:
         _health_path(data).unlink(missing_ok=True)
-    except Exception:
-        pass
+    except OSError as exc:
+        raise UpdateError("健康检查文件仍被占用，请解除占用后重试") from exc
 
 
 def _backup_dir(data, name: str) -> Path:
     return _update_dir(data) / "备份" / str(name)
 
 
-def _restore_backup(bdir: Path, root: Path, data: Path) -> None:
+def _file_digest(path):
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _restore_file(src, target, digests, key, check_only):
+    if digests is not None and (not isinstance(digests, dict) or digests.get(key) != _file_digest(src)):
+        raise UpdateError(f"备份内容损坏：{key}")
+    if check_only:
+        return
+    import tempfile
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=target.parent, prefix=".restore-") as tmp:
+        staged = Path(tmp) / "copy"
+        shutil.copy2(src, staged)
+        if _file_digest(staged) != (digests[key] if digests is not None else _file_digest(src)):
+            raise UpdateError(f"恢复副本校验失败：{key}")
+        os.replace(staged, target)
+
+
+def _restore_backup(bdir: Path, root: Path, data: Path, *, check_only=False) -> None:
     meta = _read_json(bdir / "backup.json", None)
-    if not isinstance(meta, dict):
+    if not isinstance(meta, dict) or not isinstance(meta.get("files"), dict):
         raise UpdateError(f"备份信息损坏：{bdir}")
-    root_abs = str(root.resolve()).lower()
-    for name, existed in (meta.get("files") or {}).items():
-        if not _is_safe_relative(name):
-            continue
-        target = (root / name).resolve()
-        if not str(target).lower().startswith(root_abs + os.sep):
-            continue
+    if not meta["files"] and not meta.get("rules"):
+        raise UpdateError(f"备份清单为空：{bdir}")
+    digests = meta.get("digests")
+    root_resolved = root.resolve()
+    for name, existed in meta["files"].items():
+        if not isinstance(name, str) or not _is_safe_relative(name) or not isinstance(existed, bool):
+            raise UpdateError(f"备份文件清单损坏：{bdir}")
+        target = (root_resolved / name).resolve()
+        if not _safe_child(root_resolved, target) or target.is_relative_to(data.resolve()) or target.is_relative_to(root_resolved / "数据"):
+            raise UpdateError(f"备份路径越界：{name}")
+        if target.is_dir():
+            raise UpdateError(f"回滚目标是目录：{target}")
         if existed:
             src = bdir / "files" / name
-            if src.exists():
-                target.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(src, target)
-        else:
-            try:
-                if target.exists():
-                    target.unlink()
-            except Exception:
-                pass
+            if not src.is_file() or not _safe_child(bdir, src.resolve()):
+                raise UpdateError(f"备份文件缺失或越界：{src}")
+            _restore_file(src, target, digests, "files/" + name, check_only)
+        elif not check_only and target.exists():
+            target.unlink()
     rules_state = meta.get("rules")
     rules_file = data / "rules.json"
-    if rules_state == "backup" and (bdir / "rules.json").exists():
-        shutil.copy2(bdir / "rules.json", rules_file)
-    elif rules_state == "absent":
-        try:
-            rules_file.unlink(missing_ok=True)
-        except Exception:
-            pass
+    if rules_state not in (None, "backup", "absent") or (rules_state and rules_file.is_dir()):
+        raise UpdateError(f"规则备份状态损坏：{bdir}")
+    rules_backup = bdir / "rules.json"
+    if rules_state == "backup":
+        if not rules_backup.is_file() or not _safe_child(bdir, rules_backup):
+            raise UpdateError(f"规则备份文件缺失：{rules_backup}")
+        _restore_file(rules_backup, rules_file, digests, "rules.json", check_only)
+    if check_only:
+        return
+    if rules_state == "absent":
+        rules_file.unlink(missing_ok=True)
     _clear_pycache(root / "core")
     _clear_pycache(root)
 
 
-def _rollback_backups(backups, root: Path, data: Path, action: str) -> list:
-    """按应用逆序从备份恢复；返回被撤销的 applied 记录。"""
-    names = [str(b) for b in (backups or []) if b]
+def _rollback_backups(backups, root: Path, data: Path, action: str, *,
+                      health: dict | None = None, journal: dict | None = None) -> list:
+    """按应用逆序完整恢复备份；全部成功后才提交 state 变更。
+
+    传入 health/journal 时在历史中记录对应的恢复凭据：若文件已恢复但记录文件
+    被占用无法删除，下次启动可据此跳过重复回滚，只重试清理。
+    """
+    if not isinstance(backups, list) or not all(isinstance(b, str) and b.strip() for b in backups):
+        raise UpdateError("回滚备份清单损坏")
+    names = backups
+    if not names:
+        raise UpdateError("回滚备份清单为空")
+    if len(set(names)) != len(names):
+        raise UpdateError("回滚备份清单重复")
     restored_names = set()
     for name in reversed(names):
+        if not _is_safe_relative(name) or "/" in name or "\\" in name:
+            raise UpdateError(f"回滚备份名称无效：{name}")
         bdir = _backup_dir(data, name)
-        if (bdir / "backup.json").exists():
-            _restore_backup(bdir, root, data)
-            restored_names.add(name)
+        if not bdir.is_dir() or not (bdir / "backup.json").is_file():
+            raise UpdateError(f"回滚备份缺失：{bdir}")
+        _restore_backup(bdir, root, data, check_only=True)
+    if action == "rollback":
+        # 手动恢复也要能从断电或文件占用中重试，且不能覆盖安装时留下的事务。
+        if _journal_path(data).exists():
+            raise UpdateError("存在未完成的事务，请重启恢复后再试")
+        _write_json_atomic(_journal_path(data), {"batch": f"restore_{time.time_ns()}", "backups": names})
+    for name in reversed(names):
+        _restore_backup(_backup_dir(data, name), root, data)
+        restored_names.add(name)
     state = load_state(data)
     remaining, removed = [], []
     for rec in state.get("applied") or []:
-        if rec.get("backup") in restored_names:
+        if isinstance(rec, dict) and rec.get("backup") in restored_names:
             removed.append(rec)
         else:
             remaining.append(rec)
     state["applied"] = remaining
-    state["history"].append({
+    entry = {
         "action": action,
         "components": [{"component": r.get("component"), "from": r.get("version"), "to": r.get("previous")} for r in removed],
         "time": time.strftime("%Y-%m-%d %H:%M:%S"),
-    })
+    }
+    if isinstance(health, dict):
+        entry["health"] = health
+    if isinstance(journal, dict):
+        entry["journal"] = journal
+    state["history"].append(entry)
     _save_state(state, data)
     _clear_pycache(root / "core")
     _clear_pycache(root)
@@ -907,6 +992,7 @@ def _apply_one(package_path, expected_version=None, expected_component=None, roo
         version = str(meta.get("version") or "").strip()
         if not version:
             raise UpdateError("patch.json 缺少版本号")
+        validate_entry_versions(meta)
         if expected_component and comp != expected_component:
             raise UpdateError(f"更新包组件（{comp}）与清单（{expected_component}）不一致")
         if expected_version and version != str(expected_version).strip():
@@ -1011,7 +1097,8 @@ def _apply_one(package_path, expected_version=None, expected_component=None, roo
             all_names = sorted({n for _, n in members} | set(gen_files))
 
             ts = time.strftime("%Y%m%d_%H%M%S")
-            batch = batch_id or f"single_{ts}_{os.getpid()}"
+            # 同一秒内连续单包安装也必须各有独立批次（否则 rollback_last 会把同一秒的多次安装当成一批一起回滚）
+            batch = batch_id or f"single_{ts}_{os.getpid()}_{time.time_ns() % 1_000_000_000:09d}"
             base_name = f"{comp}-{version}_{ts}_{os.getpid()}"
             bdir = _backup_dir(data_p, base_name)
             suffix = 1
@@ -1020,6 +1107,7 @@ def _apply_one(package_path, expected_version=None, expected_component=None, roo
                 suffix += 1
             bdir.mkdir(parents=True, exist_ok=True)
             backup_files = {}
+            digests = {}
             for name in all_names:
                 target = root_p / name
                 existed = target.is_file()
@@ -1028,18 +1116,22 @@ def _apply_one(package_path, expected_version=None, expected_component=None, roo
                     bdest = bdir / "files" / name
                     bdest.parent.mkdir(parents=True, exist_ok=True)
                     shutil.copy2(target, bdest)
+                    digests["files/" + name] = _file_digest(target)
             rules_file = data_p / "rules.json"
             rules_state = None
             if rules_patch is not None:
                 if rules_file.exists():
                     rules_state = "backup"
                     shutil.copy2(rules_file, bdir / "rules.json")
+                    digests["rules.json"] = _file_digest(rules_file)
                 else:
                     rules_state = "absent"
             _write_json_atomic(bdir / "backup.json", {
                 "component": comp, "version_before": prev_ver, "version_after": version,
                 "time": ts, "files": backup_files, "rules": rules_state, "batch": batch,
+                "digests": digests,
             })
+            _restore_backup(bdir, root_p, data_p, check_only=True)
             _journal_add(data_p, batch, bdir.name)
             try:
                 for name in all_names:
@@ -1062,8 +1154,9 @@ def _apply_one(package_path, expected_version=None, expected_component=None, roo
             except Exception as e:
                 try:
                     _restore_backup(bdir, root_p, data_p)
-                except Exception:
-                    pass
+                except Exception as restore_error:
+                    # journal 必须保留，供下次启动再次恢复；不能误报已恢复。
+                    raise UpdateError(f"写入更新失败且自动恢复未完成，保留事务记录待重试：{restore_error}") from e
                 _journal_remove(data_p, bdir.name)
                 raise UpdateError(f"写入更新文件失败，已恢复原文件：{e}") from e
 
@@ -1084,7 +1177,10 @@ def _apply_one(package_path, expected_version=None, expected_component=None, roo
                         "schema": 1, "batch": batch, "backups": [bdir.name], "version": version,
                         "time": now, "attempts": 0,
                     })
-                _clear_journal(data_p)
+                try:
+                    _clear_journal(data_p)
+                except UpdateError as e:
+                    raise UpdateError("更新文件已写入，但事务记录无法清理，请重启软件完成恢复") from e
             return {
                 "component": comp, "version": version, "previous": prev_ver,
                 "files": len(all_names), "restart_required": restart_required,
@@ -1101,6 +1197,7 @@ def _apply_one(package_path, expected_version=None, expected_component=None, roo
 
 def apply_package(package_path, expected_version=None, expected_component=None, root=None, data=None) -> dict:
     """应用单个更新包（本地导入或单组件安装）。成功后写启动健康检查记录，需重启时由 bootstrap 验证。"""
+    _require_idle_update(_data(data))
     res = _apply_one(package_path, expected_version, expected_component, root, data, write_health=True)
     res["version"] = current_version(root)
     return res
@@ -1111,7 +1208,8 @@ def apply_batch(tasks, root=None, data=None) -> dict:
     if not tasks:
         raise UpdateError("没有可安装的更新")
     root_p, data_p = _root(root), _data(data)
-    batch = f"batch_{time.strftime('%Y%m%d_%H%M%S')}_{os.getpid()}"
+    _require_idle_update(data_p)
+    batch = f"batch_{time.strftime('%Y%m%d_%H%M%S')}_{os.getpid()}_{time.time_ns()}"
     results = []
     try:
         for path, comp, ver in tasks:
@@ -1120,12 +1218,19 @@ def apply_batch(tasks, root=None, data=None) -> dict:
     except Exception as e:
         backups = [r["backup"] for r in results]
         try:
+            # 当前组件可能在写入后、返回结果前失败，不能遗漏它的备份。
+            if _journal_path(data_p).exists():
+                journal = _journal_data(data_p)
+                recorded = journal.get("backups")
+                if journal.get("batch") != batch or not recorded or recorded[:len(backups)] != backups:
+                    raise UpdateError("更新事务记录不完整")
+                backups = recorded
             if backups:
                 _rollback_backups(backups, root_p, data_p, action="batch_failed")
             _clear_journal(data_p)
-            _clear_health(data_p)
-        except Exception:
-            pass
+        except Exception as rollback_error:
+            msg = str(e) if isinstance(e, UpdateError) else f"{type(e).__name__}: {e}"
+            raise UpdateError(f"更新失败且整批回滚未完成，事务记录已保留待重试：{rollback_error}") from e
         msg = str(e) if isinstance(e, UpdateError) else f"{type(e).__name__}: {e}"
         raise UpdateError(f"更新失败，已全部回滚：{msg}") from e
     backups = [r["backup"] for r in results]
@@ -1136,7 +1241,10 @@ def apply_batch(tasks, root=None, data=None) -> dict:
             "schema": 1, "batch": batch, "backups": backups, "version": current_version(root_p),
             "time": time.strftime("%Y-%m-%d %H:%M:%S"), "attempts": 0,
         })
-    _clear_journal(data_p)
+    try:
+        _clear_journal(data_p)
+    except UpdateError as e:
+        raise UpdateError("更新文件已写入，但事务记录无法清理，请重启软件完成恢复") from e
     return {
         "batch": batch,
         "version": current_version(root_p),
@@ -1151,17 +1259,184 @@ def apply_batch(tasks, root=None, data=None) -> dict:
 
 
 # ------------------------------------------------------------------
+# 旧文件自动清理（best-effort：绝不抛异常、绝不删回滚需要的备份）
+# ------------------------------------------------------------------
+def _safe_child(parent: Path, child: Path) -> bool:
+    """child 是否位于 parent 目录内（防误删目录外文件）。"""
+    try:
+        p_abs = str(parent.resolve()).rstrip("\\/").lower()
+        c_abs = str(child.resolve()).lower()
+        return c_abs.startswith(p_abs + os.sep)
+    except Exception:
+        return False
+
+
+def _file_mtime(path: Path) -> float:
+    try:
+        return path.stat().st_mtime
+    except OSError:
+        return 0.0
+
+
+def cleanup_old_files(data=None, keep_backups=None, keep_downloads=None, log_keep_days=None, now=None) -> dict:
+    """自动清理旧备份 / 旧下载包 / 过期学习日志；任何失败只计数、绝不抛异常。
+
+    - 备份：保留最新 keep_backups 批；健康检查、事务日志、state 最后一批引用的备份无条件保留（保证失败回滚与「恢复上一版本」可用）。
+    - 下载：只删 *.zip，保留最新 keep_downloads 个（不动 .part/.tmp/子目录/其他文件）。
+    - 日志：只删 data/logs/学习日志_*.txt 中 mtime 早于 log_keep_days 天的文件（log_keep_days<=0 跳过）。
+    """
+    report = {"backups_removed": 0, "downloads_removed": 0, "logs_removed": 0, "errors": 0}
+    try:
+        data_p = _data(data)
+        kb = max(0, KEEP_BACKUPS if keep_backups is None else int(keep_backups))
+        kd = max(0, KEEP_DOWNLOADS if keep_downloads is None else int(keep_downloads))
+        ld = LOG_KEEP_DAYS if log_keep_days is None else int(log_keep_days)
+        ts = time.time() if now is None else float(now)
+    except Exception:
+        report["errors"] += 1
+        return report
+
+    # ---- 旧备份目录 ----
+    try:
+        broot = _update_dir(data_p) / "备份"
+        if broot.is_dir():
+            protect = set()
+            state_path = _state_path(data_p)
+            # state 缺失表示尚无应用记录；存在但损坏/结构异常时无法证明备份可丢弃。
+            raw_state = _read_json(state_path, None)
+            state_safe = not state_path.exists()
+            if isinstance(raw_state, dict):
+                applied_raw = raw_state.get("applied", [])
+                state_safe = isinstance(applied_raw, list) and all(isinstance(r, dict) for r in applied_raw)
+            if state_path.exists() and not state_safe:
+                report["errors"] += 1
+            else:
+                for path in (_health_path(data_p), _journal_path(data_p)):
+                    if not path.exists():
+                        continue
+                    record = _read_json(path, None)
+                    if not isinstance(record, dict):
+                        raise UpdateError("恢复记录无法读取，停止清理备份")
+                    names = record.get("backups", [])
+                    if not isinstance(names, list):
+                        raise UpdateError("恢复清单损坏，停止清理备份")
+                    if path == _health_path(data_p) and record.get("backup"):
+                        names = names + [record["backup"]]
+                    if not names or not all(isinstance(b, str) and b.strip() for b in names):
+                        raise UpdateError("恢复清单不完整，停止清理备份")
+                    protect.update(names)
+                try:
+                    applied = list((raw_state or {}).get("applied") or [])
+                    if applied:
+                        last_batch = applied[-1].get("batch")
+                        for r in applied:
+                            if last_batch and r.get("batch") == last_batch and r.get("backup"):
+                                protect.add(str(r.get("backup")))
+                except Exception:
+                    pass
+                dirs = []
+                try:
+                    for p in broot.iterdir():
+                        if p.is_dir() and _safe_child(broot, p):
+                            dirs.append(p)
+                except Exception:
+                    report["errors"] += 1
+                dirs.sort(key=lambda p: (_file_mtime(p), p.name), reverse=True)
+                for idx, p in enumerate(dirs):
+                    if p.name in protect or idx < kb:
+                        continue
+                    try:
+                        shutil.rmtree(p)
+                        report["backups_removed"] += 1
+                    except Exception:
+                        report["errors"] += 1
+    except Exception:
+        report["errors"] += 1
+
+    # ---- 旧下载包 ----
+    try:
+        droot = _update_dir(data_p) / "下载"
+        if droot.is_dir():
+            zips = []
+            try:
+                for p in droot.iterdir():
+                    if p.is_file() and p.suffix.lower() == ".zip":
+                        zips.append(p)
+            except Exception:
+                report["errors"] += 1
+            zips.sort(key=lambda p: (_file_mtime(p), p.name), reverse=True)
+            for p in zips[kd:]:
+                try:
+                    p.unlink()
+                    report["downloads_removed"] += 1
+                except Exception:
+                    report["errors"] += 1
+    except Exception:
+        report["errors"] += 1
+
+    # ---- 过期学习日志 ----
+    try:
+        if ld > 0:
+            lroot = data_p / "logs"
+            if lroot.is_dir():
+                cutoff = ts - ld * 86400.0
+                try:
+                    for p in lroot.iterdir():
+                        if not (p.is_file() and p.name.startswith(LOG_NAME_PREFIX) and p.name.lower().endswith(".txt")):
+                            continue
+                        if _file_mtime(p) < cutoff:
+                            try:
+                                p.unlink()
+                                report["logs_removed"] += 1
+                            except Exception:
+                                report["errors"] += 1
+                except Exception:
+                    report["errors"] += 1
+    except Exception:
+        report["errors"] += 1
+
+    return report
+
+
 # 启动自愈 / 确认 / 回滚
 # ------------------------------------------------------------------
+def _already_confirmed(h, data):
+    history = load_state(data)["history"]
+    return any(isinstance(row, dict) and row.get("action") == "boot_confirmed"
+               and row.get("health") == h for row in reversed(history))
+
+
+def _recovery_marked(data, *, health=None, journal=None) -> bool:
+    """该健康检查/事务记录对应的回滚是否已经完成（仅清理记录失败）。"""
+    for row in reversed(load_state(data)["history"]):
+        if not isinstance(row, dict) or row.get("action") not in (
+            "crash_recover", "boot_failed_rollback", "emergency_rollback"
+        ):
+            continue
+        if health is not None and row.get("health") == health:
+            return True
+        if journal is not None and row.get("journal") == journal:
+            return True
+    return False
+
+
 def confirm_boot(root=None, data=None) -> bool:
     """软件界面成功启动后调用：清除待确认的健康检查记录。"""
     h = load_health(data)
     if not h:
         return False
+    # 先持久化确认，再清理标记。文件被占用时下次启动只重试清理，不回退。
+    if not _already_confirmed(h, data):
+        st = load_state(data)
+        st["history"].append({"action": "boot_confirmed", "health": h, "version": h.get("version"), "time": time.strftime("%Y-%m-%d %H:%M:%S")})
+        _save_state(st, data)
     _clear_health(data)
-    st = load_state(data)
-    st["history"].append({"action": "boot_confirmed", "version": h.get("version"), "time": time.strftime("%Y-%m-%d %H:%M:%S")})
-    _save_state(st, data)
+    if _health_path(data).exists():
+        raise UpdateError("启动已确认，但健康检查文件仍被占用，请稍后重试")
+    try:  # 启动已确认（更新生效）后再清理旧文件；清理失败绝不影响主流程
+        cleanup_old_files(data)
+    except Exception:
+        pass
     return True
 
 
@@ -1169,15 +1444,25 @@ def rollback_failed_boot(root=None, data=None) -> bool:
     """更新后启动失败时回滚健康检查记录里的全部备份。"""
     root_p, data_p = _root(root), _data(data)
     h = load_health(data_p)
-    if not h:
+    if not h or _already_confirmed(h, data_p):
+        return False
+    if _recovery_marked(data_p, health=h):
+        # 之前已经回滚成功，只是健康检查文件当时被占用；只重试清理，不重复回滚。
+        try:
+            _clear_health(data_p)
+        except UpdateError:
+            pass
         return False
     backups = h.get("backups") or ([h["backup"]] if h.get("backup") else [])
+    _rollback_backups(backups, root_p, data_p, action="boot_failed_rollback", health=h)
     try:
-        if backups:
-            _rollback_backups(backups, root_p, data_p, action="boot_failed_rollback")
-    finally:
         _clear_health(data_p)
-    _add_notice(data_p, {"type": "rolled_back", "version": h.get("version"), "time": time.strftime("%Y-%m-%d %H:%M:%S")})
+    except UpdateError:
+        pass  # 文件已恢复且已在 state 记录；残留记录只会阻止再次安装，重启后重试清理
+    try:
+        _add_notice(data_p, {"type": "rolled_back", "version": h.get("version"), "time": time.strftime("%Y-%m-%d %H:%M:%S")})
+    except Exception:
+        pass
     return True
 
 
@@ -1193,20 +1478,58 @@ def prepare_boot(root=None, data=None) -> dict:
         shutil.rmtree(_update_dir(data_p) / "暂存", ignore_errors=True)
     except Exception:
         pass
+    journal_path = _journal_path(data_p)
     j = _journal_data(data_p)
     if j:
         backups = j.get("backups") or []
+        h = load_health(data_p)
+        if h and _already_confirmed(h, data_p):
+            h = None
+        done = _recovery_marked(data_p, journal=j)
         try:
-            if backups:
-                _rollback_backups(backups, root_p, data_p, action="crash_recover")
-            _clear_journal(data_p)
-            _clear_health(data_p)
-            _add_notice(data_p, {"type": "crash_recover", "time": time.strftime("%Y-%m-%d %H:%M:%S")})
-            res["rolled_back"] = True
+            if not done:
+                _rollback_backups(backups, root_p, data_p, action="crash_recover", health=h, journal=j)
         except Exception:
+            # 保留 journal/health 与所有备份，禁止再处理健康检查或清理。
+            res["recovery_failed"] = True
+            return res
+        # 文件已恢复并写入 state：记录文件被占用时不再重复回滚，也不阻止启动。
+        try:
+            _clear_journal(data_p)
+        except UpdateError:
             pass
+        if h is not None:
+            try:
+                _clear_health(data_p)
+            except UpdateError:
+                pass
+        if not done:
+            try:
+                _add_notice(data_p, {"type": "crash_recover", "time": time.strftime("%Y-%m-%d %H:%M:%S")})
+            except Exception:
+                pass
+        res["rolled_back"] = True
+    elif journal_path.exists():
+        # 存在但无法解析的 journal 不能当作“没有待恢复事务”。
+        res["recovery_failed"] = True
+        return res
     h = load_health(data_p)
+    if h and _already_confirmed(h, data_p):
+        try:
+            _clear_health(data_p)
+        except UpdateError:
+            pass  # 已确认：允许启动，界面会重试清理，期间禁止安装。
+        return res
+    if _health_path(data_p).exists() and not (h and (h.get("backups") or h.get("backup"))):
+        return dict(res, recovery_failed=True)
     if h:
+        if _recovery_marked(data_p, health=h):
+            # 回滚已完成，仅记录文件仍被占用：重试清理，不重复回滚，不阻止启动。
+            try:
+                _clear_health(data_p)
+            except UpdateError:
+                pass
+            return res
         attempts = 0
         try:
             attempts = int(h.get("attempts") or 0)
@@ -1215,13 +1538,20 @@ def prepare_boot(root=None, data=None) -> dict:
         if attempts >= 1:
             backups = h.get("backups") or ([h["backup"]] if h.get("backup") else [])
             try:
-                if backups:
-                    _rollback_backups(backups, root_p, data_p, action="boot_failed_rollback")
+                _rollback_backups(backups, root_p, data_p, action="boot_failed_rollback", health=h)
+            except Exception:
+                # 与 journal 分支一致：回滚失败时保留 health 与全部备份、不做清理，交由上层处理。
+                res["recovery_failed"] = True
+                return res
+            try:
                 _clear_health(data_p)
+            except UpdateError:
+                pass
+            try:
                 _add_notice(data_p, {"type": "rolled_back", "version": h.get("version"), "time": time.strftime("%Y-%m-%d %H:%M:%S")})
-                res["rolled_back"] = True
             except Exception:
                 pass
+            res["rolled_back"] = True
         else:
             h["attempts"] = 1
             h["last_boot"] = time.strftime("%Y-%m-%d %H:%M:%S")
@@ -1229,7 +1559,11 @@ def prepare_boot(root=None, data=None) -> dict:
                 _write_json_atomic(_health_path(data_p), h)
                 res["pending"] = True
             except Exception:
-                pass
+                return dict(res, recovery_failed=True)
+    try:  # 启动时顺带清理旧文件（未确认/事务中/最近一批备份已受保护）；失败不影响启动
+        cleanup_old_files(data_p)
+    except Exception:
+        pass
     return res
 
 
@@ -1240,15 +1574,22 @@ def rollback_last(root=None, data=None) -> dict:
     applied = list(state.get("applied") or [])
     if not applied:
         raise UpdateError("没有可恢复的上一版本备份")
+    if not all(isinstance(r, dict) for r in applied):
+        raise UpdateError("更新记录损坏，已停止恢复")
     last = applied[-1]
     batch = last.get("batch")
     batch_recs = [r for r in applied if r.get("batch") == batch] if batch else [last]
-    backups = [r.get("backup") for r in batch_recs if r.get("backup")]
+    backups = [r.get("backup") for r in batch_recs]
+    if not all(isinstance(b, str) and b.strip() for b in backups):
+        raise UpdateError("本批备份记录不完整，已停止恢复")
     if not any((_backup_dir(data_p, b) / "backup.json").exists() for b in backups):
         raise UpdateError("没有可恢复的上一版本备份")
     removed = _rollback_backups(backups, root_p, data_p, action="rollback")
-    _clear_health(data_p)
     _clear_journal(data_p)
+    try:
+        _clear_health(data_p)
+    except UpdateError:
+        pass  # 程序文件已恢复；残留的健康记录下次启动会按已回滚流程清理
     return {
         "from": last.get("version"),
         "version_now": current_version(root_p),
@@ -1258,12 +1599,18 @@ def rollback_last(root=None, data=None) -> dict:
 
 
 def last_backup_info(data=None) -> dict | None:
+    """返回最近一批更新的备份信息；该批备份不完整时返回 None（与 rollback_last 判定一致）。"""
     state = load_state(data)
     applied = list(state.get("applied") or [])
-    while applied:
-        rec = applied[-1]
-        bdir = _backup_dir(data, str(rec.get("backup") or ""))
-        if (bdir / "backup.json").exists():
-            return dict(rec, backup_path=str(bdir))
-        applied.pop()
-    return None
+    if not applied or not all(isinstance(r, dict) for r in applied):
+        return None
+    last = applied[-1]
+    batch = last.get("batch")
+    batch_recs = [r for r in applied if r.get("batch") == batch] if batch else [last]
+    backups = [r.get("backup") for r in batch_recs]
+    if not backups or not all(isinstance(b, str) and b.strip() for b in backups):
+        return None
+    bdirs = [_backup_dir(data, b) for b in backups]
+    if not all((b / "backup.json").is_file() for b in bdirs):
+        return None
+    return dict(last, backup_path=str(bdirs[-1]))

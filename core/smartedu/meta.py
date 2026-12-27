@@ -83,8 +83,10 @@ def meta_from_dict(raw: dict) -> Meta:
     for m in raw.get("modules") or []:
         courses = []
         for c in m.get("courses") or []:
+            if not isinstance(c, dict) or not str(c.get("id") or "").strip():
+                continue
             courses.append(Course(
-                id=str(c["id"]),
+                id=str(c.get("id")),
                 title=str(c.get("title") or ""),
                 ti=float(c.get("ti") if c.get("ti") is not None else ti_from(c, ratio)),
                 lib_id=str(c.get("lib_id") or raw.get("library_id") or ""),
@@ -93,8 +95,11 @@ def meta_from_dict(raw: dict) -> Meta:
             ))
         resources = []
         for r in m.get("resources") or []:
+            # 缓存/种子数据里缺 resource_id 的坏条目直接跳过，避免整份元数据解析崩溃
+            if not isinstance(r, dict) or not str(r.get("resource_id") or "").strip():
+                continue
             resources.append(Resource(
-                resource_id=str(r["resource_id"]),
+                resource_id=str(r.get("resource_id")),
                 title=str(r.get("title") or "未命名视频"),
                 seconds=int(r.get("seconds") or 0),
                 course_id=str(r.get("course_id") or (courses[0].id if courses else "")),

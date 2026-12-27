@@ -13,6 +13,7 @@
    联网失败时优先用旧缓存兜底；当年内置种子（short_name 相同且无缓存）可直接离线使用。
 """
 import json
+import os
 import re
 import time
 import urllib.request
@@ -289,6 +290,21 @@ def _read_cache(short: str, max_age=None):
         return None
     if max_age is not None and time.time() - _num(raw.get("fetched_at"), 0.0) > max_age:
         return None
+    try:
+        # 结构校验：缺字段/解析不出 Meta 的缓存视为损坏（按未命中处理，联网重取/用种子兜底），
+        # 不能带着缺视频的坏清单继续用（否则会漏学视频）。
+        for m in raw.get("modules") or []:
+            if not isinstance(m, dict):
+                return None
+            for c in m.get("courses") or []:
+                if not isinstance(c, dict) or not str(c.get("id") or "").strip():
+                    return None
+            for r in m.get("resources") or []:
+                if not isinstance(r, dict) or not str(r.get("resource_id") or "").strip():
+                    return None
+        meta_from_dict(raw)
+    except Exception:  # noqa: BLE001
+        return None
     return raw
 
 
@@ -416,10 +432,23 @@ def _fetch_raw(url: str, short: str, log=None, info=None) -> dict:
 
 
 def _save_cache(short: str, raw: dict) -> None:
+    """原子写缓存（先写同目录临时文件再替换），避免断电/被杀进程时留下半截 JSON。"""
+    tmp = None
     try:
-        _cache_path(short).write_text(json.dumps(raw, ensure_ascii=False), encoding="utf-8")
+        target = _cache_path(short)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        tmp = target.with_name(f".{target.name}.{os.getpid()}.{time.time_ns()}.tmp")
+        tmp.write_text(json.dumps(raw, ensure_ascii=False), encoding="utf-8")
+        os.replace(tmp, target)
+        tmp = None
     except Exception:  # noqa: BLE001
         pass
+    finally:
+        if tmp is not None:
+            try:
+                tmp.unlink()
+            except OSError:
+                pass
 
 
 def resolve_meta(train_url: str, force: bool = False, log=None, auto_switch: bool = True) -> Meta:

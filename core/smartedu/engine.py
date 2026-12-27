@@ -472,25 +472,38 @@ class StudyEngine:
         order = table.get(prefer) or table["自动选择"]
         errs = []
         profile = str(paths.profile_dir())
+        cleaned = False
         for ch, label in order:
-            kwargs = dict(
-                user_data_dir=profile,
-                headless=bool(self.settings.get("headless", False)),
-                no_viewport=True,
-                locale="zh-CN",
-                args=args,
-                ignore_default_args=["--enable-automation"],
-            )
-            if ch:
-                kwargs["channel"] = ch
-            try:
-                ctx = self._pw.chromium.launch_persistent_context(**kwargs)
-                ctx.add_init_script(HIDE_JS)
-                self._log_safe(f"已启动浏览器：{label}")
-                return ctx
-            except Exception as e:
-                errs.append(f"{label}: {shorten(str(e).splitlines()[0] if str(e) else repr(e), 110)}")
-                continue
+            while True:
+                kwargs = dict(
+                    user_data_dir=profile,
+                    headless=bool(self.settings.get("headless", False)),
+                    no_viewport=True,
+                    locale="zh-CN",
+                    args=args,
+                    ignore_default_args=["--enable-automation"],
+                )
+                if ch:
+                    kwargs["channel"] = ch
+                try:
+                    ctx = self._pw.chromium.launch_persistent_context(**kwargs)
+                    ctx.add_init_script(HIDE_JS)
+                    self._log_safe(f"已启动浏览器：{label}")
+                    return ctx
+                except Exception as e:
+                    msg = str(e).splitlines()[0] if str(e) else repr(e)
+                    errs.append(f"{label}: {shorten(msg, 110)}")
+                    low = msg.lower()
+                    # 四个模块共用同一浏览器资料目录：若被残留进程占用，清理后同一浏览器重试一次
+                    if not cleaned and any(k in low for k in ("profile", "singleton", "in use", "already", "process", "closed", "lock")):
+                        cleaned = True
+                        try:
+                            from ..browser import close_profile_browsers
+                            close_profile_browsers(paths.profile_dir())
+                        except Exception:
+                            pass
+                        continue
+                    break
         raise RuntimeError("浏览器启动失败（" + "；".join(errs) + "）。请确认已安装 Edge 或 Chrome。")
 
     def _log_safe(self, msg):
@@ -1159,8 +1172,6 @@ class StudyEngine:
                     if adv > 30:
                         used.append(res)
                     bad_res.add(res.resource_id)
-                    if adv > 0:
-                        continue
                     continue
                 used.append(res)
 
@@ -1251,7 +1262,7 @@ class StudyEngine:
 
             if snap.complete:
                 self._emit(snap)
-                self.log("success", "★ 全部 10 学时已认定完成！")
+                self.log("success", f"全部 {snap.overall_cap:g} 学时已认定完成！")
                 self._set_status("已完成")
                 return "completed"
 
@@ -1292,18 +1303,26 @@ class StudyEngine:
                                     "w", encoding="utf-8")
         except Exception:
             self._log_fp = None
-        self.stop_event.clear()
-        self.pause_event.clear()
+        # 每次任务使用新的引擎；日志初始化期间收到的停止请求同样有效。
         result = "error"
-        self._set_status("正在启动浏览器…")
         try:
+            if self.stop_event.is_set():
+                result = "stopped"
+                return
+            self._set_status("正在启动浏览器…")
             m = self.meta
             self.log("info", f"专题：{m.train_title}（{m.short_name}）｜网址：{m.train_url}｜"
                              f"{len(m.modules)} 个模块 / {sum(len(x.resources) for x in m.modules)} 个视频 / 共 {m.total_cap:g} 学时")
             self.log("info", f"教师暑期研修自动学习助手启动（目标：{m.total_cap:g} 学时，按 {PLAY_RATE:g}x 正常速度静音播放，只观看凑够学时所需的部分）")
             with sync_playwright() as pw:
                 self._pw = pw
+                if self.stop_event.is_set():
+                    result = "stopped"
+                    return
                 self._context = self._launch()
+                if self.stop_event.is_set():
+                    result = "stopped"
+                    return
                 self._page = self._initial_page()
                 self._attach_page(self._page)
                 try:

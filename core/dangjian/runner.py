@@ -9,10 +9,12 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import threading
 from datetime import date
 from pathlib import Path
 
+from .. import paths as _core_paths
 from . import DEFAULT_COURSE_URL
 from . import engine as _ds
 from . import paths
@@ -177,8 +179,8 @@ class DangjianEngine:
             self._status("正在启动浏览器…")
             async with async_playwright() as pw:
                 self._log("info", "正在启动本机浏览器（Chrome / Edge）…")
-                browser = await self._launch_browser_resilient(pw)
-                if browser is None:
+                context = await self._launch_browser_resilient(pw)
+                if context is None:
                     if self._stop_event.is_set():
                         result = "stopped"
                         return
@@ -188,18 +190,10 @@ class DangjianEngine:
                     return
 
                 try:
-                    ctx_kwargs = dict(viewport={"width": 1366, "height": 768}, locale="zh-CN",
-                                      timezone_id="Asia/Shanghai")
-                    auth_path = paths.auth_file()
-                    context = None
-                    if auth_path.is_file():
-                        try:
-                            context = await browser.new_context(storage_state=str(auth_path), **ctx_kwargs)
-                        except Exception:
-                            context = None
-                    if context is None:
-                        context = await browser.new_context(**ctx_kwargs)
                     page = context.pages[0] if context.pages else await context.new_page()
+                    # 旧版本用临时资料目录 + auth.json 保存登录态；现在共用本账号持久浏览器资料，
+                    # 若本账号资料目录是全新的，把旧 auth.json 里的 cookies 补回去，升级后不用重新登录
+                    await self._restore_legacy_login_state(context)
 
                     # 登录（完全手动：打开学习网址，等用户在浏览器里登录）
                     if not await self._login(page, context):
@@ -304,7 +298,7 @@ class DangjianEngine:
                         result = "partial"
                 finally:
                     try:
-                        await browser.close()
+                        await context.close()
                     except Exception:
                         pass
         finally:
@@ -322,8 +316,35 @@ class DangjianEngine:
             self._finish(result)
 
     # ---------------- 浏览器 ----------------
+    async def _restore_legacy_login_state(self, context):
+        """旧版灯塔模块用临时资料目录 + auth.json 保存登录态；改为共用本账号持久资料后，
+        仅当本账号资料目录是全新的（本次启动前还没有 Default 资料）时，把旧 auth.json 里的
+        cookies 补进浏览器，避免升级后还要重新登录一次。失败不影响正常流程。"""
+        try:
+            if not getattr(self, "_profile_was_fresh", False):
+                return
+            auth_path = paths.auth_file()
+            if not auth_path.is_file():
+                return
+            data = json.loads(auth_path.read_text(encoding="utf-8", errors="ignore") or "{}")
+            cookies = data.get("cookies") if isinstance(data, dict) else None
+            if isinstance(cookies, list) and cookies:
+                try:
+                    await context.add_cookies(cookies)
+                    self._log("info", "已沿用上次保存的登录状态")
+                except Exception:
+                    pass
+        except Exception:
+            pass
+
     async def _launch_browser_resilient(self, pw):
-        """只调用本机外部浏览器（Google Chrome 优先，其次 Microsoft Edge），不使用内置 Chromium。"""
+        """启动本机外部浏览器（Google Chrome 优先，其次 Microsoft Edge），使用本账号的持久浏览器资料目录
+        （与公需课/教师教育网/暑期研修共用同一个资料目录，缓存、历史与登录态一致）。"""
+        profile = str(_core_paths.profile_dir())
+        try:
+            self._profile_was_fresh = not (Path(profile) / "Default").exists()
+        except Exception:
+            self._profile_was_fresh = False
         external = _ds.list_external_browsers()
         candidates = []
         for name, path in external:
@@ -338,22 +359,43 @@ class DangjianEngine:
             ["--no-sandbox", "--disable-gpu", "--disable-d3d11",
              "--disable-software-rasterizer", "--disable-accelerated-2d-canvas"],
         ]
-        base_args = ["--disable-blink-features=AutomationControlled", "--start-maximized", "--no-first-run"]
+        base_args = ["--disable-blink-features=AutomationControlled", "--start-maximized",
+                     "--no-first-run", "--no-default-browser-check",
+                     "--hide-crash-restore-bubble", "--disable-session-crashed-bubble"]
+        cleaned = False
         for name, exe_path, channel, score in sorted(candidates, key=lambda x: -x[3]):
             for i, extra in enumerate(arg_sets):
                 if self._stop_event.is_set():
                     return None
                 try:
-                    kwargs = {"headless": False, "args": base_args + extra}
+                    kwargs = {
+                        "headless": False,
+                        "args": base_args + extra,
+                        "user_data_dir": profile,
+                        "viewport": {"width": 1366, "height": 768},
+                        "locale": "zh-CN",
+                        "timezone_id": "Asia/Shanghai",
+                        "ignore_default_args": ["--enable-automation"],
+                    }
                     if exe_path:
                         kwargs["executable_path"] = exe_path
                     if channel:
                         kwargs["channel"] = channel
-                    browser = await pw.chromium.launch(**kwargs)
+                    context = await pw.chromium.launch_persistent_context(**kwargs)
                     self._log("success", f"浏览器启动成功：{name}")
-                    return browser
+                    return context
                 except Exception as e:
-                    self._log("info", f"  {name} 启动尝试 {i + 1} 未成功：{str(e)[:50]}…")
+                    msg = str(e).splitlines()[0] if str(e) else repr(e)
+                    self._log("info", f"  {name} 启动尝试 {i + 1} 未成功：{msg[:50]}…")
+                    low = msg.lower()
+                    # 共用资料目录被残留进程占用时，清理后继续尝试
+                    if not cleaned and any(k in low for k in ("profile", "singleton", "in use", "already", "process", "closed", "lock")):
+                        cleaned = True
+                        try:
+                            from ..browser import close_profile_browsers
+                            close_profile_browsers(_core_paths.profile_dir())
+                        except Exception:
+                            pass
                     continue
         return None
 

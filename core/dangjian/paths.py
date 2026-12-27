@@ -21,12 +21,8 @@ def app_dir() -> Path:
 
 def data_dir() -> Path:
     """当前账号的灯塔党建数据目录（自动创建）。"""
-    try:
-        return _core.account_subdir(APP_NAME)
-    except Exception:
-        d = _core.data_dir() / APP_NAME
-        d.mkdir(parents=True, exist_ok=True)
-        return d
+    # 非默认账号目录不可用时，不得借用默认账号的登录资料和进度。
+    return _core.account_subdir(APP_NAME)
 
 
 def accounts_file() -> Path:

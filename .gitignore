@@ -15,3 +15,18 @@ build/
 
 # 学习记录与备份等运行产物（可能含个人信息，勿提交）
 学习记录/
+
+release/out/
+
+release/keys/
+release/keys*.zip
+release/keys*.rar
+release/keys*.7z
+
+/keys*.zip
+/keys*.rar
+/keys*.7z
+
+# 离线整包/临时解压产物（不随源码入库）
+/ZidongXueXi_v*/
+/自动学习更新版.zip

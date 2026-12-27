@@ -161,6 +161,13 @@ def ensure_browser(prefer: str = "自动选择",
     last_err = ""
     for attempt in range(2):
         last_err = ""
+        if attempt == 1:
+            # 上一次启动未成功：可能是同一资料目录被残留的自动化浏览器占用（四个模块现在共用该资料目录），
+            # 先清理占用该资料目录的残留进程再重试一次。
+            try:
+                close_profile_browsers(profile)
+            except Exception:
+                pass
         # 清理上次残留的端口文件，避免误读旧端口
         try:
             if marker.exists():
@@ -308,6 +315,8 @@ def close_profile_browsers(profile: Path | None = None) -> int:
     try:
         from .smartedu import paths as sm_paths
         profiles.append(sm_paths.profile_dir())
+        # 旧版暑期研修单独使用的资料目录：升级后不再使用，但可能残留进程，一并清理
+        profiles.append(sm_paths.data_dir() / "浏览器资料")
     except Exception:
         pass
     killed = 0

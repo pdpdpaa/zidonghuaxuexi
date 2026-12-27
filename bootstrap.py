@@ -13,6 +13,8 @@
 from __future__ import annotations
 
 import ctypes
+import hashlib
+import tempfile
 import json
 import os
 import runpy
@@ -62,43 +64,54 @@ def _clean_member(name: str) -> bool:
     return ".." not in n.split("/") and "." not in n.split("/")
 
 
-def _restore_one_backup(bdir: Path, root: Path, data: Path) -> bool:
-    meta = _read_json(bdir / "backup.json")
-    if not meta:
+def _restore_one_backup(bdir: Path, root: Path, data: Path, *, check_only=False) -> bool:
+    meta = _read_json(bdir / "backup.json") or {}
+    files, rules = meta.get("files"), meta.get("rules")
+    if not isinstance(files, dict) or rules not in (None, "backup", "absent") or (not files and not rules):
         return False
-    root_abs = str(root.resolve()).lower()
-    files = meta.get("files") if isinstance(meta.get("files"), dict) else {}
-    for name, existed in files.items():
-        if not _clean_member(name):
-            continue
-        target = (root / name).resolve()
-        if not str(target).lower().startswith(root_abs + os.sep):
-            continue
-        try:
-            if existed:
-                src = bdir / "files" / name
-                if src.is_file():
-                    target.parent.mkdir(parents=True, exist_ok=True)
-                    shutil.copy2(src, target)
-            elif target.exists():
-                target.unlink()
-        except Exception:
-            pass
-    rules_state = meta.get("rules")
-    rules_file = data / "rules.json"
     try:
-        if rules_state == "backup" and (bdir / "rules.json").is_file():
-            shutil.copy2(bdir / "rules.json", rules_file)
-        elif rules_state == "absent" and rules_file.exists():
-            rules_file.unlink()
-    except Exception:
-        pass
-    return True
+        base = root.resolve()
+        actions = []
+        for name, existed in files.items():
+            if not _clean_member(name) or not isinstance(existed, bool):
+                return False
+            target = (base / name).resolve()
+            if (target == base or not target.is_relative_to(base) or target.is_relative_to(data.resolve())
+                    or target.is_relative_to(base / "数据")):
+                return False
+            actions.append((bdir / "files" / name if existed else None, target))
+        if rules:
+            actions.append((bdir / "rules.json" if rules == "backup" else None, data / "rules.json"))
+        digests = meta.get("digests")
+        expected = {}
+        for src, target in actions:
+            if target.is_dir() or (src and (not src.is_file() or not src.resolve().is_relative_to(bdir.resolve()))):
+                return False
+            if src:
+                expected[src] = hashlib.sha256(src.read_bytes()).hexdigest()
+                if digests is not None and (not isinstance(digests, dict) or digests.get(src.relative_to(bdir).as_posix()) != expected[src]):
+                    return False
+        if not check_only:
+            for src, target in actions:
+                if src is None:
+                    target.unlink(missing_ok=True)
+                else:
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    with tempfile.TemporaryDirectory(dir=target.parent, prefix=".restore-") as tmp:
+                        staged = Path(tmp) / "copy"
+                        shutil.copy2(src, staged)
+                        if hashlib.sha256(staged.read_bytes()).hexdigest() != expected[src]:
+                            return False
+                        os.replace(staged, target)
+        return True
+    except (OSError, ValueError, RuntimeError):
+        return False
 
 
 def _clear_pycache(base: Path) -> None:
     try:
         for r, ds, _fs in os.walk(base):
+            ds[:] = [d for d in ds if d not in {"数据", "runtime", ".venv", ".git", ".workbuddy", "release"}]
             for d in list(ds):
                 if d == "__pycache__":
                     shutil.rmtree(os.path.join(r, d), ignore_errors=True)
@@ -108,51 +121,102 @@ def _clear_pycache(base: Path) -> None:
 
 
 def _emergency_rollback(root: Path, data: Path) -> bool:
-    """不依赖 core.updater 的应急回滚（更新把 core 改坏时也能恢复）。"""
+    try:
+        return _recover_batch(root, data)
+    except Exception:
+        _write_crash_log(data, traceback.format_exc())
+        return False
+
+
+def _recover_batch(root: Path, data: Path) -> bool:
+    """先检查整批，再逆序恢复；失败时保留记录供重试。"""
     upd = data / "更新"
-    health = _read_json(upd / "健康检查.json")
-    journal = _read_json(upd / "事务.json")
+    raw_health = _read_json(upd / "健康检查.json")
+    raw_journal = _read_json(upd / "事务.json")
+    history = (_read_json(upd / "state.json") or {}).get("history") or []
+
+    def marked(kind, obj):
+        return any(
+            isinstance(row, dict)
+            and row.get("action") in ("crash_recover", "boot_failed_rollback", "emergency_rollback")
+            and row.get(kind) == obj
+            for row in history
+        )
+
+    health, journal = raw_health, raw_journal
+    already = []
+    if health and any(isinstance(row, dict) and row.get("action") == "boot_confirmed"
+                      and row.get("health") == health for row in history):
+        health = None  # 已确认的更新不回滚；事务记录仍需照常恢复
+    if health and marked("health", health):
+        already.append(health)
+        health = None
+    if journal and marked("journal", journal):
+        already.append(journal)
+        journal = None
     names = []
-    for src in (health, journal):  # 先按应用顺序收集：health 的备份在前，journal 在后
-        if not src:
+    for src in (health, journal):
+        if src is None:
             continue
-        for b in (src.get("backups") or []):
-            if isinstance(b, str) and b and b not in names:
+        batch = src.get("backups") or ([src["backup"]] if src.get("backup") else [])
+        if not isinstance(batch, list) or not batch or len(set(batch)) != len(batch):
+            return False
+        for b in batch:
+            if not isinstance(b, str) or not _clean_member(b) or Path(b).name != b or "\\" in b:
+                return False
+            if b not in names:
                 names.append(b)
-        if src.get("backup") and isinstance(src.get("backup"), str) and src["backup"] not in names:
-            names.append(src["backup"])
     if not names:
-        return False
-    restored = []
-    for name in reversed(names):
-        bdir = upd / "备份" / name
-        if _restore_one_backup(bdir, root, data):
-            restored.append(name)
-    if not restored:
-        return False
-    for f in ("健康检查.json", "事务.json"):
-        try:
-            (upd / f).unlink(missing_ok=True)
-        except Exception:
-            pass
-    # 记录提示 + 清理对应的 applied 记录
+        if not already:
+            return False
+        # 之前已完成回滚并写入 state，只剩记录文件被占用：尽力清理后允许启动。
+        _drop_recovery_records(upd)
+        return True
+
+    restored = names[::-1]
+    base = (upd / "备份").resolve()
+    for check in (True, False):
+        for name in restored:
+            bdir = (base / name).resolve()
+            if bdir.parent != base or not _restore_one_backup(bdir, root, data, check_only=check):
+                _write_crash_log(data, f"备份不完整或恢复失败：{name}")
+                return False
+    # 记录提示 + 清理对应的 applied 记录（附带回滚凭据，供记录文件被占用时避免重复回滚）
     try:
         sp = upd / "state.json"
         st = _read_json(sp) or {}
         applied = st.get("applied") if isinstance(st.get("applied"), list) else []
         st["applied"] = [r for r in applied if not (isinstance(r, dict) and r.get("backup") in restored)]
         hist = st.get("history") if isinstance(st.get("history"), list) else []
-        hist.append({"action": "emergency_rollback", "time": time.strftime("%Y-%m-%d %H:%M:%S")})
+        row = {"action": "emergency_rollback", "time": time.strftime("%Y-%m-%d %H:%M:%S")}
+        if isinstance(raw_health, dict):
+            row["health"] = raw_health
+        if isinstance(raw_journal, dict):
+            row["journal"] = raw_journal
+        hist.append(row)
         st["history"] = hist[-120:]
         notices = st.get("notices") if isinstance(st.get("notices"), list) else []
         notices.append({"type": "rolled_back", "time": time.strftime("%Y-%m-%d %H:%M:%S")})
         st["notices"] = notices[-10:]
-        sp.write_text(json.dumps(st, ensure_ascii=False, indent=2), encoding="utf-8")
+        tmp = sp.with_suffix(".recover.tmp")
+        tmp.write_text(json.dumps(st, ensure_ascii=False, indent=2), encoding="utf-8")
+        os.replace(tmp, sp)
     except Exception:
-        pass
+        _write_crash_log(data, traceback.format_exc())
+        return False
+    _drop_recovery_records(upd)
     _clear_pycache(root / "core")
     _clear_pycache(root)
     return True
+
+
+def _drop_recovery_records(upd: Path) -> None:
+    """回滚已完成，尽力清理健康检查/事务记录；被占用时保留，下次启动重试。"""
+    for f in ("事务.json", "健康检查.json"):
+        try:
+            (upd / f).unlink(missing_ok=True)
+        except OSError:
+            pass
 
 
 def _write_crash_log(data: Path, text: str) -> None:
@@ -227,20 +291,31 @@ def _try_rollback(root: Path, data: Path) -> bool:
 def main() -> int:
     root = Path(__file__).resolve().parent
     main_py = root / "main.py"
-    if not main_py.is_file():
-        _err_box("未找到 main.py，请重新解压完整的离线框架包。")
-        return 1
     data = _data_dir(root)
     if str(root) not in sys.path:
         sys.path.insert(0, str(root))
 
     # 1) 启动前：恢复未完成事务 / 统计启动尝试 / 必要时回滚
+    res = None
     try:
         from core import updater
-        updater.prepare_boot(root=root, data=data)
+        res = updater.prepare_boot(root=root, data=data)
     except Exception:
-        if (data / "更新" / "健康检查.json").exists() or (data / "更新" / "事务.json").exists():
-            _emergency_rollback(root, data)
+        _write_crash_log(data, traceback.format_exc())
+        res = {"recovery_failed": True}
+    if not isinstance(res, dict) or res.get("recovery_failed"):
+        _write_crash_log(data, f"prepare_boot 恢复失败：{res}")
+        if not _emergency_rollback(root, data):
+            _err_box(f"更新恢复未完成，已停止启动。请关闭占用文件的程序后重试；若仍失败，请保留数据目录并联系维护人员。\n日志：{data / '更新' / '启动失败.log'}")
+            return 1
+        res = {"rolled_back": True}
+    if res.get("rolled_back"):
+        for k in list(sys.modules):
+            if k == "core" or k.startswith("core."):
+                sys.modules.pop(k, None)
+    if not main_py.is_file():
+        _err_box("未找到 main.py，请重新解压完整的离线框架包。")
+        return 1
 
     # 2) 启动主程序；若因更新导致崩溃则回滚后重试一次
     for attempt in range(2):
