@@ -4,4 +4,4 @@
 __version__ = "2026.12.29.5"
 APP_TITLE = "继续教育自动学习工具"
 APP_DISCLAIMER = "仅用于学习交流"
-APP_UPDATE_NOTICE = "更新请联系作者获得更新密钥"
+APP_UPDATE_NOTICE = "仅支持手动升级：更新请联系作者获得更新密钥"

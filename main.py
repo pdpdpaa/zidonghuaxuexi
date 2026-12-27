@@ -217,7 +217,7 @@ def make_text_selectable(top, notify=None):
 
 
 # ============================================================
-# 窗口底部浮层提示（主窗口 App 与更新窗口 UpdateWindow 共用）
+# 窗口底部浮层提示（主窗口 App 共用）
 # ============================================================
 def _cancel_after(win, *names):
     """取消 win 上指定属性的 after 定时器并置 None（窗口销毁/重启前调用，避免销毁后定时器触发报 bgerror）。"""
@@ -897,14 +897,8 @@ class App(ctk.CTk):
         self._poll_after_id = None
 
         self.btn_update = None
-        self._update_win = None
         self._toast_lbl = None
         self._toast_after_id = None
-        self._auto_updating = False
-        self._auto_update_version = ""
-        self._pending_update_info = None
-        self._boot_notice_after_id = None
-        self._boot_confirm_after_id = None
         self._build_ui()
         self._apply_settings_to_ui()
         # 只有日志文字、网址、邮箱可复制：日志/输入框可拖选 + 右键菜单；头部网址/邮箱小标签单独绑定点击复制；其余说明文字不可复制
@@ -921,11 +915,6 @@ class App(ctk.CTk):
                 button.configure(state="disabled")
         else:
             self._set_status("空闲")
-        self._boot_notice_after_id = self.after(900, self._check_boot_notices)
-        self._auto_check_after_id = None  # 公开版不自动检查更新
-        self._boot_ready = False
-        self._boot_retries = 0
-        self._boot_confirm_after_id = self.after(1500, self._confirm_boot)
         self._install_error_hooks()
 
     # ============================================================
@@ -1997,21 +1986,11 @@ class App(ctk.CTk):
         self._append_log("info", f"使用模块：{config.module_label(module_key)}")
         self._append_log("info", f"目标网址：{s['course_url']}")
 
-    def _claim_update(self):
-        # 所有入口在 Tk 主线程申请，后台线程只投递结果；沿用原标志兼容学习等入口。
-        if self._closing or self.running or self._auto_updating or not self._boot_ready:
-            return False
-        self._auto_updating = True
-        return True
-
     def start_study(self):
         if self.running or self._closing:
             return
         if isinstance(self._account_error, str) and self._account_error:
             ui_alert(self, "账号不可用", self._account_error, "warn")
-            return
-        if self._auto_updating:
-            ui_alert(self, "正在更新", "正在自动下载安装适配更新，请稍候几秒…", "info")
             return
         s = self._collect_settings()
         mod = s.get("module") or "ylxue"
@@ -2294,10 +2273,6 @@ class App(ctk.CTk):
             self._refresh_account_menu()
             ui_alert(self, "请先停止学习", "学习任务正在运行，请先点「停止」并等待结束后，再切换账号。", "warn")
             return
-        if self._auto_updating:
-            self._refresh_account_menu()
-            ui_alert(self, "正在更新", "正在自动安装适配更新，请稍候几秒再切换账号。", "info")
-            return
         uid = self._account_id_by_name(name)
         if not uid or uid == account_mod.current_id():
             self._refresh_account_menu()
@@ -2330,9 +2305,6 @@ class App(ctk.CTk):
         """点「＋新账号」直接新建并切换：不弹窗填名字、不用点确认（要改名右键「账号」下拉→重命名）。"""
         if self.running:
             ui_alert(self, "请先停止学习", "学习任务正在运行，请先点「停止」并等待结束后，再新建账号。", "warn")
-            return
-        if self._auto_updating:
-            ui_alert(self, "正在更新", "正在自动安装适配更新，请稍候几秒再新建账号。", "info")
             return
         name = self._next_account_name()
         try:
@@ -2408,9 +2380,6 @@ class App(ctk.CTk):
         if self.running:
             ui_alert(self, "请先停止学习", "学习任务正在运行，请先停止后再删除账号。", "warn")
             return False
-        if getattr(self, "_auto_updating", False):
-            ui_alert(self, "正在更新", "正在自动安装适配更新，请稍候几秒再删除账号。", "info")
-            return False
         if cur.get("id") == paths.DEFAULT_ACCOUNT_ID:
             ui_alert(self, "不可删除", "默认账号不能删除（它保存着本机原始数据）。", "info")
             return False
@@ -2464,221 +2433,9 @@ class App(ctk.CTk):
             self._flash_status("已复制到剪贴板", "info")
         return True
 
-    def _auto_check_update(self):
-        """每次打开软件都自动检查一次更新（有更新自动安装并重启自检）。"""
-        self._auto_check_after_id = None
-        if self._closing:
-            return
-        try:
-            self._append_log("info", "正在自动检查更新（每次打开软件都会检查）…")
-        except Exception:
-            pass
-        threading.Thread(target=self._auto_check_worker, daemon=True, name="UpdateAutoCheck").start()
-
-    def _auto_check_worker(self):
-        try:
-            info = updater.check_update(timeout=5.0)
-        except Exception as e:
-            info = updater.UpdateInfo(current=updater.current_version(), error=str(e))
-        self.msg_q.put(("update_checked", info))
-
-    def _set_update_button_state(self, text, amber=True):
-        if self._auto_updating:
-            return
-        try:
-            self.btn_update.configure(text=text, state="normal",
-                                      fg_color=AMBER if amber else "#243044",
-                                      hover_color="#b45309" if amber else "#33455e",
-                                      text_color="#ffffff" if amber else "#cbd5e1")
-        except Exception:
-            pass
-
-    def _reset_update_button(self):
-        self._set_update_button_state("检查更新", amber=False)
-
-    def _refresh_update_button(self):
-        # 自动更新/重启等待期间保持「更新中…」状态，避免按钮闪回可点击
-        if getattr(self, "_auto_updating", False):
-            return
-        try:
-            self.btn_update.configure(text="检查更新", fg_color="#243044", hover_color="#33455e",
-                                      text_color="#cbd5e1", state="normal")
-        except Exception:
-            pass
-
-    def _on_update_available(self, info):
-        if self._auto_updating:
-            return
-        n = len(info.updates or [])
-        self._set_update_button_state(f"更新 {n} 项" if n else "发现更新", amber=True)
-
-    # ---------------- 启动自检与通知（bootstrap 自动回滚后显示） ----------------
-    def _check_boot_notices(self):
-        self._boot_notice_after_id = None
-        if self._closing:
-            return
-        try:
-            notices = updater.pop_boot_notices()
-        except Exception:
-            notices = []
-        msgs = []
-        for n in notices:
-            typ = n.get("type") if isinstance(n, dict) else ""
-            if typ == "rolled_back":
-                ver = n.get("version")
-                msgs.append(f"上次更新（v{ver}）后首次启动自检未通过，已自动恢复到更新前的版本。")
-            elif typ == "crash_recover":
-                msgs.append("上次更新写入未完成（异常退出），已自动恢复到更新前的版本。")
-        if msgs:
-            text = "\n".join(msgs)
-            self._append_log("warn", text + " 已保留更新备份，建议联系作者获取修复后的程序包。")
-            self._set_status("已自动恢复", "warn")
-            ui_alert(self, "已自动恢复上一版本", text + "\n\n软件可正常使用；建议联系作者获取修复后的程序包。", "warn")
-
-    def _confirm_boot(self):
-        self._boot_confirm_after_id = None
-        if self._closing:
-            return
-        if self._boot_ready:
-            return
-        try:
-            confirmed = updater.confirm_boot()
-        except Exception as exc:
-            self._boot_retries += 1
-            if self._boot_retries <= 3:
-                self._boot_confirm_after_id = self.after(1500, self._confirm_boot)
-            self._append_log("warn", f"启动确认未完成，暂停安装更新。请解除文件占用后重试或重启。{exc}")
-            return
-        self._boot_ready = True
-        if confirmed:
-            self._append_log("success", f"更新后首次启动自检通过（适配 v{updater.current_version()}）。")
-
-    # ---------------- 自动安装更新（打开软件自动触发） ----------------
-    def _start_auto_update(self, info):
-        if self._auto_updating or self._closing:
-            return
-        if not self._claim_update():
-            self._on_update_available(info)
-            return
-        self._pending_update_info = info
-        try:
-            self._auto_update_version = info.version
-            self._append_log("info", f"发现适配更新（{info.update_summary}，当前适配 v{info.current}），正在自动下载并安装，完成后自动重启…")
-            self.btn_update.configure(text="更新中…", state="disabled", fg_color=AMBER,
-                                      hover_color="#b45309", text_color="#ffffff")
-        except Exception:
-            pass
-        try:
-            threading.Thread(target=self._auto_update_worker, args=(info,), daemon=True,
-                             name="UpdateAutoApply").start()
-        except Exception as exc:
-            self._handle_auto_update_error(str(exc))
-
-    def _auto_update_worker(self, info):
-        try:
-            tasks = []
-            ups = list(info.updates)
-            total = len(ups)
-            for i, cu in enumerate(ups):
-                self.msg_q.put(("auto_update_stage", "下载更新…"))
-                path = updater.download_update(
-                    cu, progress_cb=lambda p, i=i, total=total: self.msg_q.put(("auto_update_progress", (i, total, p))))
-                tasks.append((path, cu.component, cu.version))
-            self.msg_q.put(("auto_update_stage", "校验安装中…"))
-            res = updater.apply_batch(tasks)
-            self.msg_q.put(("auto_update_done", res))
-        except Exception as e:
-            self.msg_q.put(("auto_update_error", str(e)))
-
-    @staticmethod
-    def _components_text(res) -> str:
-        comps = res.get("components") or []
-        return "、".join(
-            f"{updater.COMPONENT_TITLES.get(c.get('component'), c.get('component'))} v{c.get('version')}"
-            for c in comps)
-
-    def _handle_auto_update_done(self, res):
-        self._pending_update_info = None
-        self._auto_update_version = ""
-        comp_txt = self._components_text(res) or f"v{res.get('version')}"
-        if res.get("restart_required"):
-            # 重启前保持「更新中」标记，阻止用户在这 0.7 秒内开始学习
-            self._auto_updating = True
-            self._after_update_applied(res)
-            self._set_status("更新完成，正在重启", "success")
-            self._append_log("success", f"已自动更新（{comp_txt}），正在自动重启并自检…")
-            self.after(700, self.restart_after_update)
-            return
-        self._auto_updating = False
-        self._after_update_applied(res)
-        self._set_status("更新完成", "success")
-        self._append_log("info", "本次为规则更新，已立即生效。")
-
-    def _handle_auto_update_error(self, msg):
-        self._auto_updating = False
-        info = self._pending_update_info
-        self._pending_update_info = None
-        self._auto_update_version = ""
-        # 自动更新未成功多为网络/校验原因，不算程序 bug：上面已写日志，不生成问题记录
-        self._append_log("warn", f"自动更新未成功（{msg}），已跳过，不影响使用；可点右上角「检查更新」手动重试。")
-        if info is not None and getattr(info, "updates", None):
-            self._set_update_button_state(f"更新 {len(info.updates)} 项", amber=True)
-        else:
-            self._reset_update_button()
-
-    def _after_update_applied(self, res, rollback=False):
-        if rollback:
-            self._append_log("warn", f"已恢复上一版本备份，当前适配版本 v{res.get('version_now')}（重启后生效）")
-        else:
-            comp_txt = self._components_text(res) or f"v{res.get('version')}"
-            extra = "，规则已更新" if res.get("rules_updated") else ""
-            self._append_log("success", f"✓ 更新已安装：{comp_txt}（{res.get('files', 0)} 个文件{extra}）")
-            if not res.get("restart_required"):
-                self._append_log("info", "本次为规则更新，下一次开始学习即生效。")
-        self._refresh_update_button()
-
     def open_update_dialog(self):
+        """公开版仅支持手动升级：不联网检查、不后台下载安装更新。"""
         ui_alert(self, "检查更新", APP_UPDATE_NOTICE, "info")
-
-    def restart_after_update(self):
-        if self.running:
-            self._auto_updating = False
-            try:
-                self.btn_update.configure(text="检查更新", fg_color="#243044", hover_color="#33455e",
-                                          text_color="#cbd5e1", state="normal")
-            except Exception:
-                pass
-            ui_alert(self, "请先停止学习", "学习任务正在运行，请先停止后再重启软件。", "warn")
-            return
-        try:
-            self.settings = self._collect_settings()
-            config.save_settings(self.settings)
-        except Exception:
-            pass
-        self._closing = True
-        _cancel_after(self, "_poll_after_id", "_auto_check_after_id", "_boot_notice_after_id",
-                      "_boot_confirm_after_id", "_toast_after_id")
-        try:
-            self.destroy()
-        except Exception:
-            pass
-        try:
-            args = [sys.executable]
-            if not getattr(sys, "frozen", False):
-                root = Path(__file__).resolve().parent
-                entry = root / "bootstrap.py"
-                if not entry.is_file():
-                    entry = Path(__file__).resolve()
-                args.append(str(entry))
-            args.extend(sys.argv[1:])
-            os.execv(sys.executable, args)
-        except Exception as e:
-            # 窗口此时已销毁，不能再走 tkinter 弹窗；用系统原生 MessageBox 兜底提示
-            try:
-                ctypes.windll.user32.MessageBoxW(
-                    0, f"重启失败，请手动关闭并重新打开软件。\n{e}", APP_TITLE, 0x10)
-            except Exception:
-                pass
 
     def clear_log(self):
         self.log_text.configure(state="normal")
@@ -2731,60 +2488,11 @@ class App(ctk.CTk):
                             self._on_close()
                     if self._closing:
                         return
-                elif kind == "update_checked":
-                    info = item[1]
-                    if info.framework_required:
-                        self._set_update_button_state("需更新框架", amber=True)
-                        self._append_log("warn", f"发现更新，但需要新版离线框架：{info.error or ''}（当前框架 {__version__}）。请联系作者获取新版程序包。")
-                    elif info.available:
-                        auto_update = True
-                        try:
-                            auto_update = bool(updater.load_config().get("auto_update", True))
-                        except Exception:
-                            auto_update = True
-                        if auto_update:
-                            self._start_auto_update(info)
-                        else:
-                            self._on_update_available(info)
-                            self._append_log("success", f"发现适配更新（{info.update_summary}，当前 v{info.current}）：点右上角「{self.btn_update.cget('text')}」查看说明并安装。")
-                    elif info.blocked:
-                        self._set_update_button_state("更新需核心", amber=True)
-                        names = "、".join(cu.display_title for cu in info.blocked)
-                        self._append_log("warn", f"发现模块更新（{names}），但需要更新的核心组件；等管理员发布核心更新后再试。")
-                    elif info.error:
-                        self._append_log("info", "自动检查更新未成功（已跳过，不影响使用；可随时点右上角「检查更新」重试）。")
-                    else:
-                        self._append_log("success", f"已检查更新：当前已是最新版本（适配 v{info.current}），无需更新。")
-                elif kind == "auto_update_progress":
-                    if self._auto_updating:
-                        try:
-                            i, total, p = item[1]
-                            self.btn_update.configure(text=f"下载 {i + 1}/{total} {int(float(p) * 100)}%")
-                        except Exception:
-                            pass
-                elif kind == "auto_update_stage":
-                    if self._auto_updating:
-                        try:
-                            self.btn_update.configure(text=str(item[1]))
-                        except Exception:
-                            pass
-                elif kind == "auto_update_done":
-                    self._handle_auto_update_done(item[1])
-                elif kind == "auto_update_error":
-                    self._handle_auto_update_error(str(item[1]))
         except queue.Empty:
             pass
         except Exception as exc:
-            # 仅终态消息代表后台写入已结束，进度通知异常时不可提前解锁。
-            terminal = kind in ("auto_update_done", "auto_update_error")
-            if terminal:
-                self._auto_updating = False
-                self._pending_update_info = None
-                self._auto_update_version = ""
             try:
-                if terminal:
-                    self._reset_update_button()
-                self._append_log("warn", f"界面消息 {kind} 处理异常：{exc}。请核对版本，必要时手动重启。")
+                self._append_log("warn", f"界面消息 {kind} 处理异常：{exc}。")
             except Exception:
                 traceback.print_exc()
         if not self._closing:
@@ -2795,8 +2503,7 @@ class App(ctk.CTk):
 
     def destroy(self):
         self._closing = True
-        _cancel_after(self, "_poll_after_id", "_auto_check_after_id", "_boot_notice_after_id",
-                      "_boot_confirm_after_id", "_toast_after_id")
+        _cancel_after(self, "_poll_after_id", "_toast_after_id")
         # 清理由根窗口/子窗口和 CustomTkinter 控件注册的未跟踪回调，避免销毁后 Tcl bgerror。
         _cancel_all_pending_after(self)
         super().destroy()
@@ -3102,14 +2809,11 @@ class App(ctk.CTk):
     def _on_close(self):
         if self._closing or self._exit_pending is True:
             return
-        if self._auto_updating or getattr(self._update_win, "_applying", False):
-            ui_alert(self, "正在更新", "下载、安装或恢复尚未完成，请完成后再退出。", "info")
-            return
         if self.running:
             if not ui_confirm(self, "退出确认", "学习任务正在运行，确定要停止并退出吗？", ok_text="停止并退出", danger=True):
                 return
-            # 确认框会处理其它消息；期间任务可能已结束、更新可能已开始。
-            if self._closing or self._auto_updating or getattr(self._update_win, "_applying", False):
+            # 确认框会处理其它消息；期间任务可能已结束。
+            if self._closing:
                 return
             if self.running:
                 self.stop_study()

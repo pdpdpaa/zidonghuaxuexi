@@ -344,25 +344,18 @@ def config_path(data=None) -> Path:
 
 
 def load_config(data=None) -> dict:
-    cfg = {"sources": list(DEFAULT_SOURCES), "auto_check": True, "auto_update": True}
+    """公开版只保留更新源（默认为空），仅支持手动升级。"""
+    cfg = {"sources": list(DEFAULT_SOURCES)}
     raw = _read_json(config_path(data), {})
     if isinstance(raw, dict):
         srcs = raw.get("sources")
         if isinstance(srcs, list) and [s for s in srcs if isinstance(s, str) and s.strip()]:
             cfg["sources"] = [s.strip() for s in srcs if isinstance(s, str) and s.strip()]
-        if "auto_check" in raw:
-            cfg["auto_check"] = bool(raw.get("auto_check"))
-        if "auto_update" in raw:
-            cfg["auto_update"] = bool(raw.get("auto_update"))
     return cfg
 
 
 def save_config(cfg: dict, data=None) -> None:
-    out = {
-        "sources": list(cfg.get("sources") or DEFAULT_SOURCES),
-        "auto_check": bool(cfg.get("auto_check", True)),
-        "auto_update": bool(cfg.get("auto_update", True)),
-    }
+    out = {"sources": list(cfg.get("sources") or DEFAULT_SOURCES)}
     _write_json_atomic(config_path(data), out)
 
 

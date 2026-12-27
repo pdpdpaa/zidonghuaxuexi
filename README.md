@@ -29,6 +29,10 @@ python bootstrap.py
 - 结构：`core/` 按平台拆分适配（`ylxue` / `qlteacher` / `smartedu` / `dangjian`），`update/` 记录功能清单与适配版本。
 - 打包：`python release\build_framework.py` 生成免安装绿色目录（自带 Python 运行时，双击 exe 即用）。
 
+## 更新
+
+仅支持手动升级：更新请联系作者获得更新密钥，按作者提供的方式手动更换新版程序（软件不联网检查更新）。
+
 ## 说明
 
 本软件仅供学习交流使用，请遵守所在平台规则，使用产生的一切后果由使用者自行承担。
