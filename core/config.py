@@ -83,7 +83,7 @@ DEFAULT_SETTINGS = {
     "watch_ratio": 0.95,            # 通用平台视频看到多少比例算完成（内部默认）
     "ql_monitor": False,            # 教师教育网：全部学完后自动监测新课程（已停用，课程由用户手动选好）
     "ql_monitor_interval": 600,     # 教师教育网：监测间隔（秒），0=关闭
-    "ql_exam_mode": "auto",         # 教师教育网考试：auto 自动作答 / manual 人工完成
+    "ql_exam_mode": "auto",         # 教师教育网测试题：auto 忽略（不自动作答，看完视频/课件后提醒手动完成）/ manual 人工完成（遇考试暂停）
     "open_browser_headless": False, # 仅测试用
 }
 

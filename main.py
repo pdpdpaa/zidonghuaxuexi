@@ -51,6 +51,10 @@ TOAST_COLORS = {"info": "#1d4ed8", "success": "#15803d", "warn": "#b45309",
                 "error": "#b91c1c", "muted": "#243044"}
 EXAM_OPTIONS = ["自动考试（推荐）", "人工完成（遇考试暂停）"]
 EXAM_VALUES = {"自动考试（推荐）": "auto", "人工完成（遇考试暂停）": "manual"}
+# 教师教育网：自动模式不自动作答任何测试题（忽略测试题，优先看完视频/课件，看完后只提醒手动完成）
+QL_EXAM_OPTIONS = ["忽略测试题（看完后提醒手动完成）", "人工完成（遇考试暂停）"]
+QL_EXAM_VALUES = {QL_EXAM_OPTIONS[0]: "auto", QL_EXAM_OPTIONS[1]: "manual"}
+ALL_EXAM_VALUES = {**EXAM_VALUES, **QL_EXAM_VALUES}
 # 公需课/专业课学习模式：默认正常原速；可选极速（直接拉到视频结尾，由网站确认是否记完成）
 MODE_NORMAL = "正常模式（按时间原速看完）"
 MODE_FAST = "极速模式（直接拉到视频结尾）"
@@ -1412,8 +1416,8 @@ class App(ctk.CTk):
         self.exam_frame = ctk.CTkFrame(c2, fg_color="transparent")
         self.exam_frame.grid(row=3, column=0, columnspan=2, sticky="ew")
         self.exam_frame.grid_columnconfigure(1, weight=1)
-        ctk.CTkLabel(self.exam_frame, text="考试处理（学完自动考）", font=font(12), text_color=TEXT, anchor="w")\
-            .grid(row=0, column=0, sticky="w", padx=(16, 8), pady=(4, 6))
+        self.lbl_exam = ctk.CTkLabel(self.exam_frame, text="考试处理（学完自动考）", font=font(12), text_color=TEXT, anchor="w")
+        self.lbl_exam.grid(row=0, column=0, sticky="w", padx=(16, 8), pady=(4, 6))
         self.opt_exam = ctk.CTkOptionMenu(self.exam_frame, values=EXAM_OPTIONS, height=34, corner_radius=8,
                                           font=font(12), fg_color=CARD_2, button_color="#2d4566",
                                           dropdown_fg_color=CARD_2)
@@ -1993,6 +1997,16 @@ class App(ctk.CTk):
                 self.exam_frame.grid_remove()
             else:
                 self.exam_frame.grid()
+            # 教师教育网：自动模式改为「忽略测试题（看完后提醒手动完成）」；公需课/专业课仍为「自动考试」
+            cur_mode = ALL_EXAM_VALUES.get(self.opt_exam.get(), "auto")
+            if key == "qlteacher":
+                self.opt_exam.configure(values=QL_EXAM_OPTIONS)
+                self.opt_exam.set(next((k for k, v in QL_EXAM_VALUES.items() if v == cur_mode), QL_EXAM_OPTIONS[0]))
+                self.lbl_exam.configure(text="测试题处理（不自动作答）")
+            else:
+                self.opt_exam.configure(values=EXAM_OPTIONS)
+                self.opt_exam.set(next((k for k, v in EXAM_VALUES.items() if v == cur_mode), EXAM_OPTIONS[0]))
+                self.lbl_exam.configure(text="考试处理（学完自动考）")
         except Exception:
             pass
         if key == "qlteacher":
@@ -2074,7 +2088,13 @@ class App(ctk.CTk):
         except Exception:
             pass
         em = str(s.get("ql_exam_mode", "auto") or "auto").lower()
-        em_text = next((k for k, v in EXAM_VALUES.items() if v == em), EXAM_OPTIONS[0])
+        em_opts = QL_EXAM_OPTIONS if mod == "qlteacher" else EXAM_OPTIONS
+        em_tbl = QL_EXAM_VALUES if mod == "qlteacher" else EXAM_VALUES
+        try:
+            self.opt_exam.configure(values=em_opts)
+        except Exception:
+            pass
+        em_text = next((k for k, v in em_tbl.items() if v == em), em_opts[0])
         self.opt_exam.set(em_text)
         self._show_saved_progress_hint()
 
@@ -2089,7 +2109,7 @@ class App(ctk.CTk):
         s["fast_finish"] = (self.opt_mode.get() == MODE_FAST)   # 默认正常原速；可选极速模式
         s["ql_monitor"] = False          # 课程由用户手动选好，不再自动监测新课
         s["ql_monitor_interval"] = 0
-        s["ql_exam_mode"] = EXAM_VALUES.get(self.opt_exam.get(), "auto")
+        s["ql_exam_mode"] = ALL_EXAM_VALUES.get(self.opt_exam.get(), "auto")
         try:
             s["buffer"] = float(s.get("buffer", 0.10) if s.get("buffer") is not None else 0.10)
         except Exception:

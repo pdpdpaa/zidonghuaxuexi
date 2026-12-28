@@ -33,14 +33,17 @@ DEFAULT_CFG = {
     "api_learning": "/api/learning",                    # 播放器接口前缀
     "monitor": False,                                   # 全部学完后自动监测新课程（已停用：课程由用户手动选好）
     "monitor_interval": 600,                            # 监测间隔（秒）
-    "exam_mode": "auto",                                # auto=自动作答 / manual=人工完成
+    "exam_mode": "auto",                                # auto=忽略测试题（不自动作答，看完视频/课件后提醒手动完成） / manual=人工完成（遇考试暂停）
     "finished_statuses": [1, 2],                        # yxjc 课程：1 已完成 / 2 超时完成
 }
 
 SKIP_TYPES = {"homework", "assignment"}                 # 作业/任务类，平台自身也会从学习活动里过滤
-TIMED_TYPES = {"teletext", "txt", "text", "doc", "document", "link"}
+COURSEWARE_TYPES = {"courseware", "ppt", "pptx", "pdf", "docx", "slides"}
+TIMED_TYPES = {"teletext", "txt", "text", "doc", "document", "link"} | COURSEWARE_TYPES
 EXAM_TYPES = {"exam", "test", "testpaper"}
 RESOURCE_TYPES = {"resource"}
+# 测试题已忽略（不自动作答）：继续视频/课件，全部看完后统一提醒手动完成
+EXAM_SKIPPED = object()
 
 TYPE_CN = {
     "video": "视频", "teletext": "图文", "txt": "图文", "text": "图文", "doc": "文档",
@@ -259,7 +262,13 @@ def finished_acts_map(course_data: dict) -> dict:
 def act_type(act) -> str:
     if not isinstance(act, dict):
         return ""
-    return str(act.get("sessionType") or act.get("type") or "").strip().lower()
+    kind = str(act.get("sessionType") or act.get("type") or "").strip().lower()
+    # 仅按课程活动的明确前缀区分必学课件和普通附件，不能按标题包含“课件”判断。
+    if kind in RESOURCE_TYPES and act_is_must(act) and not act.get('plus'):
+        title = str(act.get('title') or act.get('name') or '').strip()
+        if re.match(r'^(?:必学\s*)?(?:【课件】|\[课件\])', title) and not re.search(r'下载|拓展资源|参考资料', title):
+            return 'courseware'
+    return kind
 
 
 def act_is_done(course_data: dict, act: dict) -> bool:
@@ -276,8 +285,16 @@ def act_is_must(act: dict) -> bool:
     return _int(act.get("mustLearn"), 0) == 1 or act.get("isMustLearn") is True
 
 
+def required_course_activities(acts):
+    return [a for a in acts if _required_activity(a)]
+
+
 def act_need_learn(course_data: dict, act: dict) -> bool:
-    if act_is_done(course_data, act):
+    return not act_is_done(course_data, act) and _required_activity(act)
+
+
+def _required_activity(act):
+    if act_type(act) in RESOURCE_TYPES:
         return False
     if act.get("plus"):
         return False
@@ -644,6 +661,33 @@ FETCH_JS = r"""(args) => {
   }
 }"""
 
+# 只读取题型标签和面板状态，不读取答案或触发页面操作。
+EXAM_PANEL_JS = r"""() => {
+  const text = (document.body?.innerText || '').replace(/\s+/g,'');
+  const kinds = [...new Set(Array.from(text.matchAll(/[【\[](单选题|多选题|判断题)[】\]]/g), m => m[1]))];
+  if (kinds.length) return kinds.join('、');
+  return text.includes('标准化测试') ? '仅标题' : '';
+}"""
+
+COURSEWARE_JS = r"""() => {
+  const visible = e => e.getClientRects().length && getComputedStyle(e).visibility === 'visible';
+  const root = [...document.querySelectorAll('[data-courseware],.courseware,.document-viewer,.activity-content,.session-content,main,[role=main]')].find(visible);
+  if (!root || document.hidden || [...document.querySelectorAll('[role=dialog],.el-dialog,.ant-modal')].some(visible)) return null;
+  const inside = e => visible(e) && !e.closest('aside,nav,header,footer,[role=navigation],[class*=resource],[class*=material],[class*=download],[class*=sidebar],[class*=catalog]');
+  if ([...root.querySelectorAll('iframe,embed,object,canvas,.pdfViewer')].some(inside)) return 'reading';
+  const entries = [...root.querySelectorAll('button,a,[role=button],[data-file-name],.file-name')].filter(inside);
+  const label = e => (e.innerText || e.getAttribute('aria-label') || e.title || '').trim();
+  const files = entries.filter(e => /\.(pdf|pptx?|docx?)$/i.test(label(e)));
+  const buttons = entries.filter(e => /^(在线预览|预览课件|打开课件|在线阅读|课件预览|预览)$/.test(label(e)));
+  if (!buttons.length && !files.length) return null;
+  const b = buttons[0];
+  if (buttons.length !== 1 || files.length > 1 || !b.matches('button,[role=button]') ||
+      b.closest('a,form,[download],[disabled],[aria-disabled=true],[data-download]') ||
+      /资料|下载/.test(b.title || '') || /资料区|课程资料|拓展资源/.test(root.innerText)) return 'manual';
+  b.click();
+  return 'opened';
+}"""
+
 PAGE_STATE_JS = r"""() => {
   const vis = (el) => {
     if (!el) return false;
@@ -688,6 +732,7 @@ PAGE_STATE_JS = r"""() => {
     remaining: m ? Number(m[1] || 0) * 3600 + Number(m[2]) * 60 + Number(m[3]) : null,
     hidden: document.hidden, url: location.href, title: document.title,
     hasVideo: !!v, video: vs,
+    replay: Array.from(document.querySelectorAll('button[title="重播"],button[aria-label="重播"]')).some(vis),
     question: question, modals: modals.slice(0, 4), errModal: errModal,
     bodyLen: bodyText.length,
     doneHint: /已达到该活动的学习完成标准|该活动的学习已完成/.test(bodyText),
@@ -1287,13 +1332,16 @@ class QlteacherSite:
 
         self._log(eng, "info", "已识别为教师教育网（山东省教师教育网 / 智慧学习平台），启用专用学习流程")
         self._log(eng, "info", f"项目编号：{self.project_id}｜课程页：{short(self.url, 90)}")
+        emode = str(self._opt(eng, 'ql_exam_mode', 'exam_mode', 'auto')).lower()
         self._log(eng, "info", f"学习参数：倍速={_num(eng.settings.get('playback_rate'), 1.0):g}×，静音={bool(eng.settings.get('mute', True))}，"
-                              f"考试处理={'自动作答' if str(self._opt(eng, 'ql_exam_mode', 'exam_mode', 'auto')).lower() != 'manual' else '人工完成'}，"
+                              f"考试处理={'人工完成（遇考试暂停）' if emode == 'manual' else '忽略测试题（不自动作答，看完视频/课件后提醒手动完成）'}，"
                               f"自动监测={'开' if self._opt(eng, 'ql_monitor', 'monitor', False) else '关'}")
 
         if not await self._ensure_login(eng, page):
             return "stopped" if self._stop(eng) else "error"
 
+        # 第一轮先只学视频/课件（跳过全部测试题），全部看完后再统一处理测试题
+        defer_exams = True
         while not self._stop(eng):
             if eng.pause_event.is_set():
                 await eng._wait_if_paused()
@@ -1344,13 +1392,20 @@ class QlteacherSite:
                 continue
 
             progressed = False
+            self._deferred_exam_count = 0
+            self._deferred_exam_items = []
+            self._nonexam_attempted = 0
+            only_exams_verified = True
             for lesson in todo:
                 if self._stop(eng):
                     break
                 if eng.pause_event.is_set():
                     await eng._wait_if_paused()
+                if self._stop(eng):
+                    return "stopped"
+                self._lesson_exams_only = False
                 try:
-                    ok = await self._study_lesson(eng, page, lesson)
+                    ok = await self._study_lesson(eng, page, lesson, defer_exams=defer_exams)
                 except asyncio.CancelledError:
                     raise
                 except Exception as e:
@@ -1358,8 +1413,19 @@ class QlteacherSite:
                     ok = False
                 if ok:
                     progressed = True
+                if not self._lesson_exams_only:
+                    only_exams_verified = False
 
+            if self._stop(eng):
+                return "stopped"
             if not progressed:
+                if only_exams_verified and self._deferred_exam_count and not self._nonexam_attempted:
+                    # 视频/课件已全部看完，只剩被忽略的测试题：只提醒手动完成（暂停保持浏览器，不答不催）
+                    await self._remind_manual_exams(eng, page)
+                    if self._stop(eng):
+                        return "stopped"
+                    self._stall_rounds = 0
+                    continue
                 self._stall_rounds += 1
                 if self._stall_rounds >= 2:
                     self._log(eng, "warn", "连续未取得进展：可能有课程需人工处理（如结业考试/人脸识别/资源下载）或页面已改版；稍后自动重试")
@@ -1430,7 +1496,7 @@ class QlteacherSite:
         return not self._stop(eng)
 
     # ---------------- 单门课程 ----------------
-    async def _study_lesson(self, eng, page, lesson: dict) -> bool:
+    async def _study_lesson(self, eng, page, lesson: dict, defer_exams: bool = False) -> bool:
         lid = str(lesson.get("id") or "")
         name = lesson.get("name") or lesson.get("title") or lid
         st = lesson_status(lesson)
@@ -1483,14 +1549,8 @@ class QlteacherSite:
             return False
 
         acts = flatten_activities(course)
-        target = [a for a in acts if act_need_learn(course, a)]
-        if not target:
-            # 未设置必学活动但课程还没完成：学所有未完成活动
-            extra = [a for a in acts if (not act_is_done(course, a)) and (not a.get("plus"))
-                     and act_type(a) not in SKIP_TYPES and _int(a.get("learnMode"), 0) != -1]
-            if extra and not (course.get("finished") is True):
-                target = extra
-                self._log(eng, "info", f"该课程未设置必学活动，改为学习未完成的活动（{len(extra)} 个）")
+        acts = required_course_activities(acts)
+        target = [a for a in acts if not act_is_done(course, a)]
 
         if not target:
             if course.get("finished") is True:
@@ -1516,6 +1576,9 @@ class QlteacherSite:
         self._emit_progress(eng)
 
         done_after = 0
+        last_played_type = None
+        skipped_here = 0
+        deferred_here = 0
         for i, act in enumerate(target, 1):
             if self._stop(eng):
                 break
@@ -1524,6 +1587,14 @@ class QlteacherSite:
             aid = str(act.get("id"))
             title = act.get("title") or act.get("name") or aid
             typ = act_type(act)
+            if typ in EXAM_TYPES and defer_exams and str(self._opt(eng, "ql_exam_mode", "exam_mode", "auto")).lower() != "manual":
+                # 自动模式：忽略全部测试题，优先看完视频/课件；看完后统一提醒手动完成
+                deferred_here += 1
+                self._register_deferred_exam(token, aid, title)
+                self._log(eng, "info", f"[{i}/{len(target)}] 测试题：{short(title, 52)}（已忽略，不自动作答；看完视频/课件后提醒手动完成）")
+                continue
+            if typ not in EXAM_TYPES:
+                self._nonexam_attempted = getattr(self, "_nonexam_attempted", 0) + 1
             self._lesson_ctx["idx"] = i
             self._emit_progress(eng)
             eng._set_status(f"{short(name, 10)} · {short(title, 12)}")
@@ -1535,26 +1606,44 @@ class QlteacherSite:
             except Exception as e:
                 self._log(eng, "warn", f"活动处理异常（稍后重试）：{type(e).__name__}: {short(str(e), 100)}")
                 ok = False
-            if ok:
+            # 跳过的独立测试不改变最后实际播放的活动类型。
+            if ok is not EXAM_SKIPPED:
+                last_played_type = typ
+            if ok is EXAM_SKIPPED:
+                if typ not in EXAM_TYPES:
+                    self._nonexam_attempted -= 1
+                skipped_here += 1
+                if not self._stop(eng):
+                    self._log(eng, "info", f"[{i}/{len(target)}] 已跳过该考试，先继续下一项：{short(title, 52)}")
+            elif ok:
                 done_after += 1
                 self._log(eng, "success", f"[{i}/{len(target)}] 已完成：{short(title, 52)}")
                 self._mark_activity(eng, token, act, title)
                 self._lesson_ctx["done"] = done_after
                 self._emit_progress(eng)
+            elif ok is None and not self._stop(eng):
+                self._log(eng, "info", f"[{i}/{len(target)}] 剩余时长已结束，继续下一项，平台记录待确认：{short(title, 52)}")
             elif not self._stop(eng):
                 self._log(eng, "warn", f"[{i}/{len(target)}] 未完成：{short(title, 52)}（将在下一轮重试）")
 
         # 3) 刷新课程状态
+        if done_after == 0 and (skipped_here or deferred_here) and not self._stop(eng):
+            self._log(eng, "info", f"本课程剩余 {skipped_here + deferred_here} 个测试题已忽略（不自动作答），待视频/课件全部看完后提醒手动完成：{short(name, 46)}")
         course2 = await self._fetch_course_json(eng, page, token)
         if course2 is not None:
             acts2 = flatten_activities(course2)
-            plain = [a for a in acts2 if not a.get("plus") and act_type(a) not in SKIP_TYPES]
+            plain = required_course_activities(acts2)
             done2 = sum(1 for a in plain if act_is_done(course2, a))
-            all_done = (done2 >= len(plain)) or (course2.get("finished") is True)
+            all_done = course2.get("finished") is True
             self._log(eng, "success" if all_done else "info",
                       f"课程进度：{done2}/{len(plain)} 个活动已完成（{short(name, 46)}）")
             if all_done:
                 self._mark_course(eng, lesson, name)
+        if (last_played_type == "video" and not self._stop(eng)
+                and not page.is_closed() and not eng.pause_event.is_set()):
+            await self._goto_course_page(eng, page)
+        self._lesson_exams_only = (skipped_here + deferred_here == len(target)
+                                   and not self._stop(eng) and not page.is_closed())
         return done_after > 0
 
     def _mark_activity(self, eng, token, act, title):
@@ -1707,6 +1796,9 @@ class QlteacherSite:
         last_value = None
         next_log = start
         next_check = start
+        tail_since = None
+        countdown_since = None
+        last_positive = None
         due = start + max(1, study - learned) if study else start + 90
         last_pct = -1
         started = False
@@ -1748,16 +1840,27 @@ class QlteacherSite:
                     return False
                 continue
             if st.get("question"):
-                if not video_question_groups(detail):
-                    if not await self._hold_player(eng, "请在页面手动处理视频弹题"):
-                        return False
-                else:
+                if video_question_groups(detail):
                     await self._answer_video_question(eng, page, detail, t, q_state)
+                elif not await self._hold_player(eng, "视频弹题缺少题目数据，请手动处理后继续"):
+                    return False
                 last_change = time.monotonic()
                 await eng._sleep(1.0)
                 continue
 
             # 页面倒计时只用于显示和决定何时核对，不能代替平台的完成状态。
+            timer_over = False
+            if typ == "video":
+                if remaining is not None and remaining > 0:
+                    countdown_since = None
+                    last_positive = (now, remaining)
+                elif last_positive and last_positive[1] <= 5:
+                    seen, seconds = last_positive
+                    timer_over = remaining == 0 or (remaining is None and now >= seen + seconds)
+                    if timer_over:
+                        next_check = now
+                elif countdown_since is None and (remaining == 0 or st.get("doneHint")):
+                    countdown_since = next_check = now
             value = (int(t), remaining)
             if value != last_value:
                 last_change, last_value = now, value
@@ -1775,14 +1878,40 @@ class QlteacherSite:
                 self._emit_progress(eng, sub_pct=pct)
                 last_pct = pct
 
-            ended = vid.get("ended")
-            ready = st.get("doneHint") or remaining == 0 or ended or (remaining is None and now >= due)
+            ended = vid.get("ended") or (st.get("replay") and (not vid or vid.get("paused")))
+            # 部分播放器停在末帧却不设置 ended；片尾只触发复核，不能作为完成凭据。
+            tail = typ == "video" and (ended or (
+                duration > 1 and 0 <= duration - t <= 0.5 and
+                (vid.get("paused") or now - last_change >= 5)))
+            if tail and tail_since is None:
+                tail_since = next_check = now
+                self._log(eng, "info", "视频已到片尾，正在复核平台记录…")
+            elif not tail:
+                tail_since = None
+            ready = timer_over or countdown_since is not None or st.get("doneHint") or remaining == 0 or tail or (remaining is None and now >= due)
             if ready and now >= next_check:
                 if await self._confirmed(eng, page, token, aid):
                     self._emit_progress(eng, sub_pct=100.0)
                     self._log(eng, "success", f"{name}学习已达标（课程清单已确认）")
                     return True
-                next_check = now + (15 if ended or remaining == 0 or st.get("doneHint") else 60)
+                if timer_over and remaining is None and countdown_since is None:
+                    # 消失时再采样一次，避免页面重绘导致误切。
+                    countdown_since = now
+                    await eng._sleep(1.0)
+                    continue
+                if timer_over:
+                    # None 表示本轮计时结束、平台待确认；不得写入完成记录。
+                    return None
+                if tail and now - tail_since >= 15:
+                    self._log(eng, "warn", "片尾复核仍未确认达标，不记完成，退出当前播放等待课程清单复查")
+                    return False
+                if countdown_since is not None and now - countdown_since >= 15:
+                    self._log(eng, "warn", "倒计时结束后清单仍未确认，退出当前播放复查；暂不记为完成")
+                    return False
+                next_check = now + (5 if tail else 15 if countdown_since is not None or remaining == 0 or st.get("doneHint") else 60)
+            if tail:
+                await eng._sleep(1.0)
+                continue
             if now - last_change >= (90 if typ == "video" or remaining is not None else max(180, study + 90)):
                 if not await self._hold_player(eng, "页面进度未变化，尚未确认完成，请检查播放和网络状态"):
                     return False
@@ -1868,7 +1997,29 @@ class QlteacherSite:
         already = learned_seconds(detail)
         target = fmt_duration(study) if study > 0 else "以页面为准"
         saved = fmt_duration(already) if detail.get("duration") is not None else "未返回"
+        if typ in COURSEWARE_TYPES:
+            name = "课件"
         self._log(eng, "info", f"{name}学习要求 {target}，平台已学 {saved}（网页原生计时）")
+        if act_is_must(act) and not act.get("plus") and act_type(act) not in RESOURCE_TYPES:
+            for attempt in range(3):
+                if self._stop(eng) or page.is_closed():
+                    return False
+                origin, current, path = parse_learning_url(page.url)
+                if eng.pause_event.is_set() or origin != self._player_origin or current != token:
+                    break
+                if path.rstrip('/') != f'/learning/{token}/{aid}':
+                    break
+                mode = await eng._eval(page.main_frame, COURSEWARE_JS, default=None)
+                if mode == 'manual':
+                    if not await self._hold_player(eng, '检测到课件，请手动打开对应文件阅读，不必下载资料'):
+                        return False
+                    break
+                if mode in ('opened', 'reading'):
+                    msg = '已点击课件预览' if mode == 'opened' else '检测到阅读窗口'
+                    self._log(eng, 'info', msg + '，如需翻页请手动操作；完成状态以平台为准')
+                    break
+                if attempt < 2:
+                    await eng._sleep(0.5)
         return await self._watch_player(eng, page, token, aid, detail, act, typ)
 
     # ---------- 测试/考试 ----------
@@ -1899,85 +2050,69 @@ class QlteacherSite:
             self._log(eng, "warn", f"AI 作答失败（已跳过，继续用其他方式）：{short(ai_err[0], 80)}")
         return solved
 
+    async def _exam_panel_status(self, eng, page, token, aid):
+        status = '未检测到可见题型，可能尚未加载'
+        for attempt in range(3):
+            if self._stop(eng) or page.is_closed() or eng.pause_event.is_set():
+                return '检测中止'
+            origin, current, path = parse_learning_url(page.url)
+            if origin != self._player_origin or current != token or path.rstrip('/') != f'/learning/{token}/{aid}':
+                return '当前页面与测试活动不一致'
+            for frame in list(page.frames):
+                try:
+                    nested = frame != page.main_frame
+                    if nested and not await (await frame.frame_element()).is_visible():
+                        continue
+                    result = await asyncio.wait_for(eng._eval(frame, EXAM_PANEL_JS, default=None), timeout=1.5)
+                except Exception:
+                    continue  # 动态嵌入页可能在读取时被替换
+                if result == '仅标题':
+                    status = '已显示标准化测试标题，尚未读到题型'
+                elif isinstance(result, str) and result:
+                    return ('嵌入页面' if nested else '主页面') + '已显示：' + result
+            if attempt < 2:
+                await eng._sleep(0.6)
+        return status
+
+    def _register_deferred_exam(self, token, aid, title):
+        """登记本轮被忽略的测试题（供看完视频/课件后统一提醒手动完成）。"""
+        items = getattr(self, "_deferred_exam_items", None)
+        if items is None:
+            items = self._deferred_exam_items = []
+        key = f"{token}:{aid}"
+        if not any(str(it.get("key")) == key for it in items):
+            items.append({"key": key, "token": token, "aid": aid, "title": title or "测试题"})
+            self._deferred_exam_count = getattr(self, "_deferred_exam_count", 0) + 1
+
+    async def _remind_manual_exams(self, eng, page):
+        """视频/课件全部看完后：只提醒手动完成测试题，不自动作答、不轮询等待。"""
+        items = getattr(self, "_deferred_exam_items", []) or []
+        reminded = getattr(self, "_reminded_exam_keys", None)
+        if reminded is None:
+            reminded = self._reminded_exam_keys = set()
+        pending = [it for it in items if str(it.get("key")) not in reminded]
+        if not pending:
+            # 已经提醒过（用户点「继续」但尚未做完）：只静默暂停等待，不重复刷日志、不反复跳转页面
+            self._log(eng, "info", f"仍有 {len(items)} 个测试题待手动完成（不自动作答），已暂停等待")
+            await self._hold_player(eng, "测试题不自动作答，请手动完成后点「继续」复查，或点「停止」结束")
+            return
+        names = "；".join(short(it.get("title") or "", 26) for it in pending[:8])
+        more = f" 等共 {len(pending)} 个" if len(pending) > 8 else ""
+        self._log(eng, "warn", f"视频/课件已全部看完；测试题不自动作答，请手动完成：{names}{more}")
+        for it in pending:
+            reminded.add(str(it.get("key")))
+        await self._hold_player(eng, "测试题不自动作答，请手动完成后点「继续」复查，或点「停止」结束")
+
     async def _study_exam(self, eng, page, token, aid, detail, act) -> bool:
-        qs = exam_questions(detail)
         title = short((detail.get("activity") or {}).get("title") or act.get("title"), 40)
         mode = str(self._opt(eng, "ql_exam_mode", "exam_mode", "auto")).lower()
         if mode == "manual":
             self._log(eng, "info", "按设置「人工完成」：请在浏览器中手动作答，提交后程序自动继续…")
             return await self._wait_manual_done(eng, page, token, aid, act, title)
-        if not qs:
-            dom_res = await self._study_exam_dom(eng, page, token, aid, act, title)
-            if dom_res is not None:
-                return dom_res
-            self._log(eng, "warn", f"测试「{title}」没有可解析的题目，需人工在页面完成，完成后程序自动继续…")
-            return await self._wait_manual_done(eng, page, token, aid, act, title)
-        self._log(eng, "info", f"测试「{title}」共 {len(qs)} 题")
-
-        # 题目/选项文字是平台资源路径（fastdfs）时先拉成文字，题库/AI 才能匹配（仅对没有 right 标记的题做）
-        if any(not (q.get("right") or []) for q in qs):
-            try:
-                got = await self._resolve_fastdfs_texts(eng, page, qs)
-                if got:
-                    self._log(eng, "info", f"已获取 {got} 条题目文字（平台题目资源）")
-            except Exception:
-                pass
-
-        # 本地题库 / AI 兜底（按界面「答题来源」设置；AI 未配置或失败自动跳过）
-        solved_pick = await self._solve_items(eng, [
-            (q.get("id"), q.get("text") or "", _is_multi(q), [option_text(o) for o in (q.get("options") or [])])
-            for q in qs if not (q.get("right") or [])
-        ])
-        solved_map = {}
-        for q in qs:
-            idx = solved_pick.get(q.get("id"))
-            if not idx:
-                continue
-            opts = q.get("options") or []
-            ids = [option_id(opts[i]) for i in idx if 0 <= i < len(opts)]
-            ids = [x for x in ids if x]
-            if ids:
-                solved_map[q.get("id")] = ids
-
-        right_map = {}
-        for attempt in range(1, 6):
-            if self._stop(eng):
-                return False
-            answers = build_test_answers(qs, right_map, attempt - 1, solved_map)
-            if not answers:
-                break
-            body = {"token": token, "activityId": aid, "answers": answers}
-            j, err = await self._api_json(eng, page, "POST", self._learn_api(token, "/test"), body)
-            if j is None or self._api_code(j) != 200:
-                msg = (j or {}).get("msg") if isinstance(j, dict) else err
-                self._log(eng, "warn", f"提交试卷失败：{short(str(msg or err), 90)}")
-                await eng._sleep(2.0)
-                continue
-            status, rm = parse_test_result(j)
-            if status == 1:
-                self._log(eng, "success", f"测试「{title}」已提交并通过（第 {attempt} 次提交）")
-                return True
-            if not rm:
-                # 没拿到正确答案：如果所有题目的答案都固定（right 标记/题库/AI），再提交也是同样结果，直接转人工
-                fixed_all = all(bool(q.get("right") or []) or bool(solved_map.get(q.get("id"))) for q in qs)
-                if fixed_all:
-                    self._log(eng, "warn", f"测试已提交但未达标（actStatus={status}），平台未返回正确答案，无法自动纠正")
-                    break
-                self._log(eng, "warn", f"测试已提交但未达标（actStatus={status}），换一组答案重试…")
-                await eng._sleep(1.5)
-                continue
-            changed = False
-            for k, v in rm.items():
-                if right_map.get(k) != v:
-                    right_map[k] = v
-                    changed = True
-            if not changed:
-                break
-            self._log(eng, "info", f"已拿到正确答案，按正确答案重新提交（第 {attempt + 1} 次）…")
-            await eng._sleep(1.0)
-
-        self._log(eng, "warn", f"测试「{title}」自动作答未通过，转为人工完成，完成后程序自动继续…")
-        return await self._wait_manual_done(eng, page, token, aid, act, title)
+        # 自动模式：直接忽略测试题（不自动作答、不等待），继续视频/课件；看完后统一提醒手动完成
+        self._register_deferred_exam(token, aid, title)
+        self._log(eng, "info", f"已跳过测试题：{title}")
+        return EXAM_SKIPPED
 
     async def _study_exam_dom(self, eng, page, token, aid, act, title):
         """接口没返回题目时的兜底：从页面 DOM 读题 → 题库/AI 作答或轮换猜 → 点选项并提交。
@@ -2013,7 +2148,7 @@ class QlteacherSite:
             res = await eng._eval(page.main_frame, DOM_ANSWER_EXAM_JS, {"answers": ans}, default=None)
             if not isinstance(res, dict) or not res.get("ok"):
                 reason = res.get("reason") if isinstance(res, dict) else "无响应"
-                self._log(eng, "warn", f"页面答题脚本未生效（{short(reason, 50)}），改为人工完成")
+                self._log(eng, "warn", f"页面答题脚本未生效（{short(reason, 50)}），跳过该考试")
                 break
             self._log(eng, "info", f"已在页面作答并点击「{res.get('button') or '提交'}」（第 {attempt} 次，DOM 兜底）")
             await eng._sleep(1.2)
@@ -2031,22 +2166,28 @@ class QlteacherSite:
                 await eng._sleep(1.5)
             else:
                 await eng._sleep(1.0)
-        self._log(eng, "warn", f"测试「{title}」DOM 兜底未通过，转为人工完成，完成后程序自动继续…")
-        return await self._wait_manual_done(eng, page, token, aid, act, title)
+        self._register_deferred_exam(token, aid, title)
+        self._log(eng, "warn", "测试题页面作答未通过：已忽略，稍后提醒手动完成")
+        return EXAM_SKIPPED
 
     async def _wait_manual_done(self, eng, page, token, aid, act, title) -> bool:
         """等用户手动完成当前活动（轮询接口状态），最长 40 分钟。"""
+        panel = await self._exam_panel_status(eng, page, token, aid)
+        self._log(eng, 'info', f'测试「{title}」活动 {aid}：{panel}；等待平台确认。')
         deadline = time.time() + 2400
         last_note = 0.0
         while not self._stop(eng):
             if eng.pause_event.is_set():
                 await eng._wait_if_paused()
+            if self._stop(eng) or page.is_closed():
+                return False
             if time.time() > deadline:
                 self._log(eng, "warn", f"等待人工完成「{short(title, 30)}」超时，稍后重试")
                 return False
             d = await self._get_activity(eng, page, token, aid)
-            if d is not None and activity_finished(d, act):
-                self._log(eng, "success", f"检测到人工已完成：{short(title, 40)}")
+            observed = (d.get('activity') or {}).get('id') if isinstance(d, dict) and isinstance(d.get('activity'), dict) else None
+            if (observed is None or str(observed) == str(aid)) and activity_finished(d, act):
+                self._log(eng, "success", f"平台已确认测试完成：{short(title, 40)}（活动 {aid}）")
                 return True
             if time.time() - last_note > 30:
                 last_note = time.time()
