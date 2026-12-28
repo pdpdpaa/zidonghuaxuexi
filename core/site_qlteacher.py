@@ -14,7 +14,7 @@
       POST /api/learning/{token}/test                     试卷提交
 
 学习进度（学时）由平台页面组件自己计时并上报；本适配只做：
-等待手动登录 → 拉课程清单 → 进播放器 → 驱动视频播放/处理视频弹题/点掉报错弹窗 →
+等待手动登录 → 拉课程清单 → 进播放器 → 观察网页原生计时（异常暂停等人工处理）→
 活动完成后切下一个 → 学完所有课程后按间隔自动监测新课程。
 页面结构或文案变化时，优先改 数据/rules.json → qlteacher 或本文件顶部的常量。
 """
@@ -325,6 +325,15 @@ def activity_ext(detail) -> dict:
     return {}
 
 
+def learned_seconds(detail) -> float:
+    """活动详情里平台记录的已学秒数（detail.duration）。
+    注意：ext.duration 是视频/资源总时长（不是已学），不能拿来当已学进度。"""
+    try:
+        return _num((detail or {}).get("duration"), 0)
+    except Exception:
+        return 0.0
+
+
 def _is_multi(q: dict) -> bool:
     typ = str(q.get("typeName") or q.get("type") or q.get("itemType") or "").lower()
     return ("multiple" in typ) or ("多选" in typ) or ("checkbox" in typ)
@@ -615,16 +624,6 @@ def detect_qlteacher(page, rules=None) -> bool:
 # ============================================================
 # 注入页面执行的 JS
 # ============================================================
-# 防止页面在后台标签/窗口失焦时把视频暂停、计时器停掉
-VIS_GUARD_JS = r"""(() => {
-  try {
-    Object.defineProperty(document, 'hidden', {get: () => false, configurable: true});
-    Object.defineProperty(document, 'webkitHidden', {get: () => false, configurable: true});
-    Object.defineProperty(document, 'visibilityState', {get: () => 'visible', configurable: true});
-    Object.defineProperty(document, 'webkitVisibilityState', {get: () => 'visible', configurable: true});
-    document.addEventListener('visibilitychange', (e) => { try { e.stopImmediatePropagation(); } catch (x) {} }, true);
-  } catch (e) {}
-})();"""
 
 FETCH_JS = r"""(args) => {
   try {
@@ -680,11 +679,14 @@ PAGE_STATE_JS = r"""() => {
     const t = txt(p).slice(0, 180);
     if (!t) continue;
     modals.push(t);
-    if (!errModal && /出错了|尚未完成学习进度|学习进度|记录学习进度失败|网络不稳定|请刷新/.test(t)) errModal = t;
+    if (/多个窗口|同一活动.{0,40}窗口/.test(t)) { errModal = t; break; }
+    if (!errModal && /出错了|尚未完成学习进度|(?:记录|保存)学习进度失败|网络不稳定|请刷新/.test(t)) errModal = t;
   }
   const bodyText = document.body ? (document.body.innerText || '') : '';
+  const m = bodyText.match(/剩余(?:学习)?(?:时长|时间|学时)\s*[:：]?\s*(?:(\d{1,3})[:：])?(\d{1,3})[:：]([0-5]\d)(?!\d)/);
   return {
-    url: location.href, title: document.title,
+    remaining: m ? Number(m[1] || 0) * 3600 + Number(m[2]) * 60 + Number(m[3]) : null,
+    hidden: document.hidden, url: location.href, title: document.title,
     hasVideo: !!v, video: vs,
     question: question, modals: modals.slice(0, 4), errModal: errModal,
     bodyLen: bodyText.length,
@@ -711,45 +713,10 @@ VIDEO_DRIVE_JS = r"""(args) => {
   if (rate > 0 && Math.abs((v.playbackRate || 1) - rate) > 0.01) {
     try { v.playbackRate = rate; changed = true; } catch (e) {}
   }
-  let played = false;
-  if (v.ended) {
-    // 播完但平台仍未判定达标（常见于要求学时 > 视频时长）：从头重播继续累计学时
-    try {
-      v.currentTime = 0;
-      const p = v.play();
-      if (p && p.catch) p.catch(() => {});
-      played = true;
-    } catch (e) {}
-  } else if (v.paused) {
-    try {
-      const p = v.play();
-      if (p && p.catch) p.catch(() => {});
-      played = true;
-    } catch (e) {}
-    const shield = document.querySelector('.shield-cover');
-    if (shield) { try { shield.click(); } catch (e) {} }
-    try { document.querySelector('akm-tcplayer') && document.querySelector('akm-tcplayer').click(); } catch (e) {}
+  if (!document.hidden && v.paused && !v.ended && !document.querySelector('.ant-modal, app-learning-video-question')) {
+    try { v.play().catch(() => {}); } catch (e) {}
   }
-  return {ok: true, played: played, paused: !!v.paused, ended: !!v.ended,
-          t: Number(v.currentTime || 0), d: isFinite(v.duration) ? Number(v.duration) : 0,
-          rs: Number(v.readyState || 0), rate: Number(v.playbackRate || 1), changed: changed};
-}"""
-
-SEEK_TO_JS = r"""(args) => {
-  const vids = Array.from(document.querySelectorAll('video'));
-  if (!vids.length) return {ok: false, reason: 'no_video'};
-  let v = null, best = -1;
-  for (const x of vids) {
-    const r = x.getBoundingClientRect();
-    const a = Math.max(1, r.width * r.height);
-    if (a > best) { best = a; v = x; }
-  }
-  if (!v) return {ok: false, reason: 'no_video'};
-  const d = (typeof v.duration === 'number' && isFinite(v.duration)) ? v.duration : 0;
-  const pos = Number(args.pos || 0);
-  if (!d || !(pos > 0) || pos >= d - 2) return {ok: false, reason: 'bad_target', t: v.currentTime || 0, d: d};
-  try { v.currentTime = pos; } catch (e) { return {ok: false, reason: String(e)}; }
-  return {ok: true, t: Number(v.currentTime || 0), d: d};
+  return {ok: true, changed: changed};
 }"""
 
 ANSWER_VIDEO_QUESTION_JS = r"""(args) => {
@@ -777,26 +744,6 @@ ANSWER_VIDEO_QUESTION_JS = r"""(args) => {
   const submit = btns.find(b => (b.innerText || '').replace(/\s+/g, '').includes('提交'));
   if (submit) { try { submit.click(); } catch (e) {} }
   return {ok: true, questions: items.length, clicked: clicked, submitted: !!submit};
-}"""
-
-ERR_MODAL_HANDLE_JS = r"""() => {
-  const vis = (el) => {
-    if (!el) return false;
-    const r = el.getBoundingClientRect();
-    if (r.width < 2 || r.height < 2) return false;
-    const s = getComputedStyle(el);
-    return !(s.display === 'none' || s.visibility === 'hidden');
-  };
-  const panes = Array.from(document.querySelectorAll('.ant-modal, .cdk-overlay-pane')).filter(vis);
-  for (const p of panes) {
-    const t = (p.innerText || '').replace(/\s+/g, ' ');
-    if (!/出错了|尚未完成学习进度|学习进度|记录学习进度失败|网络不稳定|请刷新/.test(t)) continue;
-    const btn = Array.from(p.querySelectorAll('button')).find(b => /刷新|确定|知道了|关闭/.test((b.innerText || '').trim()));
-    if (btn) { try { btn.click(); } catch (e) {} return {clicked: true, text: (btn.innerText || '').trim().slice(0, 20)}; }
-    const x = p.querySelector(".ant-modal-close, [class*='close']");
-    if (x) { try { x.click(); } catch (e) {} return {clicked: true, text: '关闭'}; }
-  }
-  return {clicked: false};
 }"""
 
 
@@ -966,7 +913,6 @@ class QlteacherSite:
         self.cfg.update(self._rules_ql)
         self.project_id = parse_project_id(self.url)
         self._player_origin = "https://player.qlteacher.com"
-        self._guard_installed = False
         self._stall_rounds = 0
         self._fetch_fail = 0
         self._video_clicked = {}
@@ -1330,7 +1276,7 @@ class QlteacherSite:
         page = await eng._current_page()
         if page is None:
             return "error"
-        await self._install_guard(eng, page)
+        self._log(eng, "info", "原生计时模式：视频和文档不轮询活动详情，进度由网页保存；请保持学习页在前台。")
 
         if not self.project_id:
             self.project_id = parse_project_id(page.url or "") or str(eng.settings.get("ql_project_id") or "").strip()
@@ -1519,7 +1465,10 @@ class QlteacherSite:
             self._player_origin = origin
         self._log(eng, "info", f"学习地址：{short(learn_url, 100)}")
 
-        # 2) 打开播放器页面，取课程结构
+        # 不关闭其他标签。只对同一播放器、同一课程的重复页面提示人工处理。
+        while self._duplicate_player(eng, page, token):
+            if not await self._hold_player(eng, "同一课程已有学习窗口，请先关闭重复页"):
+                return False
         await self._goto(eng, page, learn_url)
         course = await self._wait_course(eng, page, token)
         if course is None:
@@ -1631,6 +1580,45 @@ class QlteacherSite:
     # ---------------- 单个活动 ----------------
     async def _study_activity(self, eng, page, token, act, course) -> bool:
         aid = str(act.get("id"))
+        typ = act_type(act)
+        if typ == "video" or typ in TIMED_TYPES:
+            # 进入前不发详情请求。只复用当前页面自己加载的这一个活动的响应。
+            path = self._learn_api(token, f"/activity/{aid}")
+            response = None
+
+            def capture(r):
+                nonlocal response
+                u = urlparse(r.url)
+                if (u.netloc == urlparse(self._player_origin).netloc and u.path == path
+                        and r.request.method == "GET" and r.status == 200):
+                    response = r
+
+            page.on("response", capture)
+            try:
+                await self._goto_activity(eng, page, token, aid)
+                await eng._sleep(1.2)
+                for _ in range(10):
+                    if response is not None or self._stop(eng):
+                        break
+                    await eng._sleep(0.25)
+            finally:
+                page.remove_listener("response", capture)
+            if self._stop(eng):
+                return False
+            detail = {"activity": act}
+            if response is not None:
+                try:
+                    payload = await asyncio.wait_for(response.json(), timeout=4)
+                    if self._api_code(payload) == 200 and isinstance(payload.get("data"), dict):
+                        detail = payload["data"]
+                except Exception:
+                    self._log(eng, "warn", "未读到页面活动数据，改用页面倒计时和课程清单核对。")
+            if activity_finished(detail, act):
+                return True
+            if typ == "video":
+                return await self._study_video(eng, page, token, aid, detail, act)
+            return await self._study_timed(eng, page, token, aid, detail, act, typ)
+
         detail = await self._get_activity(eng, page, token, aid)
         if detail is None:
             if self._is_login_host(page.url or ""):
@@ -1666,168 +1654,146 @@ class QlteacherSite:
             return
         await self._goto(eng, page, url)
 
-    def _study_timeout(self, study: float, rate: float = 1.0) -> float:
-        rate = max(rate, 0.5)
-        return max(study * 1.5 / rate, 180.0) + 1500.0
+    # ---------- 同一活动多窗口冲突 ----------
+    @staticmethod
+    def _is_multi_window_tip(text) -> bool:
+        s = str(text or "")
+        return ("多个窗口" in s) or ("同一活动" in s and "窗口" in s)
+
+    def _duplicate_player(self, eng, page, token):
+        host = urlparse(self._player_origin).netloc
+        for p in getattr(getattr(eng, "_context", None), "pages", ()):
+            if p is page or p.is_closed():
+                continue
+            u = urlparse(p.url or "")
+            if u.netloc == host and u.path.split("/")[1:3] == ["learning", token]:
+                return True
+        return False
+
+    async def _hold_player(self, eng, reason):
+        # 不能只 return False：外层会自动切换活动，结束引擎还会关闭浏览器。
+        self._log(eng, "warn", f"{reason}。已暂停，未自动刷新或切换课程。请处理页面后点软件的「继续」。")
+        eng.set_paused(True)
+        await eng._wait_if_paused()
+        return not self._stop(eng)
+
+    async def _confirmed(self, eng, page, token, aid):
+        course = await self._fetch_course_json(eng, page, token)
+        if not course:
+            return False
+        current = next((a for a in flatten_activities(course) if str(a.get("id")) == aid), {"id": aid})
+        return act_is_done(course, current)
 
     # ---------- 视频 ----------
     async def _study_video(self, eng, page, token, aid, detail, act) -> bool:
         a = detail.get("activity") or {}
         ext = activity_ext(detail)
         study = _num(ext.get("studyTime"), 0)
-        already = max(_num(detail.get("duration"), 0), _num(ext.get("duration"), 0))
-        rate = _num(eng.settings.get("playback_rate"), 1.0) or 1.0
-        mute = bool(eng.settings.get("mute", True))
-        interval = _num(a.get("updateDurationInterval"), 60) or 60
-        self._log(eng, "info", f"视频要求学时 {fmt_duration(study)}，已学 {fmt_duration(already)}，倍速 {rate:g}×，每 {int(interval)}s 上报一次")
-        deadline = time.time() + self._study_timeout(study, rate)
+        learned = learned_seconds(detail)                   # 平台记录已学秒数（detail.duration）
+        vdur = _num(ext.get("duration"), 0)                # 视频总时长（ext.duration），不是已学
+        dur_txt = f"，视频时长 {fmt_duration(vdur)}" if vdur > 0 else ""
+        target = fmt_duration(study) if study > 0 else "以页面为准"
+        saved = fmt_duration(learned) if detail.get("duration") is not None else "未返回"
+        self._log(eng, "info", f"视频要求学时 {target}，平台已学 {saved}{dur_txt}，1× 静音，网页原生计时")
+        return await self._watch_player(eng, page, token, aid, detail, act, "video")
+
+    async def _watch_player(self, eng, page, token, aid, detail, act, typ):
+        """视频和文档共用观察逻辑；只在可能完成时查课程清单，不重新申请活动详情。"""
+        study = _num(activity_ext(detail).get("studyTime"), 0)
+        learned = learned_seconds(detail)
+        name = TYPE_CN.get(typ, "活动")
+        start = time.monotonic()
+        last_change = start
+        last_value = None
+        next_log = start
+        next_check = start
+        due = start + max(1, study - learned) if study else start + 90
+        last_pct = -1
+        started = False
         q_state = {"done": set(), "attempts": {}}
-        last_check = 0.0
-        last_t = -1.0
-        stalled = 0
-        last_progress = time.time()
-        last_replay = 0.0
-        last_ui_pct = -1
-        resume_checked = False
-        resume_sig = f"ql:{token}:{aid}"
+        if study > 0 and learned > 0:
+            eng.store.set_partial("video" if typ == "video" else "reading", f"ql:{token}:{aid}",
+                                  str(act.get("title") or name), learned, study)
 
         while not self._stop(eng):
             if eng.pause_event.is_set():
                 await eng._wait_if_paused()
-            if time.time() > deadline:
-                self._log(eng, "warn", f"视频学习超过等待上限（要求 {fmt_duration(study)}），稍后重试")
-                return False
-            page = await eng._current_page()
-            if page is None:
+                last_change = time.monotonic()
+                if self._stop(eng):
+                    return False
+            if page.is_closed():
                 return False
             st = await eng._eval(page.main_frame, PAGE_STATE_JS, default=None)
+            now = time.monotonic()
             if not isinstance(st, dict):
+                if now - last_change > 90:
+                    if not await self._hold_player(eng, "暂时无法读取活动页面"):
+                        return False
+                    last_change = time.monotonic()
                 await eng._sleep(1.0)
                 continue
-            now = time.time()
-
-            # 1) 视频弹题
+            vid = st.get("video") or {}
+            t, duration = _num(vid.get("t"), 0), _num(vid.get("d"), 0)
+            remaining = st.get("remaining")
+            tip = str(st.get("errModal") or "")
+            if tip:
+                reason = "多窗口冲突" if self._is_multi_window_tip(tip) else "页面提示"
+                if not await self._hold_player(eng, f"{reason}（{fmt_duration(t)}）：{short(tip, 90)}"):
+                    return False
+                last_change = time.monotonic()
+                started = False
+                continue
+            if st.get("loginHint") or self._is_login_host(page.url or ""):
+                if not await self._hold_player(eng, "请手动登录并返回当前活动"):
+                    return False
+                continue
             if st.get("question"):
-                vt = _num((st.get("video") or {}).get("t"), 0)
-                okq = await self._answer_video_question(eng, page, detail, vt, q_state)
-                if okq:
-                    await eng._sleep(1.0)
-                    continue
-                await eng._sleep(1.2)
-                continue
-
-            # 2) 页面报错/提示弹窗
-            if st.get("errModal"):
-                self._log(eng, "warn", f"页面提示：{short(st.get('errModal'), 90)}")
-                cl = await eng._eval(page.main_frame, ERR_MODAL_HANDLE_JS, default=None)
-                if cl and cl.get("clicked"):
-                    self._log(eng, "info", f"已点击弹窗按钮「{short(cl.get('text'), 10)}」，等待页面恢复…")
-                    await eng._sleep(2.5)
-                    d2 = await self._get_activity(eng, page, token, aid)
-                    if d2 is not None:
-                        detail = d2
-                        if activity_finished(detail, act):
-                            return True
-                    last_t = -1.0
-                    stalled = 0
-                    last_progress = time.time()
-                    continue
-                await eng._sleep(1.5)
-                continue
-
-            # 3) 驱动视频播放
-            vid = st.get("video") or None
-            if st.get("hasVideo") and vid and _num(vid.get("d"), 0) > 0:
-                t = _num(vid.get("t"), 0)
-                # 断点续播：平台记录已学（手动学的也算）但播放器从更早位置开始时，跳到已学位置继续（只尝试一次）
-                if not resume_checked:
-                    resume_checked = True
-                    try:
-                        prev = max(_num(detail.get("duration"), 0), _num(activity_ext(detail).get("duration"), 0))
-                        vd = _num(vid.get("d"), 0)
-                        if prev > 45 and vd > prev + 10 and t < prev - 30:
-                            r = await eng._eval(page.main_frame, SEEK_TO_JS, {"pos": prev}, default=None)
-                            if isinstance(r, dict) and r.get("ok"):
-                                self._log(eng, "info", f"断点续播：平台记录已学 {fmt_duration(prev)}，已跳到该位置继续播放")
-                                await eng._sleep(0.6)
-                    except Exception:
-                        pass
-                # 界面进度条：活动内进度（当前视频位置 / 已学时长占要求学时比例取较大值）
-                try:
-                    vp = t / _num(vid.get("d"), 1) * 100.0
-                    learned = max(_num(detail.get("duration"), 0), _num(ext.get("duration"), 0))
-                    lr = (learned / study * 100.0) if study > 0 else 0.0
-                    p_ui = int(max(0.0, min(100.0, max(vp, lr))))
-                    if p_ui != last_ui_pct:
-                        last_ui_pct = p_ui
-                        self._emit_progress(eng, sub_pct=p_ui)
-                except Exception:
-                    pass
-                if vid.get("ended"):
-                    # 视频播完但平台还没判定达标（常见于要求学时 > 视频时长）：每 30 秒尝试从头重播，继续累计学时
-                    if now - last_replay >= 30.0:
-                        last_replay = now
-                        r = await eng._eval(page.main_frame, VIDEO_DRIVE_JS, {"mute": mute, "rate": rate}, default=None)
-                        if isinstance(r, dict) and r.get("played"):
-                            self._log(eng, "info", "视频已播完但平台学时未达标，从头重新播放以继续累计学时")
-                            last_progress = now
-                        else:
-                            self._log(eng, "warn", "视频已播完但平台尚未判定达标，等待状态更新…")
-                elif vid.get("paused") or abs(_num(vid.get("rate"), 1) - rate) > 0.01 or (mute and not vid.get("muted")):
-                    r = await eng._eval(page.main_frame, VIDEO_DRIVE_JS, {"mute": mute, "rate": rate}, default=None)
-                    if isinstance(r, dict) and r.get("played"):
-                        self._log(eng, "info", f"继续播放视频（当前 {fmt_duration(t)} / {fmt_duration(vid.get('d'))}）")
-                if abs(t - last_t) >= 0.5:
-                    last_progress = now
-                last_t = t
-
-            # 4) 周期检查活动状态
-            if now - last_check >= 6.0:
-                last_check = now
-                d2 = await self._get_activity(eng, page, token, aid)
-                if d2 is not None:
-                    detail = d2
-                    # 记录"已学多少学时"（断点）：突然关软件/断电/断网后下次能回显并续学（节流落盘）
-                    try:
-                        ext_now = activity_ext(detail)
-                        learned_now = max(_num(detail.get("duration"), 0), _num(ext_now.get("duration"), 0))
-                        if study > 0 and learned_now > 0:
-                            eng.store.set_partial("video", f"ql:{token}:{aid}",
-                                                  str(a.get("title") or act.get("title") or "视频"),
-                                                  learned_now, study)
-                    except Exception:
-                        pass
-                    if activity_finished(detail, act):
-                        dur = _num(detail.get("duration"), 0) or study
-                        self._emit_progress(eng, sub_pct=100.0)
-                        self._log(eng, "success", f"视频学习已达标：{short(a.get('title') or act.get('title'), 40)}（{fmt_duration(dur)}）")
-                        return True
-                    if self._is_login_host(page.url or ""):
+                if not video_question_groups(detail):
+                    if not await self._hold_player(eng, "请在页面手动处理视频弹题"):
                         return False
-                    # 进度是否停滞
-                    cur_t = _num((st.get("video") or {}).get("t"), 0) if st.get("hasVideo") else 0
-                    if st.get("hasVideo") and cur_t < 0.5 and not st.get("question"):
-                        # 视频还没真正开始：重新驱动
-                        await eng._eval(page.main_frame, VIDEO_DRIVE_JS, {"mute": mute, "rate": rate}, default=None)
-                    if now - last_progress > 45:
-                        if not await _eng_network_ok(eng):
-                            # 断网导致视频停住：等网络恢复再继续，不重载、不计入"多次无进展"
-                            if not await _eng_wait_network(eng, "视频没有进展"):
-                                return False
-                            last_progress = time.time()
-                            last_t = -1.0
-                            continue
-                        stalled += 1
-                        last_progress = now
-                        self._log(eng, "warn", f"视频 {int(45 * stalled)} 秒没有进展，重新加载活动页面…")
-                        await self._goto_activity(eng, page, token, aid, force=True)
-                        await eng._sleep(2.5)
-                        detail = await self._get_activity(eng, page, token, aid) or detail
-                        if activity_finished(detail, act):
-                            return True
-                        if stalled >= 3:
-                            self._log(eng, "warn", "多次重载仍无法推进视频，跳过该活动（稍后重试）")
-                            return False
+                else:
+                    await self._answer_video_question(eng, page, detail, t, q_state)
+                last_change = time.monotonic()
+                await eng._sleep(1.0)
+                continue
+
+            # 页面倒计时只用于显示和决定何时核对，不能代替平台的完成状态。
+            value = (int(t), remaining)
+            if value != last_value:
+                last_change, last_value = now, value
+            if now >= next_log and (duration or remaining is not None):
+                pos = f"播放位置 {fmt_duration(t)} / {fmt_duration(duration)}" if duration else name
+                left = fmt_duration(remaining) if remaining is not None else "未显示"
+                self._log(eng, "info", f"{pos}，页面剩余 {left}")
+                next_log = now + 60
+            if study > 0 and remaining is not None:
+                pct = (study - remaining) * 100 / study
+            else:
+                pct = t * 100 / duration if duration > 0 else 0
+            pct = max(0, min(99, int(pct)))
+            if pct != last_pct:
+                self._emit_progress(eng, sub_pct=pct)
+                last_pct = pct
+
+            ended = vid.get("ended")
+            ready = st.get("doneHint") or remaining == 0 or ended or (remaining is None and now >= due)
+            if ready and now >= next_check:
+                if await self._confirmed(eng, page, token, aid):
+                    self._emit_progress(eng, sub_pct=100.0)
+                    self._log(eng, "success", f"{name}学习已达标（课程清单已确认）")
+                    return True
+                next_check = now + (15 if ended or remaining == 0 or st.get("doneHint") else 60)
+            if now - last_change >= (90 if typ == "video" or remaining is not None else max(180, study + 90)):
+                if not await self._hold_player(eng, "页面进度未变化，尚未确认完成，请检查播放和网络状态"):
+                    return False
+                last_change = time.monotonic()
+                next_check = last_change
+                continue
+            # 只在首次挂载时启动播放器，尊重网页暂停、切后台和用户暂停；不跳播或从头重播。
+            if (typ == "video" and not started and duration > 0 and not ended
+                    and not st.get("hidden") and not st.get("modals")):
+                started = True
+                await eng._eval(page.main_frame, VIDEO_DRIVE_JS, {"mute": True, "rate": 1}, default=None)
             await eng._sleep(1.0)
         return False
 
@@ -1899,81 +1865,11 @@ class QlteacherSite:
         name = TYPE_CN.get(typ, "计时")
         ext = activity_ext(detail)
         study = _num(ext.get("studyTime"), 0)
-        already = max(_num(detail.get("duration"), 0), _num(ext.get("duration"), 0))
-        self._log(eng, "info", f"{name}学习要求 {fmt_duration(study)}，已学 {fmt_duration(already)}（页面组件自动计时上报）")
-        deadline = time.time() + self._study_timeout(study, 1.0)
-        last_check = 0.0
-        last_dur = already
-        stalled_s = 0.0
-        reloads = 0
-
-        while not self._stop(eng):
-            if eng.pause_event.is_set():
-                await eng._wait_if_paused()
-            if time.time() > deadline:
-                self._log(eng, "warn", f"{name}学习超时（要求 {fmt_duration(study)}），稍后重试")
-                return False
-            page = await eng._current_page()
-            if page is None:
-                return False
-            st = await eng._eval(page.main_frame, PAGE_STATE_JS, default=None) or {}
-            now = time.time()
-            if isinstance(st, dict) and st.get("errModal"):
-                self._log(eng, "warn", f"页面提示：{short(st.get('errModal'), 90)}")
-                cl = await eng._eval(page.main_frame, ERR_MODAL_HANDLE_JS, default=None)
-                if cl and cl.get("clicked"):
-                    self._log(eng, "info", "已处理提示弹窗，等待页面恢复…")
-                await eng._sleep(2.5)
-                d2 = await self._get_activity(eng, page, token, aid)
-                if d2 is not None:
-                    detail = d2
-                    if activity_finished(detail, act):
-                        return True
-                last_dur = -1.0
-                stalled_s = 0.0
-                continue
-            if now - last_check >= 6.0:
-                last_check = now
-                d2 = await self._get_activity(eng, page, token, aid)
-                if d2 is None and not await _eng_network_ok(eng):
-                    # 断网：等待恢复后再核对，避免把"读不到进度"误当成页面卡住去重载/超时
-                    if not await _eng_wait_network(eng, "学习计时上报中断"):
-                        return False
-                    last_check = 0.0
-                    continue
-                if d2 is not None:
-                    detail = d2
-                    try:
-                        cur_p = max(_num(detail.get("duration"), 0), _num(activity_ext(detail).get("duration"), 0))
-                        if study > 0 and cur_p > 0:
-                            eng.store.set_partial("video", f"ql:{token}:{aid}",
-                                                  str(act.get("title") or name), cur_p, study)
-                    except Exception:
-                        pass
-                    if activity_finished(detail, act):
-                        self._emit_progress(eng, sub_pct=100.0)
-                        self._log(eng, "success", f"{name}学习已达标（{fmt_duration(_num(detail.get('duration'), 0) or study)}）")
-                        return True
-                    cur = _num(detail.get("duration"), 0)
-                    if cur <= last_dur + 0.01:
-                        stalled_s += 6.0
-                    else:
-                        stalled_s = 0.0
-                    last_dur = max(last_dur, cur)
-                    if study > 0:
-                        self._emit_progress(eng, sub_pct=min(100.0, cur / study * 100.0))
-                    if stalled_s >= 36:
-                        reloads += 1
-                        self._log(eng, "warn", "学习进度超过 30 秒未增长（页面可能暂停了计时），重新加载活动页面…")
-                        await self._goto_activity(eng, page, token, aid, force=True)
-                        await eng._sleep(2.0)
-                        stalled_s = 0.0
-                        last_dur = -1.0
-                        if reloads >= 4:
-                            self._log(eng, "warn", "多次重载仍无进度，跳过该活动（稍后重试）")
-                            return False
-            await eng._sleep(1.0)
-        return False
+        already = learned_seconds(detail)
+        target = fmt_duration(study) if study > 0 else "以页面为准"
+        saved = fmt_duration(already) if detail.get("duration") is not None else "未返回"
+        self._log(eng, "info", f"{name}学习要求 {target}，平台已学 {saved}（网页原生计时）")
+        return await self._watch_player(eng, page, token, aid, detail, act, typ)
 
     # ---------- 测试/考试 ----------
     async def _solve_items(self, eng, items) -> dict:
@@ -2157,18 +2053,3 @@ class QlteacherSite:
                 self._log(eng, "info", f"等待在页面中手动完成「{short(title, 30)}」…（完成后自动继续）")
             await eng._sleep(3.0)
         return False
-
-    # ---------------- 注入防后台暂停 ----------------
-    async def _install_guard(self, eng, page):
-        try:
-            ctx = getattr(eng, "_context", None)
-            if ctx is not None and not self._guard_installed:
-                await ctx.add_init_script(VIS_GUARD_JS)
-                self._guard_installed = True
-        except Exception:
-            pass
-        try:
-            if page is not None:
-                await page.evaluate(VIS_GUARD_JS)
-        except Exception:
-            pass
