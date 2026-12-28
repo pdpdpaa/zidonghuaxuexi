@@ -587,7 +587,8 @@ def _safe_name(text: str) -> str:
 def download_update(cu: ComponentUpdate, progress_cb=None, timeout: float = 30.0, data=None) -> Path:
     """下载组件更新包到 数据/更新/下载/，校验大小与 SHA256 后返回路径。
 
-    网络瞬断/5xx/下载不完整/哈希不符会自动重试（最多 3 次），仍失败才报错；不会留下半成品。
+    已下载且校验通过的同一版本包直接复用（不重复联网下载）；
+    网络瞬断/5xx/下载不完整/哈希不符会自动重试（最多 4 次），仍失败才报错；不会留下半成品。
     """
     url = str(cu.url or "")
     expected = str(cu.sha256 or "").lower()
@@ -598,8 +599,26 @@ def download_update(cu: ComponentUpdate, progress_cb=None, timeout: float = 30.0
     dest_dir = _update_dir(data) / "下载"
     dest_dir.mkdir(parents=True, exist_ok=True)
     dest = dest_dir / f"{_safe_name(cu.component)}-{_safe_name(cu.version)}.zip"
+    # 缓存与网络下载执行相同大小限制；错误或损坏的缓存不影响重新下载。
+    if cu.size and cu.size > MAX_PACKAGE_BYTES:
+        raise UpdateError("更新包超过大小上限")
+    try:
+        size = dest.stat().st_size
+        if (dest.is_file() and not dest.is_symlink() and 0 < size <= MAX_PACKAGE_BYTES
+                and (not cu.size or size == cu.size)):
+            with dest.open("rb") as f:
+                cached = f.read(size + 1)
+            if len(cached) == size and hashlib.sha256(cached).hexdigest() == expected:
+                if progress_cb:
+                    try:
+                        progress_cb(1.0)
+                    except Exception:
+                        pass
+                return dest
+    except OSError:
+        pass
     tmp = dest.with_suffix(".zip.part")
-    attempts = 3
+    attempts = 4
     last_err = None
     for attempt in range(attempts):
         got = 0
@@ -613,7 +632,7 @@ def download_update(cu: ComponentUpdate, progress_cb=None, timeout: float = 30.0
             with _http_get(url, timeout) as resp, open(tmp, "wb") as f:
                 total = int(resp.headers.get("Content-Length") or 0) or int(cu.size or 0)
                 while True:
-                    chunk = resp.read(65536)
+                    chunk = resp.read(262144)
                     if not chunk:
                         break
                     got += len(chunk)
@@ -639,13 +658,13 @@ def download_update(cu: ComponentUpdate, progress_cb=None, timeout: float = 30.0
             msg = str(e)
             retryable = ("为空" in msg or "大小与清单不一致" in msg or "校验失败" in msg)
             if attempt + 1 < attempts and retryable:
-                time.sleep(0.6)
+                time.sleep(0.4)
                 continue
             raise
         except Exception as e:
             last_err = e
             if attempt + 1 < attempts:
-                time.sleep(0.6 * (attempt + 1))
+                time.sleep(0.4 * (attempt + 1))
                 continue
             raise UpdateError(f"下载更新包失败：{e}") from e
         finally:

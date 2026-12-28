@@ -24,8 +24,9 @@ from tkinter import messagebox, simpledialog
 
 import customtkinter as ctk
 
-from core import (APP_DISCLAIMER, APP_TITLE, APP_UPDATE_NOTICE, __version__, account as account_mod,
-                  bugreport, config, features, paths, rules as rules_mod, updater)
+from core import (APP_CONTACT, APP_DEV_NOTE, APP_DISCLAIMER, APP_EMAIL, APP_OPEN_SOURCE, APP_REPO_URL,
+                  APP_TITLE, APP_UPDATE_NOTICE, __version__, account as account_mod, bugreport, config, features, paths,
+                  rules as rules_mod, updater)
 from core.engine import LearningEngine, fmt_duration
 from core.smartedu import discover as sm_discover
 from core.smartedu import paths as sm_paths
@@ -1024,7 +1025,7 @@ class App(ctk.CTk):
         self.grid_rowconfigure(1, weight=1)
         self.grid_columnconfigure(0, weight=1)
 
-        # ---------- 顶部（左上角：仅用于学习交流 / 工具名与版本 / 更新提示） ----------
+        # ---------- 顶部（左上角：仅用于学习交流 / 完全开源免费更新+项目地址 / 联系北孟一中 张老师 / 个人开发说明） ----------
         # 左上角原来的蓝色 ▶ 图标已去掉，文字直接从最左侧开始（左移对齐）；
         # 只有「项目地址」「邮箱」这几个小标签可以点一下复制（只复制网址/邮箱本身），其余说明文字不可复制
         header = ctk.CTkFrame(self, fg_color=BG, height=108)
@@ -1036,9 +1037,17 @@ class App(ctk.CTk):
             .pack(side="left")
         ctk.CTkLabel(title_row, text=f"  {APP_TITLE} {__version__}", font=font(12), text_color=MUTED, anchor="w")\
             .pack(side="left", pady=(4, 0), padx=(6, 0))
-        # 第 2 行：更新提示（不可复制）
-        self.notice_row, self.lbl_notice, _lbl_notice_tok = self._header_line(
-            header, 1, APP_UPDATE_NOTICE, "", "#5eead4", font(12, "bold"), pady=(2, 0))
+        # 第 2 行：开源说明（不可复制）+ 项目地址（手型，点一下复制网址）
+        self.open_row, self.lbl_open_source, self.lbl_open_url = self._header_line(
+            header, 1, APP_OPEN_SOURCE, APP_REPO_URL, "#5eead4", font(12, "bold"),
+            pady=(2, 0), on_copy=self._copy_repo_url)
+        # 第 3 行：联系说明（不可复制）+ 邮箱（手型，点一下复制邮箱）
+        self.contact_row, self.lbl_contact, self.lbl_contact_email = self._header_line(
+            header, 2, APP_CONTACT, APP_EMAIL, "#cbd5e1", font(12), pady=(2, 0))
+        # 第 4 行：个人开发说明（不可复制）+ 邮箱（手型，点一下复制邮箱）
+        # （原来的「基本功能 · 适配 v…」那一行已按要求删掉）
+        self.dev_row, self.lbl_dev_note, self.lbl_dev_email = self._header_line(
+            header, 3, APP_DEV_NOTE, APP_EMAIL, "#fbbf24", font(11), pady=(1, 0))
 
         # 右侧一组控件靠右固定：状态徽章自动变宽时只向左占用空白，账号/新账号/检查更新不会左右跳动
         right_box = ctk.CTkFrame(header, fg_color="transparent")
@@ -2418,8 +2427,17 @@ class App(ctk.CTk):
         self._delete_account(cur, confirm=True)
 
     # ============================================================
-    # 复制（邮箱 / 网址小标签）
+    # 检查更新 / 更新包
     # ============================================================
+    def _copy_repo_url(self):
+        try:
+            self.clipboard_clear()
+            self.clipboard_append(APP_REPO_URL)
+            self._append_log("info", f"项目地址已复制到剪贴板：{APP_REPO_URL}")
+            self._flash_status("项目地址已复制", "info")
+        except Exception:
+            pass
+
     def _copy_text_part(self, text: str):
         """点头部「邮箱」小标签：只复制邮箱本身（不带前面的说明文字），底部弹提示、不动状态徽章。"""
         text = str(text or "").strip()
