@@ -156,7 +156,13 @@ VIDEO_DRIVE_JS = (r"""(args) => {
   try {
     if (Math.abs((v.playbackRate || 1) - args.rate) > 0.01) { v.playbackRate = args.rate; changed = true; }
   } catch (e) {}
-  if (!document.hidden && v.paused && !v.ended && !document.querySelector('.ant-modal, [role="dialog"]')) {
+  if (v.paused && !v.ended) {
+    if (document.hidden || [...document.querySelectorAll('.ant-modal, [role="dialog"]')].some(el => el.getClientRects().length)) return {deferred:true};
+    const btn = v.closest('.video-js')?.querySelector('.vjs-big-play-button');
+    if (btn && !btn.disabled && btn.getBoundingClientRect().width && btn.getBoundingClientRect().height) {
+      btn.click();
+      return {ok:true, changed:true, big:true};
+    }
     try {
       const p = v.play();
       if (p && p.catch) p.catch(() => {});
@@ -826,8 +832,8 @@ class StudyEngine:
     def _hold(self, reason: str):
         """暂停等人工处理：不刷新、不切换课程、不驱动播放器；点软件「继续」后返回。"""
         self.log("warn", f"{reason}。已暂停，未自动刷新或切换课程。请处理页面后点软件的「继续」。")
-        self._set_status("已暂停")
         self.set_paused(True)
+        self._set_status("已暂停")
         self._wait_if_paused()
         if not self.stop_event.is_set():
             self._set_status("运行中")
@@ -925,7 +931,7 @@ class StudyEngine:
 
             if not drove and d > 1 and not ended:
                 dr = self._eval(page, VIDEO_DRIVE_JS, {"mute": mute, "rate": PLAY_RATE}, default=None) or {}
-                drove = True
+                drove = bool(dr.get("ok"))
                 if dr.get("changed"):
                     self.log("info", f"已启动网页原生播放（{PLAY_RATE:g}x 静音，仅首次启动，之后由网页自行计时）")
                 st = self._eval(page, STATE_JS) or st
@@ -972,7 +978,7 @@ class StudyEngine:
                             self.log("info", f"平台学时已确认【{cur.title}】达标（{cur.recognized:.2f}/{cur.cap:.2f}），结束当前视频")
                             return {"status": "done", "advance": advance, "last_t": t, "duration": d}
 
-            if ended or (d > 1 and t >= d - 0.3 and t > 0):
+            if ended:
                 self.log("info", f"  网页显示视频已播完（{shorten(res.title, 24)}，总长 {fmt_sec(d)}）")
                 if not self._wait(1.5):
                     return {"status": "stopped", "advance": advance, "last_t": t}
@@ -1075,7 +1081,10 @@ class StudyEngine:
             cands = [r for r in cands if r.resource_id not in skip_res and r.resource_id not in bad_res]
 
             acc = 0.0
-            used = []
+            # 旧版计划仅用于分批选课，不截断视频，也不作为完成凭据。
+            units = max(0.0, ms.cap - ms.recognized) + float(self.settings.get("buffer", 0.1))
+            planned = max(40.0, units * state_mod.load_calibration(self.meta.short_name) * 1.03)
+            self.log("info", f"本批预计观看 {fmt_sec(planned)}，整段播完后按平台学时重新选课")
             attempted = 0
             got_login = False
             confirmed_done = False
@@ -1120,7 +1129,7 @@ class StudyEngine:
                 st = self._eval(page, STATE_JS) or {}
                 t0 = float(st.get("t") or 0)
                 d = float(st.get("d") or 0)
-                if bool(st.get("ended")) or (d > 1 and t0 >= d - 2.5):
+                if bool(st.get("ended")):
                     self.log("info", "该视频此前已看完，跳过")
                     skip_res.add(res.resource_id)
                     continue
@@ -1157,11 +1166,8 @@ class StudyEngine:
                     break
                 if status == "ended":
                     skip_res.add(res.resource_id)
-                    used.append(res)
                 else:
                     self.log("warn", f"  播放未正常完成（{status}），保留进度稍后重试")
-                    if adv > 30:
-                        used.append(res)
                     bad_res.add(res.resource_id)
                     continue
 
@@ -1184,6 +1190,7 @@ class StudyEngine:
                 new_snap = progress_mod.snapshot(self.meta, new_cmap)
                 new_ms = next((s for s in new_snap.states if s.key == ms.key), ms)
                 gained_rec = new_ms.recognized - ms.recognized
+                ms = new_ms
                 snap = new_snap
                 self._emit(snap)
                 self.log("info", f"学时核对：【{ms.title}】已学习 {new_ms.studied:.2f}，已认定 {new_ms.recognized:.2f}/{new_ms.cap:.2f}（本次 +{max(0.0, gained_rec):.2f}）")
@@ -1211,6 +1218,7 @@ class StudyEngine:
                                 break
                             if ms2.recognized - new_ms.recognized > 0.002:
                                 fail_streak = 0
+                                ms = ms2
                                 self.log("info", f"学时核对（延迟入账）：【{ms.title}】已认定 {ms2.recognized:.2f}/{ms2.cap:.2f}")
                                 continue
                         if total_fail >= 8:
@@ -1218,6 +1226,8 @@ class StudyEngine:
                             self._set_status("学时未入账")
                             return "error"
                         bad_res.add(res.resource_id)
+                if acc >= planned * 0.985:
+                    break
 
             if self.stop_event.is_set():
                 return "stopped"
@@ -1240,6 +1250,8 @@ class StudyEngine:
                     self.log("success", f"全部 {snap.overall_cap:g} 学时已认定完成！")
                     self._set_status("已完成")
                     return "completed"
+                continue
+            if acc >= planned * 0.985:
                 continue
             if attempted == 0 and acc <= 0:
                 blocked_modules.add(ms.key)
