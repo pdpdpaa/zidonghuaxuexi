@@ -346,12 +346,15 @@ def sync_progress_from_site(progress, courses=None, complete=None):
     if not isinstance(completed, list):
         completed = []
         progress["completed"] = completed
+    # 只有完整且位置唯一的扫描才能替代本地记录；保留调用者的列表引用。
+    try:
+        keys = {(int(c["page"]), int(c["index"])) for c in courses}
+    except (KeyError, TypeError, ValueError):
+        return False
+    if len(keys) != len(courses) or any(min(k) < 1 for k in keys):
+        return False
+    completed.clear()
     done = set()
-    for c in completed:
-        try:
-            done.add((int(c.get("page", 1)), int(c.get("video", 1))))
-        except Exception:
-            pass
 
     def _key(c):
         return int(c.get("page", 1)), int(c.get("index", 1))
@@ -2128,7 +2131,30 @@ async def study_loop(page, context, progress, stop_signal=None):
                 progress["video"] = v
                 log("已停止，进度与断点已保存，下次运行继续")
                 return
-            elif watched:
+            if watched:
+                # 播完仅触发核对，不以本地时间、播放比例或旧列表判完成。
+                expected = next((c.get('title') for c in saved_courses if (c.get('page'), c.get('index')) == (p, v)), None)
+                confirmed = False
+                for delay in (2, 5, 10):
+                    await asyncio.sleep(delay)
+                    if stop_signal and stop_signal.is_set():
+                        break
+                    try:
+                        await page.goto(COURSE_URL, wait_until='domcontentloaded', timeout=20000)
+                        if not await wait_for_cards(page) or not await goto_page(page, p):
+                            continue
+                        rows, count = await _read_cards_on_current_page(page, p)
+                        if not expected or v > count or rows[v-1]['title'] != expected:
+                            break
+                        if is_studied_status(rows[v-1]['status']):
+                            confirmed = True
+                            break
+                    except Exception as exc:
+                        log(f'核对网站进度失败：{exc}')
+                if not confirmed or (stop_signal and stop_signal.is_set()):
+                    log('网站尚未确认对应课程已学习，保留当前课程，停止切换。')
+                    save_progress(p, v, completed, status='in_progress', last_login=progress.get('last_login_date'), actual_total=progress.get('actual_total'), keep_position=True)
+                    return
                 completed.append({"page": p, "video": v})
                 save_progress(p, v+1, completed, last_login=progress.get("last_login_date"),
                             actual_total=progress.get("actual_total"))

@@ -1,12 +1,15 @@
 # -*- coding: utf-8 -*-
 """自动学习引擎（Playwright + 系统 Edge/Chrome 持久化资料）。
 
-流程：
+原生网页学习模式（不模拟页面隐藏、不强制倍速、不跳播、不主动暂停截断）：
 1. 启动浏览器并打开培训主页；未登录时等待用户在浏览器中手动登录（含勾选协议、滑块验证），程序只检测登录态；
 2. 从培训主页捕获 courses_period 接口（失败则解析卡片文字）得到各课程已学习学时；
-3. 按模块缺口选时长最长的视频，直接进入学习页，静音按 1.0x 只播放凑够学时所需的部分；
-4. 暂停上报 → 回到培训主页核对学时 → 实测校准“每学时需观看多久” → 继续直到 5 个模块全部认定。
+3. 进入学习页后只在首次挂载时启动网页自身播放器（1.0x 静音，之后完全由网页自己播放计时），
+   程序只观察网页原生进度；页面暂停、提示异常/多窗口冲突、进度长时间不变时暂停等人工处理；
+4. 学习过程中定期用平台进度接口核对学时（不刷新/不打断播放页），视频播完再回培训主页核对；
+   某模块学时已认定达标或全部模块完成即停止，否则继续同模块的下一个视频，直到 5 个模块全部认定。
 """
+import json
 import re
 import socket
 import threading
@@ -68,15 +71,6 @@ def network_online(url: str = "", timeout: float = 3.0) -> bool:
 # 注入 JS
 # ============================================================
 
-HIDE_JS = r"""
-(() => {
-  try { Object.defineProperty(document, 'hidden', { get: () => false, configurable: true }); } catch (e) {}
-  try { Object.defineProperty(document, 'visibilityState', { get: () => 'visible', configurable: true }); } catch (e) {}
-  try { Object.defineProperty(document, 'webkitHidden', { get: () => false, configurable: true }); } catch (e) {}
-  try { Object.defineProperty(document, 'webkitVisibilityState', { get: () => 'visible', configurable: true }); } catch (e) {}
-})();
-"""
-
 LOGIN_CHECK_JS = r"""
 () => {
   const vis = (el) => {
@@ -127,56 +121,49 @@ STATE_JS = (r"""() => {
   const v = __pickVideo();
   const body = document.body ? (document.body.innerText || '') : '';
   const url = location.href || '';
+  const errMatch = body.match(/[^\n]{0,40}(?:多个窗口|同一活动[^\n]{0,20}窗口|系统检测到倍速播放|已自动暂停学习|判定为异常|学习记录异常|出错了|网络不稳定|请刷新重试)[^\n]{0,40}/);
   const flags = {
     login: /请先登录|登录后方能学习|登录已失效|重新登录/.test(body) || location.hostname.indexOf('sso.') === 0
            || /\/login|\/sso/i.test(location.pathname + location.search),
     locked: /未解锁|暂未开放|请先完成|非培训面向对象|请报名后再进入学习|需完善个人信息|审核通过后|未到开课时间|培训暂未开始/.test(body),
-    abnormal: /判定为异常/.test(body)
+    abnormal: /判定为异常|学习记录异常/.test(body)
   };
-  if (!v) return { has: false, url: url, title: document.title || '', flags: flags };
-  const d = (typeof v.duration === 'number' && isFinite(v.duration) && v.duration > 0) ? v.duration : 0;
-  return {
-    has: true, t: v.currentTime || 0, d: d, paused: !!v.paused, ended: !!v.ended,
-    ready: v.readyState || 0, rate: v.playbackRate || 1, muted: !!v.muted,
-    seeking: !!v.seeking, url: url, flags: flags,
+  const state = {
+    hidden: !!document.hidden, url: url, title: document.title || '', flags: flags,
+    errText: errMatch ? errMatch[0].replace(/\s+/g, ' ').trim() : '',
+    doneHint: /已达到(?:该活动的)?学习完成标准|学习已完成|已完成学习/.test(body),
     bodyHead: body.replace(/\s+/g, ' ').trim().slice(0, 160)
   };
+  if (!v) return Object.assign({ has: false }, state);
+  const d = (typeof v.duration === 'number' && isFinite(v.duration) && v.duration > 0) ? v.duration : 0;
+  return Object.assign({
+    has: true, t: v.currentTime || 0, d: d, paused: !!v.paused, ended: !!v.ended,
+    ready: v.readyState || 0, rate: v.playbackRate || 1, muted: !!v.muted,
+    seeking: !!v.seeking
+  }, state);
 }""")
 
-ENFORCE_JS = (r"""(args) => {
+# 原生网页学习：只在首次挂载时启动网页自身播放器（1× 静音），之后不强制倍速/重播/暂停。
+# 尊重网页暂停、切后台和用户操作；不跳播、不从头重播。
+VIDEO_DRIVE_JS = (r"""(args) => {
 """ + _PICK_VIDEO + r"""
   const v = __pickVideo();
-  if (!v) return { ok: false };
-  try { if (args.mute) v.muted = true; } catch (e) {}
-  try { if (Math.abs((v.playbackRate || 1) - args.rate) > 0.01) v.playbackRate = args.rate; } catch (e) {}
-  return { ok: true, rate: v.playbackRate || 1, muted: !!v.muted, paused: !!v.paused };
-}""")
-
-PLAY_JS = (r"""(args) => {
-""" + _PICK_VIDEO + r"""
-  const v = __pickVideo();
-  if (!v) return { ok: false };
-  let bigClicked = false;
-  if (args.big) {
-    const btn = document.querySelector('.vjs-big-play-button');
-    if (btn) {
-      const r = btn.getBoundingClientRect();
-      if (r.width > 0 && r.height > 0) { try { btn.click(); bigClicked = true; } catch (e) {} }
-    }
-  }
+  if (!v) return { ok: false, changed: false };
+  let changed = false;
   try {
-    const p = v.play();
-    if (p && p.catch) p.catch(() => {});
+    if (args.mute && !v.muted) { v.muted = true; changed = true; }
   } catch (e) {}
-  return { ok: true, big: bigClicked, paused: !!v.paused };
-}""")
-
-PAUSE_JS = (r"""() => {
-""" + _PICK_VIDEO + r"""
-  const v = __pickVideo();
-  if (!v) return { ok: false };
-  try { v.pause(); } catch (e) {}
-  return { ok: true, t: v.currentTime || 0 };
+  try {
+    if (Math.abs((v.playbackRate || 1) - args.rate) > 0.01) { v.playbackRate = args.rate; changed = true; }
+  } catch (e) {}
+  if (!document.hidden && v.paused && !v.ended && !document.querySelector('.ant-modal, [role="dialog"]')) {
+    try {
+      const p = v.play();
+      if (p && p.catch) p.catch(() => {});
+      changed = true;
+    } catch (e) {}
+  }
+  return { ok: true, changed: changed, paused: !!v.paused };
 }""")
 
 CLICK_TEXT_JS = r"""(args) => {
@@ -286,6 +273,11 @@ class StudyEngine:
         self._log_fp = None
         self._last_pos = {}
         self._last_snapshot = None
+        self._api_url = None
+        # 原生网页学习观察节奏（测试可调小）
+        self.poll_interval = 1.0      # 读取网页播放状态的间隔
+        self.idle_limit = 90.0        # 进度多久无变化判定网页可能暂停/卡顿并暂停等人工
+        self.confirm_interval = 30.0  # 播放中用平台进度接口核对学时的间隔
 
     # ---------- 回调 ----------
     def log(self, level: str, msg: str):
@@ -487,7 +479,6 @@ class StudyEngine:
                     kwargs["channel"] = ch
                 try:
                     ctx = self._pw.chromium.launch_persistent_context(**kwargs)
-                    ctx.add_init_script(HIDE_JS)
                     self._log_safe(f"已启动浏览器：{label}")
                     return ctx
                 except Exception as e:
@@ -614,6 +605,10 @@ class StudyEngine:
                     m = progress_mod.normalize_map(j)
                     if m is not None:
                         got = m
+                        try:
+                            self._api_url = r.url or self._api_url
+                        except Exception:
+                            pass
                         break
                 if got is not None:
                     break
@@ -632,6 +627,10 @@ class StudyEngine:
                                 m = None
                             if m is not None:
                                 got = m
+                                try:
+                                    self._api_url = r.url or self._api_url
+                                except Exception:
+                                    pass
                                 break
                     if got is None:
                         return None, "login"
@@ -820,177 +819,183 @@ class StudyEngine:
             return "locked"
         return "timeout"
 
-    def _pause_video(self, page):
-        self._eval(page, PAUSE_JS, default=None)
+    def _wait_if_paused(self):
+        while self.pause_event.is_set() and not self.stop_event.is_set():
+            time.sleep(0.15)
 
-    # ---------- 播放监控 ----------
-    def _watch(self, page, target_advance: float, res: Resource) -> dict:
-        rate = PLAY_RATE
+    def _hold(self, reason: str):
+        """暂停等人工处理：不刷新、不切换课程、不驱动播放器；点软件「继续」后返回。"""
+        self.log("warn", f"{reason}。已暂停，未自动刷新或切换课程。请处理页面后点软件的「继续」。")
+        self._set_status("已暂停")
+        self.set_paused(True)
+        self._wait_if_paused()
+        if not self.stop_event.is_set():
+            self._set_status("运行中")
+
+    def _fetch_progress_inpage(self, page):
+        """在当前学习页用平台进度接口（页内 fetch，不跳转、不打断播放）读取最新学时。"""
+        url = self._api_url
+        if not url:
+            return None
+        js = r"""(u) => fetch(u, {credentials: 'include'})
+          .then(r => r.text().then(t => ({status: r.status, text: t})))
+          .catch(e => ({error: String(e)}))"""
+        res = self._eval(page, js, url, default=None)
+        if not isinstance(res, dict) or res.get("error"):
+            return None
+        try:
+            j = json.loads(res.get("text") or "")
+        except Exception:
+            return None
+        m = progress_mod.normalize_map(j)
+        if m is None:
+            return None
+        return progress_mod.snapshot(self.meta, m)
+
+    # ---------- 原生播放观察 ----------
+    def _watch(self, page, res: Resource, module_key: str = None) -> dict:
+        """原生网页学习：只观察网页自身播放/计时，不强制倍速、不重播、不暂停、不跳播。
+        返回 status：ended（网页播完）/ done（平台学时已确认本模块达标或全部完成）/
+        stopped / login / locked / stalled / no_video / timeout。"""
         mute = bool(self.settings.get("mute", True))
         wall0 = time.time()
+        held_total = 0.0
         advance = 0.0
         last_t = None
-        last_time = wall0
-        last_move = wall0
-        last_play_try = 0.0
-        played_since_resume = False
-        paused_logged = False
-        last_status_adv = -10.0   # 实时进度显示节流（每 +3 秒刷新一次状态栏）
+        last_change = wall0
+        last_status_adv = -10.0
+        next_confirm = wall0 + self.confirm_interval
+        drove = False
+        started = False
 
         while True:
             if self.stop_event.is_set():
-                self._pause_video(page)
                 return {"status": "stopped", "advance": advance, "last_t": last_t}
             if self.pause_event.is_set():
-                if not paused_logged:
-                    self._pause_video(page)
-                    self._set_status("已暂停")
-                    self.log("info", f"已暂停（当前视频：{shorten(res.title, 22)}，本段已看 +{fmt_sec(advance)}）")
-                    paused_logged = True
-                while self.pause_event.is_set() and not self.stop_event.is_set():
-                    time.sleep(0.15)
+                self._set_status("已暂停")
+                t_hold = time.time()
+                self._wait_if_paused()
+                held_total += time.time() - t_hold
                 if self.stop_event.is_set():
                     return {"status": "stopped", "advance": advance, "last_t": last_t}
-                paused_logged = False
                 self._set_status("运行中")
+                now = time.time()
+                last_change = now
+                next_confirm = now + self.confirm_interval
                 last_t = None
-                last_move = time.time()
-                last_time = time.time()
-                played_since_resume = False
                 last_status_adv = -10.0
+                continue
 
             clicked = self._click_text(page, ["我知道了", "知道了"], modal_only=True)
             if clicked.get("clicked"):
                 self.log("info", f"关闭提示弹窗：{clicked.get('text')}")
-                try:
-                    page.wait_for_timeout(400)
-                except Exception:
-                    time.sleep(0.4)
 
             st = self._eval(page, STATE_JS) or {}
             now = time.time()
-            if not st.get("has"):
-                if now - last_move > 22:
-                    if not self._net_ok():
-                        # 断网时页面/视频加载不出来：等网络恢复后重新判断，而不是判成"没有视频"跳过
-                        t_off = time.time()
-                        if not self._wait_net("视频加载失败"):
-                            return {"status": "stopped", "advance": advance, "last_t": last_t}
-                        wall0 += time.time() - t_off
-                        last_move = time.time()
-                        last_t = None
-                        continue
-                    return {"status": "no_video", "advance": advance, "last_t": last_t}
-                try:
-                    page.wait_for_timeout(500)
-                except Exception:
-                    time.sleep(0.5)
+            if not isinstance(st, dict) or not st.get("has"):
+                if now - last_change > self.idle_limit:
+                    self._hold("暂时无法读取播放页面的视频状态，请检查网页中的播放画面")
+                    last_change = time.time()
+                    continue
+                if not self._wait(self.poll_interval):
+                    return {"status": "stopped", "advance": advance, "last_t": last_t}
                 continue
             flags = st.get("flags") or {}
             if flags.get("login"):
-                self._pause_video(page)
-                return {"status": "login", "advance": advance, "last_t": last_t}
-            if flags.get("abnormal"):
-                self.log("warn", "页面提示：学习记录被判定为异常，请重新学习课程")
+                self._hold("登录状态已失效，请在浏览器中重新登录并返回当前学习页")
+                last_change = time.time()
+                last_t = None
+                continue
+            if flags.get("locked"):
+                self._hold("页面提示该课程暂不可学习（未解锁/未报名/待认证），请在网页中确认")
+                last_change = time.time()
+                continue
+            err_text = str(st.get("errText") or "")
+            if err_text:
+                self._hold(f"页面提示：{shorten(err_text, 70)}")
+                last_change = time.time()
+                last_t = None
+                continue
+
             t = float(st.get("t") or 0)
             d = float(st.get("d") or 0)
             paused = bool(st.get("paused"))
             ended = bool(st.get("ended"))
-            seeking = bool(st.get("seeking"))
+            rate = float(st.get("rate") or 1.0)
 
-            if ended or (d > 1 and t >= d - 0.35 and not paused and t > 0):
-                if last_t is not None and t > last_t:
-                    delta = t - last_t
-                    dt = max(0.05, now - last_time)
-                    if delta <= rate * dt * 1.9 + 3.5:
-                        advance += delta
-                self._pause_video(page)
-                try:
-                    page.wait_for_timeout(1200)
-                except Exception:
-                    time.sleep(1.2)
-                return {"status": "ended", "advance": advance, "last_t": max(last_t or 0, t), "duration": d}
+            if not drove and d > 1 and not ended:
+                dr = self._eval(page, VIDEO_DRIVE_JS, {"mute": mute, "rate": PLAY_RATE}, default=None) or {}
+                drove = True
+                if dr.get("changed"):
+                    self.log("info", f"已启动网页原生播放（{PLAY_RATE:g}x 静音，仅首次启动，之后由网页自行计时）")
+                st = self._eval(page, STATE_JS) or st
+                if isinstance(st, dict) and st.get("has"):
+                    t = float(st.get("t") or 0)
+                    d = float(st.get("d") or 0)
+                    paused = bool(st.get("paused"))
+                    ended = bool(st.get("ended"))
+                    rate = float(st.get("rate") or 1.0)
 
-            if not paused and not seeking:
-                if last_t is not None:
-                    delta = t - last_t
-                    dt = max(0.05, now - last_time)
-                    if delta > 0:
-                        if delta <= rate * dt * 1.9 + 3.5:
-                            advance += delta
-                        # 超过允许速度，判断为续播/拖动跳变，不计入
-                        last_move = now
-                        played_since_resume = True
-                    elif delta < -0.5:
-                        last_move = now
-                last_t = t
-                last_time = now
-                # 实时监测显示：已看 X / 目标 Y（首次满 1 秒后开始，之后约每 3 秒刷新）
-                if advance >= 1.0 and (last_status_adv < 0 or advance - last_status_adv >= 3.0):
-                    last_status_adv = advance
-                    self._set_status(f"播放中：{shorten(res.title, 14)} 已看 {fmt_sec(advance)} / 目标 {fmt_sec(target_advance)}")
-            else:
-                last_time = now
+            if last_t is not None:
+                delta = t - last_t
+                if abs(delta) > 0.04:
+                    last_change = now
+                if delta > 0 and delta <= 12.0 * self.poll_interval + 5.0 and not paused:
+                    advance += delta
+            if not started and (t > 0.5 or (not paused and d > 1)):
+                started = True
+                last_change = now
+            last_t = t
 
-            # 维持倍速/静音
-            self._eval(page, ENFORCE_JS, {"rate": rate, "mute": mute}, default=None)
+            if not paused and t > 0 and rate > 1.25:
+                self._hold(f"检测到网页播放速度为 {rate:g}x，请调回 1x 正常速度")
+                last_t = None
+                last_change = time.time()
+                continue
 
-            if advance >= target_advance:
-                self._pause_video(page)
-                try:
-                    page.wait_for_timeout(1200)
-                except Exception:
-                    time.sleep(1.2)
-                return {"status": "done", "advance": advance, "last_t": last_t}
+            if started and advance >= 1.0 and (last_status_adv < 0 or advance - last_status_adv >= 3.0):
+                last_status_adv = advance
+                self._set_status(f"播放中：{shorten(res.title, 14)} 已看 {fmt_sec(advance)} / 总长 {fmt_sec(d)}（网页原生计时）")
 
-            if paused and not ended:
-                # 主动开始/恢复播放：刚打开页面是暂停态，需尽快点播
-                if now - last_play_try > 2.2:
-                    self._eval(page, PLAY_JS, {"big": (not played_since_resume)}, default=None)
-                    last_play_try = now
-                if now - last_move > 75:
-                    if not self._net_ok():
-                        # 断网：等网络恢复，不把视频标成坏视频、不消耗重试次数
-                        t_off = time.time()
-                        if not self._wait_net("视频播放中断"):
-                            self._pause_video(page)
-                            return {"status": "stopped", "advance": advance, "last_t": last_t}
-                        wall0 += time.time() - t_off
-                        last_t = None
-                        last_move = time.time()
-                        last_time = last_move
-                        last_play_try = 0.0
-                        continue
-                    self._pause_video(page)
-                    return {"status": "stalled", "advance": advance, "last_t": last_t}
-            else:
-                if now - last_move > 80:
-                    if not self._net_ok():
-                        t_off = time.time()
-                        if not self._wait_net("视频播放中断"):
-                            self._pause_video(page)
-                            return {"status": "stopped", "advance": advance, "last_t": last_t}
-                        wall0 += time.time() - t_off
-                        last_t = None
-                        last_move = time.time()
-                        last_time = last_move
-                        last_play_try = 0.0
-                        continue
-                    self._pause_video(page)
-                    return {"status": "stalled", "advance": advance, "last_t": last_t}
+            # 学习中途用平台进度接口核对学时（页内 fetch，不跳转、不打断网页播放）
+            if now >= next_confirm:
+                next_confirm = now + self.confirm_interval
+                snap = self._fetch_progress_inpage(page)
+                if snap is not None:
+                    self._emit(snap)
+                    if snap.complete:
+                        self.log("success", f"平台学时已确认全部 {snap.overall_cap:g} 学时完成（网页原生学习）")
+                        return {"status": "done", "advance": advance, "last_t": t, "duration": d}
+                    if module_key:
+                        cur = next((s for s in snap.states if s.key == module_key), None)
+                        if cur is not None and cur.complete:
+                            self.log("info", f"平台学时已确认【{cur.title}】达标（{cur.recognized:.2f}/{cur.cap:.2f}），结束当前视频")
+                            return {"status": "done", "advance": advance, "last_t": t, "duration": d}
 
-            if now - wall0 > (target_advance / max(rate, 0.5)) * 1.9 + 240:
-                self._pause_video(page)
-                try:
-                    page.wait_for_timeout(800)
-                except Exception:
-                    time.sleep(0.8)
+            if ended or (d > 1 and t >= d - 0.3 and t > 0):
+                self.log("info", f"  网页显示视频已播完（{shorten(res.title, 24)}，总长 {fmt_sec(d)}）")
+                if not self._wait(1.5):
+                    return {"status": "stopped", "advance": advance, "last_t": t}
+                return {"status": "ended", "advance": advance, "last_t": max(last_t or 0.0, t), "duration": d}
+
+            if now - last_change > self.idle_limit:
+                if paused and not ended:
+                    reason = "视频处于暂停状态，网页原生播放已停下"
+                else:
+                    reason = "页面进度长时间未变化，尚未确认完成"
+                self._hold(reason + "，请检查播放/网络状态并在网页中继续播放")
+                last_t = None
+                last_change = time.time()
+                next_confirm = last_change + self.confirm_interval
+                continue
+
+            limit = max(600.0, d * 1.6 + 300.0) if d > 1 else max(600.0, self.idle_limit * 3)
+            if (now - wall0 - held_total) > limit:
+                self.log("warn", "等待视频播放超时，未确认完成")
                 return {"status": "timeout", "advance": advance, "last_t": last_t}
 
-            try:
-                page.wait_for_timeout(650)
-            except Exception:
-                time.sleep(0.65)
+            if not self._wait(self.poll_interval):
+                return {"status": "stopped", "advance": advance, "last_t": last_t}
 
     # ---------- 主循环 ----------
     def _read_progress_retry(self, tries: int = 3):
@@ -1039,12 +1044,7 @@ class StudyEngine:
             self._set_status("已完成")
             return "completed"
 
-        buffer = float(self.settings.get("buffer", 0.10))
-        rate = PLAY_RATE
-        # 上次校准节奏（同一专题本地记忆）：没有则用默认 2700 秒/学时，之后按实测更新
-        sec_per_unit = state_mod.load_calibration(self.meta.short_name)
-        if abs(sec_per_unit - 2700.0) > 1.0:
-            self.log("info", f"沿用上次校准节奏：每 1 学时约需观看 {fmt_sec(sec_per_unit)} 视频内容")
+        self.log("info", "原生网页学习模式：视频由网页自身播放并计时，程序只观察进度；平台确认某模块学时达标即停止该模块。请保持学习页在前台。")
         blocked_modules = set()
         skip_res = set()
         bad_res = set()
@@ -1068,10 +1068,8 @@ class StudyEngine:
                 blocked_modules.add(ms.key)
                 continue
 
-            need_units = max(0.0, ms.cap - ms.recognized) + buffer
-            planned = max(40.0, need_units * sec_per_unit * 1.03)
             self._set_status(f"学习中：{ms.title}")
-            self.log("info", f"—— 模块【{ms.title}】已认定 {ms.recognized:.2f}/{ms.cap:.2f}，本次计划观看约 {fmt_sec(planned)} 视频内容 ——")
+            self.log("info", f"—— 模块【{ms.title}】已认定 {ms.recognized:.2f}/{ms.cap:.2f}，进入网页原生学习（网页自行播放计时，平台确认达标后结束） ——")
 
             cands = sorted(module.resources, key=lambda r: (-r.seconds, r.order))
             cands = [r for r in cands if r.resource_id not in skip_res and r.resource_id not in bad_res]
@@ -1080,12 +1078,11 @@ class StudyEngine:
             used = []
             attempted = 0
             got_login = False
+            confirmed_done = False
 
             for res in cands:
                 if self.stop_event.is_set():
                     return "stopped"
-                if acc >= planned * 0.985:
-                    break
                 course = course_by_id(self.meta, res.course_id)
                 if course is None:
                     bad_res.add(res.resource_id)
@@ -1134,18 +1131,14 @@ class StudyEngine:
                     bad_res.add(res.resource_id)
                     continue
 
-                remaining = max(0.0, d - t0 - 0.8)
-                if d < 1 or remaining < 5:
+                if d < 1:
                     skip_res.add(res.resource_id)
                     continue
-                want = min(remaining, planned - acc)
-                if want < 5:
-                    break
 
                 attempted += 1
                 self._set_status(f"播放中：{shorten(res.title, 18)}")
-                self.log("info", f"▶ 播放：{shorten(res.title, 30)}（总长 {fmt_sec(d)}，从 {fmt_sec(t0)} 开始，计划看 {fmt_sec(want)}，{rate:g}x 静音）")
-                wr = self._watch(page, want, res)
+                self.log("info", f"▶ 进入原生播放：{shorten(res.title, 30)}（总长 {fmt_sec(d)}，从 {fmt_sec(t0)} 开始，{PLAY_RATE:g}x 静音，由网页自行计时）")
+                wr = self._watch(page, res, ms.key)
                 adv = float(wr.get("advance") or 0.0)
                 acc += adv
                 if wr.get("last_t") is not None:
@@ -1159,21 +1152,72 @@ class StudyEngine:
                 if status == "login":
                     got_login = True
                     break
+                if status == "done":
+                    confirmed_done = True
+                    break
                 if status == "ended":
                     skip_res.add(res.resource_id)
-                    self.log("info", f"  视频已播完（本段 +{fmt_sec(adv)}），继续下一段")
-                    continue
-                if status == "done":
                     used.append(res)
-                    self.log("info", f"  本段结束（+{fmt_sec(adv)}，累计 {fmt_sec(acc)}）")
-                    continue
-                if status in ("stalled", "timeout", "no_video", "error"):
-                    self.log("warn", f"  播放未正常完成（{status}），本段 +{fmt_sec(adv)}")
+                else:
+                    self.log("warn", f"  播放未正常完成（{status}），保留进度稍后重试")
                     if adv > 30:
                         used.append(res)
                     bad_res.add(res.resource_id)
                     continue
-                used.append(res)
+
+                # 网页播完后回培训主页核对平台学时（以平台记录为准）
+                self.log("info", "视频已播完，核对平台学时…")
+                new_cmap, pmsg = self._read_progress_retry(2)
+                if new_cmap is None:
+                    if pmsg == "login":
+                        got_login = True
+                        break
+                    if pmsg == "stopped":
+                        return "stopped"
+                    if not self._net_ok():
+                        if not self._wait_net("核对学时失败"):
+                            return "stopped"
+                        new_cmap, pmsg = self._read_progress_retry(2)
+                if new_cmap is None:
+                    self.log("warn", "核对进度失败，稍后重试")
+                    break
+                new_snap = progress_mod.snapshot(self.meta, new_cmap)
+                new_ms = next((s for s in new_snap.states if s.key == ms.key), ms)
+                gained_rec = new_ms.recognized - ms.recognized
+                snap = new_snap
+                self._emit(snap)
+                self.log("info", f"学时核对：【{ms.title}】已学习 {new_ms.studied:.2f}，已认定 {new_ms.recognized:.2f}/{new_ms.cap:.2f}（本次 +{max(0.0, gained_rec):.2f}）")
+                self._log_progress(snap)
+                if snap.complete or new_ms.complete:
+                    confirmed_done = True
+                    break
+                if gained_rec > 0.002:
+                    fail_streak = 0
+                else:
+                    fail_streak += 1
+                    total_fail += 1
+                    self.log("warn", f"该视频播完后平台学时暂未增加（连续 {fail_streak} 次，可能平台延迟入账）")
+                    if fail_streak >= 3:
+                        # 服务端可能有延迟，稍等再回主页刷新一次
+                        self._wait(5.0)
+                        c2, m2 = self._read_progress()
+                        if c2 is not None:
+                            s2 = progress_mod.snapshot(self.meta, c2)
+                            ms2 = next((s for s in s2.states if s.key == ms.key), new_ms)
+                            snap = s2
+                            self._emit(snap)
+                            if snap.complete or ms2.complete:
+                                confirmed_done = True
+                                break
+                            if ms2.recognized - new_ms.recognized > 0.002:
+                                fail_streak = 0
+                                self.log("info", f"学时核对（延迟入账）：【{ms.title}】已认定 {ms2.recognized:.2f}/{ms2.cap:.2f}")
+                                continue
+                        if total_fail >= 8:
+                            self.log("error", "多次观看后平台学时仍未增加，可能账号学习记录受限或平台规则变化，已停止。请在浏览器中检查学习记录。")
+                            self._set_status("学时未入账")
+                            return "error"
+                        bad_res.add(res.resource_id)
 
             if self.stop_event.is_set():
                 return "stopped"
@@ -1185,86 +1229,38 @@ class StudyEngine:
                     snap = progress_mod.snapshot(self.meta, cmap2)
                     self._emit(snap)
                 continue
+            if confirmed_done:
+                # 以平台记录复核一次，再决定是否全部完成/进入下一个模块
+                cmap_d, _md = self._read_progress_retry(2)
+                if cmap_d is not None:
+                    snap = progress_mod.snapshot(self.meta, cmap_d)
+                    self._emit(snap)
+                    self._log_progress(snap)
+                if snap.complete:
+                    self.log("success", f"全部 {snap.overall_cap:g} 学时已认定完成！")
+                    self._set_status("已完成")
+                    return "completed"
+                continue
             if attempted == 0 and acc <= 0:
                 blocked_modules.add(ms.key)
                 self.log("warn", f"模块【{ms.title}】没有可播放的新视频，暂时跳过该模块")
                 continue
 
-            self.log("info", f"本段累计观看约 {fmt_sec(acc)}，暂停上报并核对平台学时…")
-            self._wait(2.0)
-            new_cmap, msg = self._read_progress()
-            if new_cmap is None:
-                if msg == "login":
-                    if not self._wait_for_login():
-                        return "stopped"
-                    continue
-                if msg == "stopped":
-                    return "stopped"
-                if not self._net_ok():
-                    # 断网核对不到学时：等网络恢复再核对，不把已看内容当成"学时未增加"
-                    if not self._wait_net("核对学时失败"):
-                        return "stopped"
-                    continue
-                self.log("warn", "核对进度失败，稍后重试")
-                self._wait(2.0)
-                continue
-            new_snap = progress_mod.snapshot(self.meta, new_cmap)
-            new_ms = next((s for s in new_snap.states if s.key == ms.key), ms)
-            gained_pool = new_ms.raw_credit - ms.raw_credit
-            gained_rec = new_ms.recognized - ms.recognized
-
-            if gained_pool <= 0.002 and acc > 0:
-                # 服务端可能有几秒延迟，再刷新一次
-                self._wait(3.0)
-                cmap2, _ = self._read_progress()
-                if cmap2 is not None:
-                    s2 = progress_mod.snapshot(self.meta, cmap2)
-                    ms2 = next((s for s in s2.states if s.key == ms.key), new_ms)
-                    if ms2.raw_credit - ms.raw_credit > 0.002:
-                        new_snap, new_ms = s2, ms2
-                        gained_pool = new_ms.raw_credit - ms.raw_credit
-                        gained_rec = new_ms.recognized - ms.recognized
-
-            snap = new_snap
-            self._emit(snap)
-            self.log("info", f"学时核对：【{ms.title}】已学习 {new_ms.studied:.2f}，已认定 {new_ms.recognized:.2f}/{new_ms.cap:.2f}（本次 +{max(0.0, gained_rec):.2f}）")
-            self._log_progress(snap)
-
-            if gained_pool > 0.002 and acc > 0:
-                measured = acc / gained_pool
-                measured = max(900.0, min(10800.0, measured))
-                old = sec_per_unit
-                if abs(measured - old) > old * 0.06:
-                    sec_per_unit = round(measured, 1)
-                    self.log("info", f"已校准节奏：每 1 学时约需观看 {fmt_sec(sec_per_unit)} 视频内容")
-                else:
-                    sec_per_unit = round(0.55 * old + 0.45 * measured, 1)
-                # 记住本次校准，下次继续学习沿用
-                state_mod.save_calibration(self.meta.short_name, sec_per_unit, self.meta.train_title)
-                fail_streak = 0
-            else:
-                fail_streak += 1
-                total_fail += 1
-                self.log("warn", f"本次观看 {fmt_sec(acc)} 后平台学时没有增加（连续 {fail_streak} 次）")
-                for r in used:
-                    bad_res.add(r.resource_id)
-                if fail_streak >= 3:
-                    blocked_modules.add(ms.key)
-                    fail_streak = 0
-                    self.log("warn", f"模块【{ms.title}】连续多次未计入学时，暂时跳过该模块")
-                elif not used:
-                    blocked_modules.add(ms.key)
-                    fail_streak = 0
-                if total_fail >= 10:
-                    self.log("error", "多次观看后学时仍未增加，可能账号学习记录受限或平台规则变化，已停止。")
-                    self._set_status("学时未入账")
-                    return "error"
-
-            if snap.complete:
+            # 候选视频都试过仍未达标：刷新一次平台记录，仍未达标则跳过该模块
+            new_cmap, pmsg = self._read_progress_retry(2)
+            if new_cmap is not None:
+                snap = progress_mod.snapshot(self.meta, new_cmap)
                 self._emit(snap)
-                self.log("success", f"全部 {snap.overall_cap:g} 学时已认定完成！")
-                self._set_status("已完成")
-                return "completed"
+                self._log_progress(snap)
+                if snap.complete:
+                    self.log("success", f"全部 {snap.overall_cap:g} 学时已认定完成！")
+                    self._set_status("已完成")
+                    return "completed"
+                ms_now = next((s for s in snap.states if s.key == ms.key), ms)
+                if ms_now.complete:
+                    continue
+            blocked_modules.add(ms.key)
+            self.log("warn", f"模块【{ms.title}】的视频已全部看过，平台学时仍未达标，暂时跳过该模块")
 
         return "stopped"
 
@@ -1313,7 +1309,7 @@ class StudyEngine:
             m = self.meta
             self.log("info", f"专题：{m.train_title}（{m.short_name}）｜网址：{m.train_url}｜"
                              f"{len(m.modules)} 个模块 / {sum(len(x.resources) for x in m.modules)} 个视频 / 共 {m.total_cap:g} 学时")
-            self.log("info", f"教师暑期研修自动学习助手启动（目标：{m.total_cap:g} 学时，按 {PLAY_RATE:g}x 正常速度静音播放，只观看凑够学时所需的部分）")
+            self.log("info", f"教师暑期研修自动学习助手启动（目标：{m.total_cap:g} 学时，原生网页学习：{PLAY_RATE:g}x 静音由网页自身播放计时，平台确认学时达标即止）")
             with sync_playwright() as pw:
                 self._pw = pw
                 if self.stop_event.is_set():

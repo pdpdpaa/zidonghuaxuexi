@@ -220,29 +220,14 @@ class DangjianEngine:
                     total = await self._count_videos(page)
                     scanned = _ds.load_course_list() or []
                     scan_complete = _ds.load_scan_complete()
-                    if total <= 0:
-                        if was_completed:
-                            self._log("warn", "课程清单读取失败，保留上次的完成状态")
-                            result = "completed"
-                            return
-                        self._log("warn", "列表获取失败，使用上次记录")
-                    elif not was_completed:
-                        progress["actual_total"] = total
+                    if total <= 0 or not scanned or not scan_complete or not _ds.sync_progress_from_site(progress, scanned, True):
+                        self._log("warn", "未能完整核对网站课程，本次不确认完成，请稍后重试")
+                        result = "partial"
+                        return
+                    progress["actual_total"] = total
 
                     if was_completed:
-                        if not scanned or total <= 0:
-                            self._log("warn", "课程清单为空，保留原完成状态")
-                            result = "completed"
-                            return
-                        if not scan_complete:
-                            # 扫描不完整时不能据此判断“已完成”或“有新增”，保持原完成状态不动
-                            self._log("warn", "本次课程清单未完整读取，保留上次的完成状态，下次启动再核对新增课程")
-                            progress["course_list"] = prev_courses
-                            progress["scan_complete"] = prev_scan_complete
-                            self._save_progress(progress)
-                            result = "completed"
-                            return
-                        progress["actual_total"] = total
+                        # 此时 completed 已由本次网站完整扫描重建。
                         done_now = {(c.get("page"), c.get("video")) for c in progress.get("completed", [])}
                         missing = [c for c in scanned if (c.get("page"), c.get("index")) not in done_now]
                         if not missing:

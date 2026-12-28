@@ -77,6 +77,11 @@ DEFAULT_RULES = {
     # 新版页面/接口若有变动，优先改这里（重启生效），不用改代码。
     "qlteacher": {
         "url_keywords": ["qlteacher.com"],       # 页面 URL 含这些关键字即识别为本平台
+        # 界面「常用网站」下拉内置选项：初中（cz2026）、小学（xx2026），换年份可在界面改或恢复默认
+        "sites": [
+            {"name": "初中", "url": "https://yxjc.qlteacher.com/project/cz2026/lesson/learn"},
+            {"name": "小学", "url": "https://yxjc.qlteacher.com/project/xx2026/lesson/learn"},
+        ],
         "api_lessons": "/api/lesson/lessons/my?projectId={project_id}",
         "api_learning_url": "/api/lesson/learning/url?projectId={project_id}&lessonId={lesson_id}",
         "api_learning": "/api/learning",         # 播放器接口前缀
@@ -117,14 +122,22 @@ def load_rules() -> dict:
         return copy.deepcopy(DEFAULT_RULES)
 
 
-def ylxue_sites() -> list:
-    """公需课/专业课常用平台列表：[(显示名, 网址), ...]。
-    来源：数据/rules.json 的 ylxue.sites（未填写时用内置默认：昌邑、坊子）。
-    rules.json 里的 sites 是列表会整体覆盖默认值，新增地区请把已有条目一并保留。"""
+DEFAULT_BUILTIN_SITES = {
+    "ylxue": [("昌邑", "http://www.wfgyxx.cn/"), ("坊子", "https://www.fzqwdx.net/")],
+    "qlteacher": [("初中", "https://yxjc.qlteacher.com/project/cz2026/lesson/learn"),
+                  ("小学", "https://yxjc.qlteacher.com/project/xx2026/lesson/learn")],
+}
+
+
+def builtin_sites(mod: str = "ylxue") -> list:
+    """内置常用网站列表：[(显示名, 网址), ...]。
+    来源：数据/rules.json 的 <模块>.sites（未填写时用内置默认值）。
+    rules.json 里的 sites 是列表会整体覆盖默认值，新增地区/项目请把已有条目一并保留。"""
+    mod = str(mod or "ylxue").strip()
     rules = load_rules()
     out = []
     seen = set()
-    raw = ((rules.get("ylxue") or {}).get("sites") or [])
+    raw = ((rules.get(mod) or {}).get("sites") or [])
     if isinstance(raw, dict):
         raw = [{"name": k, "url": v} for k, v in raw.items()]
     if isinstance(raw, list):
@@ -142,5 +155,10 @@ def ylxue_sites() -> list:
             seen.add(key)
             out.append((name or url, url))
     if not out:
-        out = [("昌邑", "http://www.wfgyxx.cn/"), ("坊子", "https://www.fzqwdx.net/")]
+        out = list(DEFAULT_BUILTIN_SITES.get(mod, []))
     return out
+
+
+def ylxue_sites() -> list:
+    """公需课/专业课常用平台列表：[(显示名, 网址), ...]（默认：昌邑、坊子）。"""
+    return builtin_sites("ylxue")
