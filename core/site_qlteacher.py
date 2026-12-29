@@ -286,7 +286,7 @@ def act_is_must(act: dict) -> bool:
     return _int(act.get("mustLearn"), 0) == 1 or act.get("isMustLearn") is True
 
 
-CHAPTER_ROWS_JS = r"""() => {
+CHAPTER_ROWS_JS = r"""(pick) => {
   const visible = e => e.getClientRects().length && getComputedStyle(e).visibility === 'visible';
   const text = e => (e.innerText || '').trim();
   const labels = [...document.querySelectorAll('body *')].filter(e => !e.children.length && visible(e));
@@ -301,7 +301,16 @@ CHAPTER_ROWS_JS = r"""() => {
       if (raw.includes('课程章节') || raw.split('必学').length > 2) break;
       const title = raw.replace(/^必学\s*/, '').replace(/\s*(已完成|未完成|未学习|学习中|进行中)$/, '').trim();
       if (title) {
-        rows.push({title, done:/已完成$/.test(raw)});
+        const name = title.replace(/\s*(?:复习一下|[·•.]?\s*最近学习)$/, '').trim();
+        const done = /(?:已完成|复习一下)$/.test(raw);
+        if (pick && pick.index === rows.length) {
+          if (name !== pick.title || done) return false;
+          const target = [...row.querySelectorAll('*')].find(e => visible(e) && text(e) === name) || row;
+          if (target.closest('[download],a[target="_blank"]')) return false;
+          target.click();
+          return true;
+        }
+        rows.push({title:name, done});
         break;
       }
       row = row.parentElement;
@@ -315,7 +324,8 @@ def chapter_selection(acts, rows, missing=None):
     """按可见必学行匹配；同名条目只在数量一致时按章节顺序配对。"""
     def key(title):
         text = re.sub(r'[\s\u200b\ufeff]+', '', str(title or ''))
-        return re.sub(r'^(?:【课件】|\[课件\])', '', text).replace('《', '').replace('》', '')
+        text = re.sub(r'^(?:必学)?(?:【课件】|\[课件\])', '', text).replace('《', '').replace('》', '')
+        return re.sub(r'\.(?:pptx?|pdf|docx?|rar|zip)$', '', text, flags=re.I)
     groups = {}
     for a in acts:
         groups.setdefault(key(a.get('title') or a.get('name')), []).append(a)
@@ -340,7 +350,7 @@ def chapter_selection(acts, rows, missing=None):
 
 def chapter_candidates(acts, rows):
     """先匹配常规活动，再从资料中补齐明确标记必学的课件。"""
-    base = required_course_activities(acts)
+    base = list({str(a['id']): a for a in required_course_activities(acts)}.values())
     missing = []
     chapter_selection(base, rows, missing)
     if not missing:
@@ -362,6 +372,12 @@ def chapter_candidates(acts, rows):
             a = pool[match.pop()]
             extra.append(dict(a, sessionType='courseware'))
     return base + extra
+
+
+def visible_chapters(rows):
+    return [dict(id=f'row:{i}', title=row['title'], sessionType='chapter',
+                 chapter_index=i, done=bool(row.get('done')))
+            for i, row in enumerate(rows)]
 
 
 def required_course_activities(acts):
@@ -555,108 +571,6 @@ def pick_question_key(groups: dict, t: float, done_keys=()):
         return None
     near.sort(key=lambda x: (x[0], x[1]))
     return near[0][2]
-
-
-def build_video_question_answers(questions: list, attempt: int = 0) -> list:
-    """为视频弹题生成每题要点的选项下标列表。
-
-    平台在 video 弹题数据里直接下发选项 right 标记，优先使用；
-    没有标记或连续提交失败时按 attempt 轮换组合重试。
-    """
-    out = []
-    for q in questions or []:
-        opts = q.get("options") or []
-        n = len(opts)
-        if n == 0:
-            out.append([])
-            continue
-        right_idx = [i for i, o in enumerate(opts) if o.get("right")]
-        if right_idx:
-            if attempt <= 0:
-                out.append(right_idx)
-            else:
-                # 已用 right 标记仍失败：轮换
-                out.append(sorted({(i + attempt) % n for i in right_idx}))
-        else:
-            if _is_multi(q):
-                if attempt % 2 == 0:
-                    out.append(list(range(n)))
-                else:
-                    k = max(1, (attempt // 2) % n)
-                    out.append(list(range(k, n)) if k else list(range(n)))
-            else:
-                out.append([attempt % n])
-    return out
-
-
-def build_test_answers(questions: list, right_map: dict = None, attempt: int = 0, solved_map: dict = None) -> list:
-    """为试卷生成提交答案（answers:[{questionId, answer}]）。
-
-    优先级：上次交卷返还的正确答案 > 题目自带 right 标记 > 题库/AI 等求解结果(solved_map) > 轮换猜测。
-    （right 标记是平台下发的最权威答案，不能被题库/AI 结果覆盖。）
-    """
-    answers = []
-    right_map = right_map or {}
-    solved_map = solved_map or {}
-    for q in questions or []:
-        opts = q.get("options") or []
-        ids = []
-        rm = right_map.get(q.get("id"))
-        if rm:
-            ids = [str(x) for x in rm if x]
-        if not ids:
-            ids = [option_id(o) for o in opts if isinstance(o, dict) and o.get("right")]
-            ids = [x for x in ids if x]
-        if not ids:
-            sm = solved_map.get(q.get("id"))
-            if sm:
-                ids = [str(x) for x in sm if x]
-        if not ids and opts:
-            n = len(opts)
-            if _is_multi(q):
-                if attempt <= 0:
-                    ids = [option_id(o) for o in opts]
-                else:
-                    k = (attempt % n) + 1
-                    ids = [option_id(o) for o in opts[:k]]
-            else:
-                ids = [option_id(opts[attempt % n])]
-            ids = [x for x in ids if x]
-        if ids and q.get("id"):
-            answers.append({"questionId": q.get("id"), "answer": ",".join(ids)})
-    return answers
-
-
-def solve_question_indices(eng, text: str, qtype: str, option_texts: list, ai_errors: list = None):
-    """用本地题库 / OpenAI 兼容 AI 为一道题选答案，返回 (选项下标列表或 None, 来源说明)。
-
-    遵循界面「答题来源」设置：题库优先 + AI兜底 / 仅题库 / 仅AI；AI 未配置完整时自动跳过（不报错、不阻塞）。
-    """
-    from . import quiz as _quiz
-    src = str(((eng.settings or {}) if hasattr(eng, "settings") else {}).get("quiz_source") or "题库优先 + AI兜底")
-    texts = [str(t or "") for t in (option_texts or [])]
-    if not texts:
-        return None, ""
-    opts = [((_quiz.LETTERS[i] if i < len(_quiz.LETTERS) else str(i)), texts[i]) for i in range(len(texts))]
-    if src != "仅AI" and text:
-        try:
-            bank = list(getattr(eng, "_bank", None) or [])
-            m = _quiz.match_bank(text, opts, bank)
-        except Exception:
-            m = None
-        if m and m[0]:
-            return list(m[0]), "题库"
-    if src != "仅题库":
-        s = (getattr(eng, "settings", None) or {})
-        if str(s.get("ai_base_url") or "").strip() and str(s.get("ai_api_key") or "").strip() and str(s.get("ai_model") or "").strip():
-            try:
-                idx = _quiz.ask_ai(s, text, qtype, opts)
-                if idx:
-                    return list(idx), "AI"
-            except Exception as e:
-                if ai_errors is not None:
-                    ai_errors.append(str(e))
-    return None, ""
 
 
 def parse_test_result(payload):
@@ -885,189 +799,6 @@ VIDEO_DRIVE_JS = r"""(args) => {
   }
   return {ok: true, changed: changed};
 }"""
-
-ANSWER_VIDEO_QUESTION_JS = r"""(args) => {
-  const root = (""" + _ACTIVE_QUESTION_JS + r""")();
-  if (!root) return {ok: false, reason: 'no_question'};
-  const items = Array.from(root.querySelectorAll('ul > li'));
-  const answers = args.answers || [];
-  let clicked = 0;
-  items.forEach((li, qi) => {
-    let labels = Array.from(li.querySelectorAll('label')).filter(l => {
-      const p = l.parentElement && l.parentElement.closest ? l.parentElement.closest('label') : null;
-      return !p;
-    });
-    if (!labels.length) labels = Array.from(li.querySelectorAll('.ant-radio-wrapper, .ant-checkbox-wrapper'));
-    const want = (answers[qi] || []).map(Number).filter(i => i >= 0 && i < labels.length);
-    labels.forEach((lab, oi) => {
-      const inp = lab.querySelector("input[type='radio'], input[type='checkbox']");
-      const checked = inp ? !!inp.checked : lab.classList.contains('ant-checkbox-checked') || lab.classList.contains('ant-radio-checked');
-      const wanted = want.includes(oi);
-      if (wanted && !checked) { try { (inp || lab).click(); clicked++; } catch (e) {} }
-      if (!wanted && checked) { try { (inp || lab).click(); } catch (e) {} }
-    });
-  });
-  const btns = Array.from(root.querySelectorAll('button'));
-  const submit = btns.find(b => (b.innerText || '').replace(/\s+/g, '').includes('提交'));
-  if (!submit || submit.disabled || !submit.getClientRects().length || submit.getAttribute('aria-disabled') === 'true' || getComputedStyle(submit).visibility !== 'visible') return {ok:false, submitted:false};
-  try { submit.click(); } catch (e) { return {ok:false, submitted:false}; }
-  return {ok:true, questions:items.length, clicked, submitted:true};
-}"""
-
-
-# ---------- 试卷页面 DOM 兜底：接口没给题目时，从页面读题、点选项、提交 ----------
-_DOM_EXAM_FN = r"""
-  const __vis = (el) => {
-    if (!el) return false;
-    const r = el.getBoundingClientRect();
-    if (r.width < 2 || r.height < 2) return false;
-    const s = getComputedStyle(el);
-    return !(s.display === 'none' || s.visibility === 'hidden' || parseFloat(s.opacity || '1') === 0);
-  };
-  const __clean = (s) => String(s || '').replace(/\s+/g, ' ').trim();
-  const __root = () => {
-    const r = document.querySelector('app-learning-test');
-    return (r && __vis(r)) ? r : document.body;
-  };
-  const __groups = (root) => {
-    const inps = Array.from(root.querySelectorAll("input[type='radio'], input[type='checkbox']"));
-    const labs = [];
-    for (const inp of inps) {
-      const lab = inp.closest('label') || inp.closest('.ant-radio-wrapper, .ant-checkbox-wrapper') || inp.parentElement;
-      if (lab && __vis(lab) && !labs.includes(lab)) labs.push(lab);
-    }
-    if (labs.length < 2) return [];
-    const out = [];
-    const used = new Set();
-    const named = inps.length > 0 && inps.every(x => x.name && String(x.name).trim());
-    if (named) {
-      const names = [];
-      for (const inp of inps) {
-        const nm = String(inp.name);
-        if (!names.includes(nm)) names.push(nm);
-      }
-      for (const nm of names) {
-        const gs = labs.filter(l => {
-          const i = l.querySelector("input[type='radio'], input[type='checkbox']");
-          return i && String(i.name) === nm;
-        });
-        if (gs.length >= 2) { gs.forEach(l => used.add(l)); out.push(gs); }
-      }
-    }
-    for (const lab of labs) {
-      if (used.has(lab)) continue;
-      let holder = lab.parentElement;
-      let guard = 0;
-      while (holder && holder !== root && guard < 6) {
-        const cnt = labs.filter(x => holder.contains(x)).length;
-        if (cnt >= 2) break;
-        holder = holder.parentElement; guard++;
-      }
-      if (!holder) holder = root;
-      const gs = labs.filter(x => holder.contains(x) && !used.has(x));
-      gs.forEach(l => used.add(l));
-      if (gs.length >= 2) out.push(gs);
-    }
-    return out.map(gs => {
-      const items = gs.map(l => ({lab: l, inp: l.querySelector("input[type='radio'], input[type='checkbox']") || l.querySelector('input')}));
-      // 题干通常在题目 <li> 的头部（如 li > div.d-flex > strong(题型) + div(题干)），
-      // 选项 label 的父级只是选项容器，拿它取不到题干，所以优先用包含全部选项的 <li> 作题目容器
-      let holder = gs[0].parentElement || root;
-      try {
-        const li = gs[0].closest ? gs[0].closest('li') : null;
-        if (li && li !== root && li.contains(gs[0]) && gs.every(l => li.contains(l))) holder = li;
-      } catch (e) {}
-      let stem = __clean(holder.innerText || '');
-      // 去掉题型标签（strong 里的 "1、 【多选题】" 之类）
-      for (const s of Array.from(holder.querySelectorAll('strong'))) {
-        if (gs.some(l => l.contains(s))) continue;
-        const t = __clean(s.innerText || '');
-        if (t && t.length <= 30 && /【|题|单选|多选|判断|填空/.test(t)) stem = stem.replace(t, ' ');
-      }
-      for (const l of gs) {
-        const t = __clean(l.innerText || '');
-        if (t) stem = stem.replace(t, ' ');
-      }
-      stem = __clean(stem).replace(/^第?\s*\d+\s*[题\.、．\)）]\s*/, '');
-      // 已完成/已公布答案的页面会在题干后带「【正确答案】:A,B」等，去掉
-      stem = __clean(stem.replace(/【正确答案】[\s\S]*$/, '')).slice(0, 300);
-      const multi = items.some(x => x.inp && String(x.inp.type).toLowerCase() === 'checkbox');
-      return {stem: stem, multi: multi, items: items};
-    });
-  };
-  const __optText = (lab) => {
-    let t = __clean(lab.innerText || '');
-    t = t.replace(/^[A-Ha-h]\s*[\.、．:：\)）]\s*/, '');
-    t = t.replace(/^[A-Ha-h]\s+/, '');
-    return t.slice(0, 200);
-  };
-"""
-
-DOM_EXAM_JS = "() => {\n" + _DOM_EXAM_FN + r"""
-  const root = __root();
-  const gs = __groups(root);
-  return gs.map(g => ({
-    text: g.stem,
-    multi: g.multi,
-    options: g.items.map(it => ({text: __optText(it.lab)}))
-  }));
-}"""
-
-DOM_ANSWER_EXAM_JS = "(args) => {\n" + _DOM_EXAM_FN + r"""
-  const root = __root();
-  const gs = __groups(root);
-  if (!gs.length) return {ok: false, reason: 'no_groups'};
-  const ans = args.answers || [];
-  let clicked = 0;
-  gs.forEach((g, gi) => {
-    const want = (ans[gi] || []).map(Number);
-    g.items.forEach((it, oi) => {
-      const inp = it.inp, lab = it.lab;
-      const checked = inp ? !!inp.checked : false;
-      const wanted = want.includes(oi);
-      if (wanted && !checked) { try { (inp && __vis(inp)) ? inp.click() : lab.click(); clicked++; } catch (e) {} }
-      if (!wanted && checked) { try { (inp && __vis(inp)) ? inp.click() : lab.click(); } catch (e) {} }
-    });
-  });
-  const btns = Array.from(root.querySelectorAll('button, .ant-btn, [role="button"], a')).filter(__vis);
-  const submit = btns.find(b => /交卷|提交答案|提交试卷|提交|完成答题|确定/.test(__clean(b.innerText)));
-  if (submit) { try { submit.click(); } catch (e) {} }
-  return {ok: true, groups: gs.length, clicked: clicked, submitted: !!submit,
-          button: submit ? __clean(submit.innerText).slice(0, 12) : ''};
-}"""
-
-CONFIRM_EXAM_JS = r"""() => {
-  const vis = (el) => {
-    if (!el) return false;
-    const r = el.getBoundingClientRect();
-    if (r.width < 2 || r.height < 2) return false;
-    const s = getComputedStyle(el);
-    return !(s.display === 'none' || s.visibility === 'hidden');
-  };
-  const clean = (s) => String(s || '').replace(/\s+/g, ' ').trim();
-  const panes = Array.from(document.querySelectorAll('.ant-modal, .ant-modal-confirm, .el-message-box, [role="dialog"], .modal')).filter(vis);
-  for (const p of panes) {
-    const b = Array.from(p.querySelectorAll('button')).find(x => /确定|确认|提交|交卷|是/.test(clean(x.innerText)));
-    if (b) { try { b.click(); } catch (e) {} return {clicked: true, text: clean(b.innerText).slice(0, 12)}; }
-  }
-  return {clicked: false};
-}"""
-
-DOM_RETAKE_JS = r"""() => {
-  const vis = (el) => {
-    if (!el) return false;
-    const r = el.getBoundingClientRect();
-    if (r.width < 2 || r.height < 2) return false;
-    const s = getComputedStyle(el);
-    return !(s.display === 'none' || s.visibility === 'hidden');
-  };
-  const clean = (s) => String(s || '').replace(/\s+/g, ' ').trim();
-  const btns = Array.from(document.querySelectorAll('button, .ant-btn, [role="button"], a')).filter(vis);
-  const b = btns.find(x => /重新答题|再答一次|重做|重考|重新测试/.test(clean(x.innerText)));
-  if (b) { try { b.click(); } catch (e) {} return {clicked: true, text: clean(b.innerText).slice(0, 12)}; }
-  return {clicked: false};
-}"""
-
 
 # ============================================================
 # 专用适配
@@ -1455,9 +1186,8 @@ class QlteacherSite:
 
         self._log(eng, "info", "已识别为教师教育网（山东省教师教育网 / 智慧学习平台），启用专用学习流程")
         self._log(eng, "info", f"项目编号：{self.project_id}｜课程页：{short(self.url, 90)}")
-        emode = str(self._opt(eng, 'ql_exam_mode', 'exam_mode', 'auto')).lower()
         self._log(eng, "info", f"学习参数：倍速={_num(eng.settings.get('playback_rate'), 1.0):g}×，静音={bool(eng.settings.get('mute', True))}，"
-                              f"考试处理={'人工完成（遇考试暂停）' if emode == 'manual' else '忽略测试题（不自动作答，看完视频/课件后提醒手动完成）'}，"
+                              "看完视频后请手动完成测试题，"
                               f"自动监测={'开' if self._opt(eng, 'ql_monitor', 'monitor', False) else '关'}")
 
         if not await self._ensure_login(eng, page):
@@ -1627,11 +1357,15 @@ class QlteacherSite:
         self._log(eng, "info", "──────────────────────────────────────────")
         self._log(eng, "info", f"进入课程：{short(name, 60)}（当前状态：{STATUS_CN.get(st, str(st))}）")
 
-        if not self._on_site(page.url or "") or self._is_login_host(page.url or ""):
-            await self._goto_course_page(eng, page)
+        # 相对接口必须在项目站调用，不能在播放器站调用（包括上门课提前返回）。
+        await self._goto_course_page(eng, page)
         if self._is_login_host(page.url or ""):
             if not await self._ensure_login(eng, page):
                 return False
+            await self._goto_course_page(eng, page)
+        if self._stop(eng) or urlparse(page.url or '')[:2] != urlparse(self.url)[:2]:
+            self._log(eng, 'warn', '未返回课程列表站点，未请求学习地址')
+            return False
 
         # 1) 取学习地址
         api_url = self.cfg["api_learning_url"].format(project_id=quote(self.project_id, safe=""), lesson_id=quote(lid, safe=""))
@@ -1671,37 +1405,26 @@ class QlteacherSite:
                 self._log(eng, "warn", "课程数据加载失败（稍后重试）")
             return False
 
-        all_acts = flatten_activities(course)
-        acts = required_course_activities(all_acts)
+        acts = []
         chapter_done = set()
-        if course.get('finished') is not True and (acts or any(
-                act_type(a) in COURSEWARE_TYPES | RESOURCE_TYPES | {'doc', 'document'} for a in all_acts)):
+        if course.get('finished') is not True:
             # 仅在目录页读取，播放期间不扫描、不查清单。资料区也可能带 mustLearn。
             rows = []
-            for attempt in range(4):
+            for attempt in range(17):
                 if self._stop(eng) or page.is_closed():
                     return False
                 rows = await eng._eval(page.main_frame, CHAPTER_ROWS_JS, default=[]) or []
                 if isinstance(rows, list) and rows:
                     break
-                if attempt < 3:
+                if attempt < 16:
                     await eng._sleep(0.5)
             else:
                 self._log(eng, 'warn', '未识别到「课程章节」中的必学标记，不按资料清单启动学习，请检查课程页')
                 return False
-            missing = []
-            acts = chapter_candidates(all_acts, rows)
-            chapter_ids, chapter_done = chapter_selection(acts, rows, missing)
-            for title in missing:
-                self._log(eng, 'warn', f'必学章节未唯一匹配：{title}')
-            if not chapter_ids:
-                self._log(eng, 'warn', '章节必学项与活动清单无法匹配，未打开任何资料')
-                return False
-            if len(chapter_ids) != len(rows):
-                self._log(eng, 'warn', f'章节必学行 {len(rows)} 条，匹配 {len(chapter_ids)} 条，未匹配项请人工核实')
-            self._log(eng, 'info', f'课程章节：匹配必学 {len(chapter_ids)} 项，排除未匹配活动 {len(acts)-len(chapter_ids)} 项')
-            acts = [a for a in acts if str(a['id']) in chapter_ids]
-        target = [a for a in acts if str(a['id']) not in chapter_done and not act_is_done(course, a)]
+            acts = visible_chapters(rows)
+            chapter_done = {a['id'] for a in acts if a['done']}
+            self._log(eng, 'info', f'课程章节：网页必学 {len(acts)} 项，已完成 {len(chapter_done)} 项')
+        target = [a for a in acts if not a['done']]
 
         if not target:
             if course.get("finished") is True:
@@ -1730,7 +1453,6 @@ class QlteacherSite:
         logged_ids = set()
         pending_ids = set()
         done_after = 0
-        last_played_type = None
         skipped_here = 0
         deferred_here = 0
         for i, act in enumerate(target, 1):
@@ -1738,10 +1460,19 @@ class QlteacherSite:
                 break
             if eng.pause_event.is_set():
                 await eng._wait_if_paused()
-            aid = str(act.get("id"))
-            title = act.get("title") or act.get("name") or aid
+            try:
+                opened = await self._open_required_row(eng, page, token, act, course)
+            except Exception as exc:
+                self._log(eng, 'warn', f'打开必学行失败：{type(exc).__name__}')
+                opened = None
+            if not opened:
+                self._log(eng, 'warn', f"必学行未能安全打开，请人工核实：{act['title']}")
+                break
+            act.update(opened)
+            aid = str(act['id'])
+            title = act['title']
             typ = act_type(act)
-            if typ in EXAM_TYPES and defer_exams and str(self._opt(eng, "ql_exam_mode", "exam_mode", "auto")).lower() != "manual":
+            if typ in EXAM_TYPES and defer_exams:
                 # 自动模式：忽略全部测试题，优先看完视频/课件；看完后统一提醒手动完成
                 deferred_here += 1
                 self._register_deferred_exam(token, aid, title)
@@ -1760,9 +1491,6 @@ class QlteacherSite:
             except Exception as e:
                 self._log(eng, "warn", f"活动处理异常（稍后重试）：{type(e).__name__}: {short(str(e), 100)}")
                 ok = False
-            # 跳过的独立测试不改变最后实际播放的活动类型。
-            if ok is not EXAM_SKIPPED:
-                last_played_type = typ
             if ok is EXAM_SKIPPED:
                 if typ not in EXAM_TYPES:
                     self._nonexam_attempted -= 1
@@ -1795,18 +1523,8 @@ class QlteacherSite:
         total_ids = {str(a['id']) for a in target}
         self._log(eng, 'info', f'课程进度（本轮日志）：已学 {len(logged_ids)}/{len(total_ids)} 项，'
                   f'明确完成 {len(logged_ids - pending_ids)} 项，换项待确认 {len(pending_ids)} 项（{short(name, 46)}）')
-        course2 = await self._fetch_course_json(eng, page, token)
-        if course2 is not None:
-            acts2 = flatten_activities(course2)
-            ids = {str(a['id']) for a in acts}
-            plain = [a for a in acts2 if str(a['id']) in ids]
-            done2 = sum(1 for a in plain if str(a['id']) in chapter_done or act_is_done(course2, a))
-            all_done = course2.get("finished") is True
-            self._log(eng, "success" if all_done else "info",
-                      f"平台记录（仅供对照）：必学项已确认 {done2}/{len(plain)}（{short(name, 46)}）")
-            if all_done:
-                self._mark_course(eng, lesson, name)
-        if (last_played_type == "video" and not self._stop(eng)
+        # 整课结果由外层课程列表确认，不用章节行临时 ID 对照平台活动 ID。
+        if (not self._stop(eng)
                 and not page.is_closed() and not eng.pause_event.is_set()):
             await self._goto_course_page(eng, page)
         self._lesson_exams_only = (skipped_here + deferred_here == len(target)
@@ -1833,6 +1551,43 @@ class QlteacherSite:
             eng._emit_stats()
         except Exception:
             pass
+
+    async def _open_required_row(self, eng, page, token, row, course):
+        directory = f'{self._player_origin}/learning/{token}'
+        if self._stop(eng) or page.is_closed() or self._duplicate_player(eng, page, token):
+            return None
+        if page.url.split('?')[0].split('#')[0].rstrip('/') != directory:
+            await self._goto(eng, page, directory)
+        for _ in range(12):
+            if self._stop(eng) or eng.pause_event.is_set() or page.is_closed():
+                return None
+            if page.url.split('?')[0].split('#')[0].rstrip('/') != directory:
+                return None
+            clicked = await page.main_frame.evaluate(CHAPTER_ROWS_JS, {'index':row['chapter_index'], 'title':row['title']})
+            if clicked is True:
+                break
+            await eng._sleep(0.5)
+        else:
+            return None
+        for _ in range(20):
+            if self._stop(eng) or page.is_closed():
+                return None
+            origin, current, path = parse_learning_url(page.url)
+            if origin != self._player_origin or current != token:
+                return None
+            match = re.fullmatch(r'/learning/[^/]+/([\w-]+)/?', path)
+            if match:
+                aid = match.group(1)
+                # 点击后只按网页实际打开的 ID 取类型，不用清单筛选必学行。
+                meta = next((a for a in flatten_activities(course) if str(a['id']) == aid), {})
+                kind = act_type(meta)
+                if kind in RESOURCE_TYPES or (not kind and row['title'].startswith(('【课件】','[课件]'))):
+                    kind = 'courseware'
+                if not kind:
+                    return None
+                return dict(meta, id=aid, title=row['title'], sessionType=kind)
+            await eng._sleep(0.25)
+        return None
 
     # ---------------- 单个活动 ----------------
     async def _study_activity(self, eng, page, token, act, course) -> bool:
@@ -2158,58 +1913,6 @@ class QlteacherSite:
             await eng._sleep(1.0)
         return False
 
-    async def _dismiss_video_question(self, eng, page) -> bool:
-        """弹题缺少数据/多次提交仍不过时，尝试点弹窗内的「关闭/取消/跳过」按钮（找不到返回 False）。"""
-        try:
-            r = await eng._eval(
-                page.main_frame,
-                "() => { const r=document.querySelector('app-learning-video-question'); if(!r) return {ok:true}; "
-                "const b=Array.from(r.querySelectorAll('button')).find(x=>/关闭|取消|跳过/.test(x.innerText||'')); "
-                "if(b){ try{b.click();}catch(e){} return {ok:true, clicked:true}; } "
-                "const x=r.querySelector('.ant-modal-close,[class*=\"close\"]'); "
-                "if(x){ try{x.click();}catch(e){} return {ok:true, clicked:true}; } "
-                "return {ok:false}; }",
-                default=None)
-            return bool(isinstance(r, dict) and r.get("ok"))
-        except Exception:
-            return False
-
-    async def _answer_video_question(self, eng, page, detail, t: float, q_state: dict) -> bool:
-        q_state.setdefault("done", set())
-        if q_state.get('pending_submit'):
-            return False
-        q_state.setdefault("attempts", {})
-        q_state.setdefault("skip", set())
-        q_state.setdefault("last_dismiss", 0.0)
-        skip = q_state["skip"]
-        groups = video_question_groups(detail)
-        if not groups:
-            # 接口没下发题目数据：无法作答，隔 20 秒最多尝试一次关闭弹窗，避免空提交/刷日志
-            if time.time() - q_state["last_dismiss"] > 20:
-                q_state["last_dismiss"] = time.time()
-                if await self._dismiss_video_question(eng, page):
-                    self._log(eng, "warn", "视频弹题缺少题目数据，已尝试关闭弹窗（如仍卡住请人工处理）")
-                else:
-                    self._log(eng, "warn", "视频弹题缺少题目数据且找不到关闭按钮（等待弹窗自动消失或请人工处理）")
-            return False
-        key = pick_question_key(groups, t, q_state["done"] | skip)
-        if key is None:
-            # 该时间点之前的题都处理过了（答过/已跳过），弹窗却还在：只尝试关闭，不再重复提交
-            if time.time() - q_state["last_dismiss"] > 20:
-                q_state["last_dismiss"] = time.time()
-                await self._dismiss_video_question(eng, page)
-            return False
-        qs = groups.get(key) or []
-        attempt = q_state["attempts"].get(key, 0)
-        ans = build_video_question_answers(qs, attempt)
-        res = await eng._eval(page.main_frame, ANSWER_VIDEO_QUESTION_JS, {"answers": ans}, default=None)
-        if not isinstance(res, dict) or not res.get('ok') or not res.get('submitted'):
-            return False
-        q_state['done'].add(key)
-        q_state['pending_submit'] = True
-        self._log(eng, 'info', '已点击视频弹题提交，结果以网页为准')
-        await eng._sleep(1.6)
-        return True
 
     # ---------- 图文/文档/链接（页面自动计时） ----------
     async def _study_timed(self, eng, page, token, aid, detail, act, typ: str) -> bool:
@@ -2245,33 +1948,6 @@ class QlteacherSite:
         return await self._watch_player(eng, page, token, aid, detail, act, typ)
 
     # ---------- 测试/考试 ----------
-    async def _solve_items(self, eng, items) -> dict:
-        """items: [(key(str), text, multi(bool), [选项文字])] → {key: [选项下标]}。
-
-        先用本地题库匹配，再用（已配置的）AI 兜底；都没有结果就返回空，由调用方按 right 标记 / 轮换猜。
-        """
-        solved = {}
-        ai_err = []
-        for key, text, multi, texts in (items or []):
-            if not text or not texts or not any(str(t or "").strip() for t in texts):
-                continue
-            try:
-                idx, src = await asyncio.to_thread(
-                    solve_question_indices, eng, text, "checkbox" if multi else "radio",
-                    [str(t or "") for t in texts], ai_err)
-            except Exception as e:
-                idx, src = None, ""
-                ai_err.append(f"{type(e).__name__}: {e}")
-            if idx:
-                idx = [i for i in idx if isinstance(i, int) and 0 <= i < len(texts)]
-                if idx:
-                    solved[key] = idx
-                    letters = ",".join(chr(65 + i) if i < 26 else str(i) for i in idx)
-                    self._log(eng, "info", f"{src}作答：{short(text, 26)} → {letters}")
-        if ai_err:
-            self._log(eng, "warn", f"AI 作答失败（已跳过，继续用其他方式）：{short(ai_err[0], 80)}")
-        return solved
-
     async def _exam_panel_status(self, eng, page, token, aid):
         status = '未检测到可见题型，可能尚未加载'
         for attempt in range(3):
@@ -2327,69 +2003,8 @@ class QlteacherSite:
 
     async def _study_exam(self, eng, page, token, aid, detail, act) -> bool:
         title = short((detail.get("activity") or {}).get("title") or act.get("title"), 40)
-        mode = str(self._opt(eng, "ql_exam_mode", "exam_mode", "auto")).lower()
-        if mode == "manual":
-            self._log(eng, "info", "按设置「人工完成」：请在浏览器中手动作答，提交后程序自动继续…")
-            return await self._wait_manual_done(eng, page, token, aid, act, title)
-        # 自动模式：直接忽略测试题（不自动作答、不等待），继续视频/课件；看完后统一提醒手动完成
         self._register_deferred_exam(token, aid, title)
         self._log(eng, "info", f"已跳过测试题：{title}")
-        return EXAM_SKIPPED
-
-    async def _study_exam_dom(self, eng, page, token, aid, act, title):
-        """接口没返回题目时的兜底：从页面 DOM 读题 → 题库/AI 作答或轮换猜 → 点选项并提交。
-
-        返回 True/False；页面上也识别不到题目时返回 None（由调用方转人工）。
-        """
-        groups = await eng._eval(page.main_frame, DOM_EXAM_JS, default=None)
-        if not isinstance(groups, list) or not groups:
-            return None
-        groups = [g for g in groups if isinstance(g, dict) and g.get("options")]
-        if not groups:
-            return None
-        self._log(eng, "info", f"接口未返回题目，改为从页面识别题目（DOM 兜底）：共 {len(groups)} 题")
-
-        picked = await self._solve_items(eng, [
-            (str(gi), str(g.get("text") or ""), bool(g.get("multi")),
-             [str(o.get("text") or "") for o in (g.get("options") or []) if isinstance(o, dict)])
-            for gi, g in enumerate(groups)
-        ])
-
-        for attempt in range(1, 4):
-            if self._stop(eng):
-                return False
-            ans = []
-            for gi, g in enumerate(groups):
-                n = max(1, len(g.get("options") or []))
-                if gi in picked:
-                    ans.append(sorted(picked[gi]))
-                elif g.get("multi"):
-                    ans.append(list(range(n)) if attempt == 1 else list(range(max(1, n - (attempt - 1)))))
-                else:
-                    ans.append([(attempt - 1) % n])
-            res = await eng._eval(page.main_frame, DOM_ANSWER_EXAM_JS, {"answers": ans}, default=None)
-            if not isinstance(res, dict) or not res.get("ok"):
-                reason = res.get("reason") if isinstance(res, dict) else "无响应"
-                self._log(eng, "warn", f"页面答题脚本未生效（{short(reason, 50)}），跳过该考试")
-                break
-            self._log(eng, "info", f"已在页面作答并点击「{res.get('button') or '提交'}」（第 {attempt} 次，DOM 兜底）")
-            await eng._sleep(1.2)
-            cf = await eng._eval(page.main_frame, CONFIRM_EXAM_JS, default=None)
-            if isinstance(cf, dict) and cf.get("clicked"):
-                self._log(eng, "info", f"已点击确认弹窗「{short(cf.get('text'), 10)}」")
-            await eng._sleep(1.5)
-            d2 = await self._get_activity(eng, page, token, aid)
-            if d2 is not None and activity_finished(d2, act):
-                self._log(eng, "success", f"测试「{title}」已提交并通过（第 {attempt} 次，DOM 兜底）")
-                return True
-            rt = await eng._eval(page.main_frame, DOM_RETAKE_JS, default=None)
-            if isinstance(rt, dict) and rt.get("clicked"):
-                self._log(eng, "info", f"已点击「{short(rt.get('text'), 10)}」重新作答…")
-                await eng._sleep(1.5)
-            else:
-                await eng._sleep(1.0)
-        self._register_deferred_exam(token, aid, title)
-        self._log(eng, "warn", "测试题页面作答未通过：已忽略，稍后提醒手动完成")
         return EXAM_SKIPPED
 
     async def _wait_manual_done(self, eng, page, token, aid, act, title) -> bool:

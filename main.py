@@ -51,10 +51,7 @@ TOAST_COLORS = {"info": "#1d4ed8", "success": "#15803d", "warn": "#b45309",
                 "error": "#b91c1c", "muted": "#243044"}
 EXAM_OPTIONS = ["自动考试（推荐）", "人工完成（遇考试暂停）"]
 EXAM_VALUES = {"自动考试（推荐）": "auto", "人工完成（遇考试暂停）": "manual"}
-# 教师教育网：自动模式不自动作答任何测试题（忽略测试题，优先看完视频/课件，看完后只提醒手动完成）
-QL_EXAM_OPTIONS = ["忽略测试题（看完后提醒手动完成）", "人工完成（遇考试暂停）"]
-QL_EXAM_VALUES = {QL_EXAM_OPTIONS[0]: "auto", QL_EXAM_OPTIONS[1]: "manual"}
-ALL_EXAM_VALUES = {**EXAM_VALUES, **QL_EXAM_VALUES}
+ALL_EXAM_VALUES = EXAM_VALUES
 # 公需课/专业课学习模式：默认正常原速；可选极速（直接拉到视频结尾，由网站确认是否记完成）
 MODE_NORMAL = "正常模式（按时间原速看完）"
 MODE_FAST = "极速模式（直接拉到视频结尾）"
@@ -1997,13 +1994,14 @@ class App(ctk.CTk):
                 self.exam_frame.grid_remove()
             else:
                 self.exam_frame.grid()
-            # 教师教育网：自动模式改为「忽略测试题（看完后提醒手动完成）」；公需课/专业课仍为「自动考试」
             cur_mode = ALL_EXAM_VALUES.get(self.opt_exam.get(), "auto")
             if key == "qlteacher":
-                self.opt_exam.configure(values=QL_EXAM_OPTIONS)
-                self.opt_exam.set(next((k for k, v in QL_EXAM_VALUES.items() if v == cur_mode), QL_EXAM_OPTIONS[0]))
-                self.lbl_exam.configure(text="测试题处理（不自动作答）")
+                self.opt_exam.grid_remove()
+                self.lbl_exam.grid_configure(columnspan=2)
+                self.lbl_exam.configure(text="看完视频后请手动完成测试题")
             else:
+                self.lbl_exam.grid_configure(columnspan=1)
+                self.opt_exam.grid()
                 self.opt_exam.configure(values=EXAM_OPTIONS)
                 self.opt_exam.set(next((k for k, v in EXAM_VALUES.items() if v == cur_mode), EXAM_OPTIONS[0]))
                 self.lbl_exam.configure(text="考试处理（学完自动考）")
@@ -2088,8 +2086,7 @@ class App(ctk.CTk):
         except Exception:
             pass
         em = str(s.get("ql_exam_mode", "auto") or "auto").lower()
-        em_opts = QL_EXAM_OPTIONS if mod == "qlteacher" else EXAM_OPTIONS
-        em_tbl = QL_EXAM_VALUES if mod == "qlteacher" else EXAM_VALUES
+        em_opts, em_tbl = EXAM_OPTIONS, EXAM_VALUES
         try:
             self.opt_exam.configure(values=em_opts)
         except Exception:
