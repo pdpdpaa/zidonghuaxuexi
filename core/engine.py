@@ -871,11 +871,19 @@ class LearningEngine:
         self._load_bank()
         self.log("info", "程序已启动（仅供学习交流）")
         self.log("info", f"{APP_TITLE} {__version__}｜目标网址：{self.url}")
-        self.log("info", f"运行参数：浏览器={self.settings.get('browser', '自动选择')}，倍速={self.settings.get('playback_rate', 1.0)}×，"
-                        f"静音={bool(self.settings.get('mute', True))}，自动测验={bool(self.settings.get('auto_quiz', True))}，"
-                        f"学习模式={'极速模式' if self.settings.get('fast_finish', False) else '正常模式（按时间原速）'}，"
-                        f"登录方式={self.settings.get('login_mode', '手动登录（推荐·最通用）')}，"
-                        f"考试处理={self.settings.get('ql_exam_mode', 'auto')}")
+        module = str(self.settings.get('module') or 'auto').lower()
+        params = [f"浏览器={self.settings.get('browser', '自动选择')}",
+                  f"登录方式={self.settings.get('login_mode', '手动登录（推荐·最通用）')}"]
+        if module == 'qlteacher':
+            exam = '暂停等待人工完成' if str(self.settings.get('ql_exam_mode')).lower() == 'manual' else '跳过，最后提醒手动完成'
+            params.extend(['教师教育网视频=1.0×原速静音（网页原生计时）', f'独立测试={exam}'])
+        else:
+            params.extend([f"倍速={self.settings.get('playback_rate', 1.0)}×",
+                           f"静音={bool(self.settings.get('mute', True))}",
+                           f"自动测验={bool(self.settings.get('auto_quiz', True))}"])
+            if module == 'ylxue':
+                params.append('学习模式=' + ('极速模式' if self.settings.get('fast_finish', False) else '正常模式（按时间原速）'))
+        self.log('info', '运行参数：' + '，'.join(params))
         if self.runlog is not None and self.runlog.path:
             self.log("info", f"运行日志文件：{self.runlog.relpath()}")
 

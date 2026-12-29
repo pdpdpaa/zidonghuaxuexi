@@ -732,12 +732,43 @@ PAGE_STATE_JS = r"""() => {
     remaining: m ? Number(m[1] || 0) * 3600 + Number(m[2]) * 60 + Number(m[3]) : null,
     hidden: document.hidden, url: location.href, title: document.title,
     hasVideo: !!v, video: vs,
-    replay: Array.from(document.querySelectorAll('button[title="重播"],button[aria-label="重播"]')).some(vis),
+    learnButton: Array.from(document.querySelectorAll('button,a,[role="button"],.ant-btn')).some(e => vis(e) && txt(e) === '点击学习'),
     question: question, modals: modals.slice(0, 4), errModal: errModal,
     bodyLen: bodyText.length,
     doneHint: /已达到该活动的学习完成标准|该活动的学习已完成/.test(bodyText),
     loginHint: /立即登录|扫码登录|手机号登录|账号登录/.test(bodyText) && /登录/.test(document.title || '')
   };
+}"""
+
+CLICK_LEARN_JS = r"""expected => {
+  if (document.hidden || location.origin + location.pathname.replace(/\/$/, '') !== expected) return false;
+  const visible = e => e.checkVisibility({opacityProperty:true, visibilityProperty:true}) && e.getBoundingClientRect().width > 0;
+  const buttons = [...document.querySelectorAll('button,a,[role="button"],.ant-btn')].filter(e =>
+    visible(e) && e.innerText.trim() === '点击学习' && !e.disabled && e.getAttribute('aria-disabled') !== 'true');
+  if (buttons.length !== 1) return false;
+  const b = buttons[0], box = b.closest('.ant-modal,.cdk-overlay-pane,[role="dialog"],.vjs-modal-dialog');
+  if (!box || b.closest('form') || b.target === '_blank' || (b.href && b.href !== location.href)) return false;
+  if (/验证|签到|本人|在场|人脸|监考|考试|答题|登录|签退|打卡|确认身份/.test(box.innerText)) return false;
+  const r = b.getBoundingClientRect();
+  if (!b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))) return false;
+  b.click();
+  return true;
+}"""
+
+# 仅处理普通断点续播；操作前再次核对弹窗全文，避免误点切换后的提示。
+RESUME_VIDEO_JS = r"""() => {
+  const visible = e => e.getClientRects().length && getComputedStyle(e).visibility === 'visible' && getComputedStyle(e).opacity !== '0';
+  const text = e => e.innerText.replace(/\s+/g, '');
+  const videos = [...document.querySelectorAll('video')].filter(visible);
+  if (document.hidden || videos.length !== 1 || !videos[0].paused || videos[0].ended ||
+      [...document.querySelectorAll('app-learning-video-question')].some(visible)) return false;
+  const panes = [...document.querySelectorAll('.ant-modal,.cdk-overlay-pane,[role="dialog"]')].filter(visible);
+  const roots = panes.filter(e => !panes.some(p => p !== e && p.contains(e)));
+  if (roots.length !== 1 || !/^(?:提示)?上次(?:播放|观看)到[:：]?(?:\d{1,3}:)?\d{1,3}:[0-5]\d[，,。]?是否继续(?:播放|观看)[？?]?(?:取消|从头播放)?继续(?:播放|观看)?(?:取消|从头播放)?$/.test(text(roots[0]))) return false;
+  const buttons = [...roots[0].querySelectorAll('button,[role="button"]')].filter(e => visible(e) && !e.disabled && e.getAttribute('aria-disabled') !== 'true' && /^继续(?:播放|观看)?$/.test(text(e)));
+  if (buttons.length !== 1) return false;
+  buttons[0].click();
+  return true;
 }"""
 
 VIDEO_DRIVE_JS = r"""(args) => {
@@ -1796,9 +1827,12 @@ class QlteacherSite:
         last_value = None
         next_log = start
         next_check = start
-        tail_since = None
-        countdown_since = None
-        last_positive = None
+        countdown_visible = False
+        saw_positive = False
+        conflict_checked = False
+        learn_clicked = False
+        initial_zero_logged = False
+        resume_attempted = False
         due = start + max(1, study - learned) if study else start + 90
         last_pct = -1
         started = False
@@ -1828,6 +1862,64 @@ class QlteacherSite:
             t, duration = _num(vid.get("t"), 0), _num(vid.get("d"), 0)
             remaining = st.get("remaining")
             tip = str(st.get("errModal") or "")
+            # 达标瞬间可能同时出现冲突提示。只读核对一次，绝不以进度条或弹窗判定完成。
+            near_target = (st.get('doneHint') or (saw_positive and remaining == 0)
+                           or (study > 0 and t >= study and now >= due)
+                           or (countdown_visible and remaining is None and last_value
+                               and last_value[1] is not None and 0 < last_value[1] <= 2))
+            if (typ == 'video' and self._is_multi_window_tip(tip) and near_target
+                    and not conflict_checked and not st.get('loginHint') and not st.get('question')):
+                conflict_checked = True
+                self._log(eng, 'warn', '临近达标时出现多窗口冲突，仅核对一次当前活动的课程清单')
+                try:
+                    confirmed = await self._confirmed(eng, page, token, aid)
+                except Exception:
+                    confirmed = False
+                if self._stop(eng):
+                    return False
+                if confirmed:
+                    self._emit_progress(eng, sub_pct=100.0)
+                    self._log(eng, 'success', '视频学习已达标（冲突后课程清单已确认），不刷新、不重播')
+                    return True
+            if (typ == 'video' and not conflict_checked and not learn_clicked and st.get('learnButton')
+                    and not (st.get('loginHint') or st.get('hidden') or st.get('question'))
+                    and (not tip or self._is_multi_window_tip(tip))
+                    and not self._duplicate_player(eng, page, token)):
+                expected = f'{self._player_origin}/learning/{token}/{aid}'
+                if await eng._eval(page.main_frame, CLICK_LEARN_JS, expected, default=False):
+                    learn_clicked = started = True
+                    self._log(eng, 'info', '已直接点击「点击学习」，等待网页自动播放')
+                    previous = None
+                    for _ in range(10):
+                        await eng._sleep(1.0)
+                        if self._stop(eng) or page.is_closed():
+                            return False
+                        if eng.pause_event.is_set():
+                            break
+                        sample = await eng._eval(page.main_frame, PAGE_STATE_JS, default=None) or {}
+                        if not sample:
+                            continue
+                        url = urlparse(sample.get('url') or '')
+                        if f'{url.scheme}://{url.netloc}{url.path.rstrip("/")}' != expected:
+                            if not await self._hold_player(eng, '活动页面已变化，请返回原视频'):
+                                return False
+                            break
+                        if sample.get('loginHint') or sample.get('question'):
+                            break
+                        v = sample.get('video') or {}
+                        pos = _num(v.get('t'), 0)
+                        if not sample.get('errModal') and v.get('paused') is False and not v.get('ended'):
+                            if previous is not None and pos > previous:
+                                self._log(eng, 'info', '视频播放位置已前进，继续观察平台记录')
+                                break
+                            previous = pos
+                        else:
+                            previous = None
+                    else:
+                        if not await self._hold_player(eng, '点击学习后未确认视频恢复，请检查当前活动'):
+                            return False
+                    last_change = time.monotonic()
+                    continue
             if tip:
                 reason = "多窗口冲突" if self._is_multi_window_tip(tip) else "页面提示"
                 if not await self._hold_player(eng, f"{reason}（{fmt_duration(t)}）：{short(tip, 90)}"):
@@ -1848,19 +1940,33 @@ class QlteacherSite:
                 await eng._sleep(1.0)
                 continue
 
+            if not st.get("modals"):
+                resume_attempted = False
+            elif (typ == "video" and not resume_attempted and vid.get("paused") and not vid.get("ended")
+                  and not st.get("hidden") and any("上次" in m for m in st["modals"])):
+                resume_attempted = True
+                if await eng._eval(page.main_frame, RESUME_VIDEO_JS, default=False):
+                    self._log(eng, "info", "已点击断点续播，等待播放器恢复")
+                    await eng._sleep(1.0)
+                    continue
+
             # 页面倒计时只用于显示和决定何时核对，不能代替平台的完成状态。
-            timer_over = False
-            if typ == "video":
-                if remaining is not None and remaining > 0:
-                    countdown_since = None
-                    last_positive = (now, remaining)
-                elif last_positive and last_positive[1] <= 5:
-                    seen, seconds = last_positive
-                    timer_over = remaining == 0 or (remaining is None and now >= seen + seconds)
-                    if timer_over:
-                        next_check = now
-                elif countdown_since is None and (remaining == 0 or st.get("doneHint")):
-                    countdown_since = next_check = now
+            # 仅屏蔽首屏占位零值；看到正数后按原版条件复核，不推算倒计时消失时刻。
+            disappeared = countdown_visible and remaining is None and not st.get('hidden') and not st.get('modals')
+            if typ == 'video' and remaining is not None and remaining > 0:
+                saw_positive = countdown_visible = True
+            elif disappeared or remaining == 0:
+                countdown_visible = False
+            if disappeared and now >= next_check:
+                self._log(eng, 'info', '页面倒计时已消失，核实平台是否已记录达标')
+            initializing = (typ == "video" and not saw_positive and now - start < 15
+                            and not st.get("doneHint") and not vid.get("ended")
+                            and (remaining == 0 or (initial_zero_logged and remaining is None)))
+            if initializing:
+                if not initial_zero_logged:
+                    self._log(eng, "info", "视频倒计时初始化中，暂不核对课程清单")
+                    initial_zero_logged = True
+                remaining = None
             value = (int(t), remaining)
             if value != last_value:
                 last_change, last_value = now, value
@@ -1878,40 +1984,15 @@ class QlteacherSite:
                 self._emit_progress(eng, sub_pct=pct)
                 last_pct = pct
 
-            ended = vid.get("ended") or (st.get("replay") and (not vid or vid.get("paused")))
-            # 部分播放器停在末帧却不设置 ended；片尾只触发复核，不能作为完成凭据。
-            tail = typ == "video" and (ended or (
-                duration > 1 and 0 <= duration - t <= 0.5 and
-                (vid.get("paused") or now - last_change >= 5)))
-            if tail and tail_since is None:
-                tail_since = next_check = now
-                self._log(eng, "info", "视频已到片尾，正在复核平台记录…")
-            elif not tail:
-                tail_since = None
-            ready = timer_over or countdown_since is not None or st.get("doneHint") or remaining == 0 or tail or (remaining is None and now >= due)
-            if ready and now >= next_check:
+            ended = vid.get("ended")
+            ready = disappeared or st.get("doneHint") or remaining == 0 or ended or (remaining is None and now >= due)
+            if not initializing and ready and now >= next_check:
+                self._log(eng, "info", f"核对课程清单：{name}，播放位置 {fmt_duration(t)}")
                 if await self._confirmed(eng, page, token, aid):
                     self._emit_progress(eng, sub_pct=100.0)
                     self._log(eng, "success", f"{name}学习已达标（课程清单已确认）")
                     return True
-                if timer_over and remaining is None and countdown_since is None:
-                    # 消失时再采样一次，避免页面重绘导致误切。
-                    countdown_since = now
-                    await eng._sleep(1.0)
-                    continue
-                if timer_over:
-                    # None 表示本轮计时结束、平台待确认；不得写入完成记录。
-                    return None
-                if tail and now - tail_since >= 15:
-                    self._log(eng, "warn", "片尾复核仍未确认达标，不记完成，退出当前播放等待课程清单复查")
-                    return False
-                if countdown_since is not None and now - countdown_since >= 15:
-                    self._log(eng, "warn", "倒计时结束后清单仍未确认，退出当前播放复查；暂不记为完成")
-                    return False
-                next_check = now + (5 if tail else 15 if countdown_since is not None or remaining == 0 or st.get("doneHint") else 60)
-            if tail:
-                await eng._sleep(1.0)
-                continue
+                next_check = now + (15 if ended or remaining == 0 or st.get("doneHint") else 60)
             if now - last_change >= (90 if typ == "video" or remaining is not None else max(180, study + 90)):
                 if not await self._hold_player(eng, "页面进度未变化，尚未确认完成，请检查播放和网络状态"):
                     return False
