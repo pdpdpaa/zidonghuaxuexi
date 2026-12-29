@@ -74,7 +74,9 @@ class ProgressStore:
                 for k in KINDS:
                     if not isinstance(self.data["done"].get(k), dict):
                         self.data["done"][k] = {}
-                if not isinstance(self.data.get("partial"), dict):
+                partial = self.data.get("partial")
+                # 忽略旧版教师教育网的秒级断点，保留已完成记录和其他模块断点。
+                if not isinstance(partial, dict) or str(partial.get("sig", "")).startswith("ql:"):
                     self.data.pop("partial", None)
                 if not isinstance(self.data.get("last_progress"), dict):
                     self.data.pop("last_progress", None)
@@ -103,7 +105,7 @@ class ProgressStore:
 
     def set_partial(self, kind: str, sig: str, label: str, pos: float, total: float = 0.0,
                     min_interval: float = 15.0) -> bool:
-        """记录"当前学到哪"（视频看到第几秒 / 教师教育网已学多少学时等），每秒都会调用但按 min_interval 节流落盘。
+        """记录"当前学到哪"（仅用于需要本地时间断点的模块），每秒都会调用但按 min_interval 节流落盘。
         突然关软件、断网或断电后，下次打开能回显上次的位置并自动按平台记录续学。"""
         now = time.time()
         with self._lock:

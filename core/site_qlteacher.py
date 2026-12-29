@@ -39,7 +39,8 @@ DEFAULT_CFG = {
 
 SKIP_TYPES = {"homework", "assignment"}                 # 作业/任务类，平台自身也会从学习活动里过滤
 COURSEWARE_TYPES = {"courseware", "ppt", "pptx", "pdf", "docx", "slides"}
-TIMED_TYPES = {"teletext", "txt", "text", "doc", "document", "link"} | COURSEWARE_TYPES
+TEXT_TYPES = {"teletext", "txt", "text"}
+TIMED_TYPES = TEXT_TYPES | {"doc", "document", "link"} | COURSEWARE_TYPES
 EXAM_TYPES = {"exam", "test", "testpaper"}
 RESOURCE_TYPES = {"resource"}
 # 测试题已忽略（不自动作答）：继续视频/课件，全部看完后统一提醒手动完成
@@ -283,6 +284,84 @@ def act_is_done(course_data: dict, act: dict) -> bool:
 
 def act_is_must(act: dict) -> bool:
     return _int(act.get("mustLearn"), 0) == 1 or act.get("isMustLearn") is True
+
+
+CHAPTER_ROWS_JS = r"""() => {
+  const visible = e => e.getClientRects().length && getComputedStyle(e).visibility === 'visible';
+  const text = e => (e.innerText || '').trim();
+  const labels = [...document.querySelectorAll('body *')].filter(e => !e.children.length && visible(e));
+  const heading = labels.find(e => text(e) === '课程章节');
+  if (!heading) return [];
+  const rows = [];
+  for (const badge of labels) {
+    if (text(badge) !== '必学' || !(heading.compareDocumentPosition(badge) & 4)) continue;
+    let row = badge.parentElement;
+    while (row && row !== document.body) {
+      const raw = text(row);
+      if (raw.includes('课程章节') || raw.split('必学').length > 2) break;
+      const title = raw.replace(/^必学\s*/, '').replace(/\s*(已完成|未完成|未学习|学习中|进行中)$/, '').trim();
+      if (title) {
+        rows.push({title, done:/已完成$/.test(raw)});
+        break;
+      }
+      row = row.parentElement;
+    }
+  }
+  return rows;
+}"""
+
+
+def chapter_selection(acts, rows, missing=None):
+    """按可见必学行匹配；同名条目只在数量一致时按章节顺序配对。"""
+    def key(title):
+        text = re.sub(r'[\s\u200b\ufeff]+', '', str(title or ''))
+        return re.sub(r'^(?:【课件】|\[课件\])', '', text).replace('《', '').replace('》', '')
+    groups = {}
+    for a in acts:
+        groups.setdefault(key(a.get('title') or a.get('name')), []).append(a)
+    by_title = {}
+    for row in rows:
+        title = key(re.sub(r'\s*(?:复习一下|[·•.]?\s*最近学习)\s*$', '', row.get('title') or ''))
+        if title:
+            by_title.setdefault(title, []).append(row)
+    selected, done = set(), set()
+    for title, matches in by_title.items():
+        candidates = groups.get(title, [])
+        if len(matches) != len(candidates):
+            if missing is not None:
+                missing.extend(short(r['title'], 60) for r in matches)
+            continue
+        for act, row in zip(candidates, matches):
+            selected.add(str(act['id']))
+            if row.get('done'):
+                done.add(str(act['id']))
+    return selected, done
+
+
+def chapter_candidates(acts, rows):
+    """先匹配常规活动，再从资料中补齐明确标记必学的课件。"""
+    base = required_course_activities(acts)
+    missing = []
+    chapter_selection(base, rows, missing)
+    if not missing:
+        return base
+    known = {str(a['id']) for a in base}
+    pool = {}
+    for a in acts:
+        aid = str(a['id'])
+        if aid in known or _int(a.get('learnMode'), 0) == -1:
+            continue
+        if act_type(a) in COURSEWARE_TYPES | RESOURCE_TYPES | {'doc', 'document'}:
+            pool.setdefault(aid, a)
+    extra = []
+    for title in dict.fromkeys(missing):
+        candidates = [a for a in pool.values() if act_type(a) in COURSEWARE_TYPES or
+                      re.match(r'^(?:【课件】|\[课件\])', title) or act_is_must(a)]
+        match, _ = chapter_selection(candidates, [{'title': title}])
+        if len(match) == 1 and missing.count(title) == 1:
+            a = pool[match.pop()]
+            extra.append(dict(a, sessionType='courseware'))
+    return base + extra
 
 
 def required_course_activities(acts):
@@ -672,7 +751,10 @@ EXAM_PANEL_JS = r"""() => {
 COURSEWARE_JS = r"""() => {
   const visible = e => e.getClientRects().length && getComputedStyle(e).visibility === 'visible';
   const root = [...document.querySelectorAll('[data-courseware],.courseware,.document-viewer,.activity-content,.session-content,main,[role=main]')].find(visible);
-  if (!root || document.hidden || [...document.querySelectorAll('[role=dialog],.el-dialog,.ant-modal')].some(visible)) return null;
+  if (document.hidden) return null;
+  const text = document.body?.innerText || '';
+  if (/下载列表/.test(text) && /\.(rar|zip|7z)(?:\s|$)/i.test(text)) return 'archive';
+  if (!root || [...document.querySelectorAll('[role=dialog],.el-dialog,.ant-modal')].some(visible)) return null;
   const inside = e => visible(e) && !e.closest('aside,nav,header,footer,[role=navigation],[class*=resource],[class*=material],[class*=download],[class*=sidebar],[class*=catalog]');
   if ([...root.querySelectorAll('iframe,embed,object,canvas,.pdfViewer')].some(inside)) return 'reading';
   const entries = [...root.querySelectorAll('button,a,[role=button],[data-file-name],.file-name')].filter(inside);
@@ -686,6 +768,16 @@ COURSEWARE_JS = r"""() => {
       /资料|下载/.test(b.title || '') || /资料区|课程资料|拓展资源/.test(root.innerText)) return 'manual';
   b.click();
   return 'opened';
+}"""
+
+_ACTIVE_QUESTION_JS = r"""() => {
+  const visible = el => el.getClientRects().length > 0 &&
+    getComputedStyle(el).visibility === 'visible' && !el.closest('[hidden],[aria-hidden=true]') &&
+    (!el.checkVisibility || el.checkVisibility({opacityProperty:true,visibilityProperty:true}));
+  const root = document.querySelector('app-learning-video-question');
+  if (!root || !visible(root)) return null;
+  const options = root.querySelectorAll('ul > li label,ul > li .ant-radio-wrapper,ul > li .ant-checkbox-wrapper');
+  return [...options].some(el => visible(el) && el.querySelector('input[type=radio],input[type=checkbox]')) ? root : null;
 }"""
 
 PAGE_STATE_JS = r"""() => {
@@ -714,8 +806,7 @@ PAGE_STATE_JS = r"""() => {
       src: String(v.currentSrc || v.src || '').slice(0, 120)
     };
   }
-  const qEl = document.querySelector('app-learning-video-question');
-  const question = !!(qEl && vis(qEl));
+  const question = !!(""" + _ACTIVE_QUESTION_JS + r""")();
   const panes = Array.from(document.querySelectorAll('.ant-modal, .cdk-overlay-pane')).filter(vis);
   const modals = [];
   let errModal = '';
@@ -796,7 +887,7 @@ VIDEO_DRIVE_JS = r"""(args) => {
 }"""
 
 ANSWER_VIDEO_QUESTION_JS = r"""(args) => {
-  const root = document.querySelector('app-learning-video-question');
+  const root = (""" + _ACTIVE_QUESTION_JS + r""")();
   if (!root) return {ok: false, reason: 'no_question'};
   const items = Array.from(root.querySelectorAll('ul > li'));
   const answers = args.answers || [];
@@ -818,8 +909,9 @@ ANSWER_VIDEO_QUESTION_JS = r"""(args) => {
   });
   const btns = Array.from(root.querySelectorAll('button'));
   const submit = btns.find(b => (b.innerText || '').replace(/\s+/g, '').includes('提交'));
-  if (submit) { try { submit.click(); } catch (e) {} }
-  return {ok: true, questions: items.length, clicked: clicked, submitted: !!submit};
+  if (!submit || submit.disabled || !submit.getClientRects().length || submit.getAttribute('aria-disabled') === 'true' || getComputedStyle(submit).visibility !== 'visible') return {ok:false, submitted:false};
+  try { submit.click(); } catch (e) { return {ok:false, submitted:false}; }
+  return {ok:true, questions:items.length, clicked, submitted:true};
 }"""
 
 
@@ -1579,9 +1671,37 @@ class QlteacherSite:
                 self._log(eng, "warn", "课程数据加载失败（稍后重试）")
             return False
 
-        acts = flatten_activities(course)
-        acts = required_course_activities(acts)
-        target = [a for a in acts if not act_is_done(course, a)]
+        all_acts = flatten_activities(course)
+        acts = required_course_activities(all_acts)
+        chapter_done = set()
+        if course.get('finished') is not True and (acts or any(
+                act_type(a) in COURSEWARE_TYPES | RESOURCE_TYPES | {'doc', 'document'} for a in all_acts)):
+            # 仅在目录页读取，播放期间不扫描、不查清单。资料区也可能带 mustLearn。
+            rows = []
+            for attempt in range(4):
+                if self._stop(eng) or page.is_closed():
+                    return False
+                rows = await eng._eval(page.main_frame, CHAPTER_ROWS_JS, default=[]) or []
+                if isinstance(rows, list) and rows:
+                    break
+                if attempt < 3:
+                    await eng._sleep(0.5)
+            else:
+                self._log(eng, 'warn', '未识别到「课程章节」中的必学标记，不按资料清单启动学习，请检查课程页')
+                return False
+            missing = []
+            acts = chapter_candidates(all_acts, rows)
+            chapter_ids, chapter_done = chapter_selection(acts, rows, missing)
+            for title in missing:
+                self._log(eng, 'warn', f'必学章节未唯一匹配：{title}')
+            if not chapter_ids:
+                self._log(eng, 'warn', '章节必学项与活动清单无法匹配，未打开任何资料')
+                return False
+            if len(chapter_ids) != len(rows):
+                self._log(eng, 'warn', f'章节必学行 {len(rows)} 条，匹配 {len(chapter_ids)} 条，未匹配项请人工核实')
+            self._log(eng, 'info', f'课程章节：匹配必学 {len(chapter_ids)} 项，排除未匹配活动 {len(acts)-len(chapter_ids)} 项')
+            acts = [a for a in acts if str(a['id']) in chapter_ids]
+        target = [a for a in acts if str(a['id']) not in chapter_done and not act_is_done(course, a)]
 
         if not target:
             if course.get("finished") is True:
@@ -1606,6 +1726,9 @@ class QlteacherSite:
         self._lesson_ctx = {"name": short(name, 22), "total": len(target), "done": 0, "idx": 0}
         self._emit_progress(eng)
 
+        # 同一次课程内按活动 ID 去重。日志已学与平台认定分开统计。
+        logged_ids = set()
+        pending_ids = set()
         done_after = 0
         last_played_type = None
         skipped_here = 0
@@ -1647,27 +1770,40 @@ class QlteacherSite:
                 if not self._stop(eng):
                     self._log(eng, "info", f"[{i}/{len(target)}] 已跳过该考试，先继续下一项：{short(title, 52)}")
             elif ok:
-                done_after += 1
+                logged_ids.add(aid)
+                pending_ids.discard(aid)
+                done_after = len(logged_ids)
                 self._log(eng, "success", f"[{i}/{len(target)}] 已完成：{short(title, 52)}")
                 self._mark_activity(eng, token, act, title)
                 self._lesson_ctx["done"] = done_after
                 self._emit_progress(eng)
             elif ok is None and not self._stop(eng):
-                self._log(eng, "info", f"[{i}/{len(target)}] 剩余时长已结束，继续下一项，平台记录待确认：{short(title, 52)}")
+                if aid not in logged_ids:
+                    pending_ids.add(aid)
+                    logged_ids.add(aid)
+                done_after = len(logged_ids)
+                self._lesson_ctx['done'] = done_after
+                self._emit_progress(eng)
+                reason = '页面剩余未显示' if typ == 'video' else '已返回课程目录'
+                self._log(eng, "info", f"[{i}/{len(target)}] {reason}，继续下一项，平台记录待确认：{short(title, 52)}")
             elif not self._stop(eng):
                 self._log(eng, "warn", f"[{i}/{len(target)}] 未完成：{short(title, 52)}（将在下一轮重试）")
 
         # 3) 刷新课程状态
         if done_after == 0 and (skipped_here or deferred_here) and not self._stop(eng):
             self._log(eng, "info", f"本课程剩余 {skipped_here + deferred_here} 个测试题已忽略（不自动作答），待视频/课件全部看完后提醒手动完成：{short(name, 46)}")
+        total_ids = {str(a['id']) for a in target}
+        self._log(eng, 'info', f'课程进度（本轮日志）：已学 {len(logged_ids)}/{len(total_ids)} 项，'
+                  f'明确完成 {len(logged_ids - pending_ids)} 项，换项待确认 {len(pending_ids)} 项（{short(name, 46)}）')
         course2 = await self._fetch_course_json(eng, page, token)
         if course2 is not None:
             acts2 = flatten_activities(course2)
-            plain = required_course_activities(acts2)
-            done2 = sum(1 for a in plain if act_is_done(course2, a))
+            ids = {str(a['id']) for a in acts}
+            plain = [a for a in acts2 if str(a['id']) in ids]
+            done2 = sum(1 for a in plain if str(a['id']) in chapter_done or act_is_done(course2, a))
             all_done = course2.get("finished") is True
             self._log(eng, "success" if all_done else "info",
-                      f"课程进度：{done2}/{len(plain)} 个活动已完成（{short(name, 46)}）")
+                      f"平台记录（仅供对照）：必学项已确认 {done2}/{len(plain)}（{short(name, 46)}）")
             if all_done:
                 self._mark_course(eng, lesson, name)
         if (last_played_type == "video" and not self._stop(eng)
@@ -1675,7 +1811,8 @@ class QlteacherSite:
             await self._goto_course_page(eng, page)
         self._lesson_exams_only = (skipped_here + deferred_here == len(target)
                                    and not self._stop(eng) and not page.is_closed())
-        return done_after > 0
+        # 仅换项不代表平台取得新进展，避免触发外层反复重学。
+        return bool(logged_ids - pending_ids)
 
     def _mark_activity(self, eng, token, act, title):
         try:
@@ -1704,14 +1841,21 @@ class QlteacherSite:
         if typ == "video" or typ in TIMED_TYPES:
             # 进入前不发详情请求。只复用当前页面自己加载的这一个活动的响应。
             path = self._learn_api(token, f"/activity/{aid}")
+            while self._duplicate_player(eng, page, token):
+                if not await self._hold_player(eng, '切换活动前发现同一课程的重复页，请关闭重复页'):
+                    return False
             response = None
+            loads = 0
 
             def capture(r):
-                nonlocal response
+                nonlocal response, loads
                 u = urlparse(r.url)
                 if (u.netloc == urlparse(self._player_origin).netloc and u.path == path
                         and r.request.method == "GET" and r.status == 200):
                     response = r
+                    loads += 1
+                    if loads > 1:
+                        self._log(eng, 'warn', f'当前页第 {loads} 次加载同一活动详情（仅观察网页响应）')
 
             page.on("response", capture)
             try:
@@ -1721,23 +1865,40 @@ class QlteacherSite:
                     if response is not None or self._stop(eng):
                         break
                     await eng._sleep(0.25)
+                if self._stop(eng):
+                    return False
+                detail = {"activity": act}
+                if response is not None:
+                    try:
+                        payload = await asyncio.wait_for(response.json(), timeout=4)
+                        if self._api_code(payload) == 200 and isinstance(payload.get("data"), dict):
+                            detail = payload["data"]
+                    except Exception:
+                        self._log(eng, "warn", "未读到页面活动数据，改用页面倒计时和课程清单核对。")
+                if typ in (TEXT_TYPES | COURSEWARE_TYPES) and max(_num(activity_ext(d).get('studyTime'), 0) for d in (detail, {'activity': act})) <= 0:
+                    # 无时长图文和课件共用原生加载流程，不操作附件。
+                    kind = '课件' if typ in COURSEWARE_TYPES else '图文'
+                    if eng.pause_event.is_set():
+                        await eng._wait_if_paused()
+                    if self._stop(eng) or page.is_closed():
+                        return False
+                    course_url = f'{self._player_origin}/learning/{token}'
+                    current = page.url.split('?', 1)[0].split('#', 1)[0].rstrip('/')
+                    if current == f'{course_url}/{aid}':
+                        self._log(eng, 'info', f'无时长{kind}已打开，返回课程目录')
+                        await self._goto(eng, page, course_url)
+                    elif current != course_url:
+                        return False
+                    if self._stop(eng) or page.is_closed() or page.url.split('?', 1)[0].split('#', 1)[0].rstrip('/') != course_url:
+                        return False
+                    return True if activity_finished(detail, act) else None
+                if activity_finished(detail, act):
+                    return True
+                if typ == "video":
+                    return await self._study_video(eng, page, token, aid, detail, act)
+                return await self._study_timed(eng, page, token, aid, detail, act, typ)
             finally:
                 page.remove_listener("response", capture)
-            if self._stop(eng):
-                return False
-            detail = {"activity": act}
-            if response is not None:
-                try:
-                    payload = await asyncio.wait_for(response.json(), timeout=4)
-                    if self._api_code(payload) == 200 and isinstance(payload.get("data"), dict):
-                        detail = payload["data"]
-                except Exception:
-                    self._log(eng, "warn", "未读到页面活动数据，改用页面倒计时和课程清单核对。")
-            if activity_finished(detail, act):
-                return True
-            if typ == "video":
-                return await self._study_video(eng, page, token, aid, detail, act)
-            return await self._study_timed(eng, page, token, aid, detail, act, typ)
 
         detail = await self._get_activity(eng, page, token, aid)
         if detail is None:
@@ -1770,7 +1931,7 @@ class QlteacherSite:
     async def _goto_activity(self, eng, page, token, aid, force: bool = False):
         url = f"{self._player_origin}/learning/{token}/{aid}"
         cur = page.url or ""
-        if not force and cur.startswith(url):
+        if not force and cur.split('?', 1)[0].split('#', 1)[0].rstrip('/') == url:
             return
         await self._goto(eng, page, url)
 
@@ -1781,8 +1942,11 @@ class QlteacherSite:
         return ("多个窗口" in s) or ("同一活动" in s and "窗口" in s)
 
     def _duplicate_player(self, eng, page, token):
+        pages = getattr(getattr(eng, '_context', None), 'pages', ())
+        if not pages:
+            return False
         host = urlparse(self._player_origin).netloc
-        for p in getattr(getattr(eng, "_context", None), "pages", ()):
+        for p in pages:
             if p is page or p.is_closed():
                 continue
             u = urlparse(p.url or "")
@@ -1827,19 +1991,14 @@ class QlteacherSite:
         last_value = None
         next_log = start
         next_check = start
-        countdown_visible = False
         saw_positive = False
-        conflict_checked = False
         learn_clicked = False
         initial_zero_logged = False
         resume_attempted = False
         due = start + max(1, study - learned) if study else start + 90
         last_pct = -1
         started = False
-        q_state = {"done": set(), "attempts": {}}
-        if study > 0 and learned > 0:
-            eng.store.set_partial("video" if typ == "video" else "reading", f"ql:{token}:{aid}",
-                                  str(act.get("title") or name), learned, study)
+        # 教师教育网只记已完成的活动；续播位置完全交给网页，不写本地时间断点。
 
         while not self._stop(eng):
             if eng.pause_event.is_set():
@@ -1849,6 +2008,12 @@ class QlteacherSite:
                     return False
             if page.is_closed():
                 return False
+            # 仅检查本浏览器已知标签，不发请求，不主动关闭其他页面。
+            if self._duplicate_player(eng, page, token):
+                if not await self._hold_player(eng, '播放期间发现同一课程的重复页，请关闭重复页'):
+                    return False
+                last_change = time.monotonic()
+                continue
             st = await eng._eval(page.main_frame, PAGE_STATE_JS, default=None)
             now = time.monotonic()
             if not isinstance(st, dict):
@@ -1862,28 +2027,12 @@ class QlteacherSite:
             t, duration = _num(vid.get("t"), 0), _num(vid.get("d"), 0)
             remaining = st.get("remaining")
             tip = str(st.get("errModal") or "")
-            # 达标瞬间可能同时出现冲突提示。只读核对一次，绝不以进度条或弹窗判定完成。
-            near_target = (st.get('doneHint') or (saw_positive and remaining == 0)
-                           or (study > 0 and t >= study and now >= due)
-                           or (countdown_visible and remaining is None and last_value
-                               and last_value[1] is not None and 0 < last_value[1] <= 2))
-            if (typ == 'video' and self._is_multi_window_tip(tip) and near_target
-                    and not conflict_checked and not st.get('loginHint') and not st.get('question')):
-                conflict_checked = True
-                self._log(eng, 'warn', '临近达标时出现多窗口冲突，仅核对一次当前活动的课程清单')
-                try:
-                    confirmed = await self._confirmed(eng, page, token, aid)
-                except Exception:
-                    confirmed = False
-                if self._stop(eng):
-                    return False
-                if confirmed:
-                    self._emit_progress(eng, sub_pct=100.0)
-                    self._log(eng, 'success', '视频学习已达标（冲突后课程清单已确认），不刷新、不重播')
-                    return True
-            if (typ == 'video' and not conflict_checked and not learn_clicked and st.get('learnButton')
+            if self._is_multi_window_tip(tip):
+                self._log(eng, 'warn', f'平台提示冲突：本次观察 {fmt_duration(now - start)}，'
+                          '当前浏览器未检测到同课程重复页，其他浏览器或设备状态未知')
+            if (typ == 'video' and not learn_clicked and st.get('learnButton')
                     and not (st.get('loginHint') or st.get('hidden') or st.get('question'))
-                    and (not tip or self._is_multi_window_tip(tip))
+                    and not tip
                     and not self._duplicate_player(eng, page, token)):
                 expected = f'{self._player_origin}/learning/{token}/{aid}'
                 if await eng._eval(page.main_frame, CLICK_LEARN_JS, expected, default=False):
@@ -1932,9 +2081,8 @@ class QlteacherSite:
                     return False
                 continue
             if st.get("question"):
-                if video_question_groups(detail):
-                    await self._answer_video_question(eng, page, detail, t, q_state)
-                elif not await self._hold_player(eng, "视频弹题缺少题目数据，请手动处理后继续"):
+                # 题目交给用户处理，不选择、提交、重试或关闭。
+                if not await self._hold_player(eng, "网页显示题目，请手动处理"):
                     return False
                 last_change = time.monotonic()
                 await eng._sleep(1.0)
@@ -1950,15 +2098,8 @@ class QlteacherSite:
                     await eng._sleep(1.0)
                     continue
 
-            # 页面倒计时只用于显示和决定何时核对，不能代替平台的完成状态。
-            # 仅屏蔽首屏占位零值；看到正数后按原版条件复核，不推算倒计时消失时刻。
-            disappeared = countdown_visible and remaining is None and not st.get('hidden') and not st.get('modals')
             if typ == 'video' and remaining is not None and remaining > 0:
-                saw_positive = countdown_visible = True
-            elif disappeared or remaining == 0:
-                countdown_visible = False
-            if disappeared and now >= next_check:
-                self._log(eng, 'info', '页面倒计时已消失，核实平台是否已记录达标')
+                saw_positive = True
             initializing = (typ == "video" and not saw_positive and now - start < 15
                             and not st.get("doneHint") and not vid.get("ended")
                             and (remaining == 0 or (initial_zero_logged and remaining is None)))
@@ -1973,7 +2114,13 @@ class QlteacherSite:
             if now >= next_log and (duration or remaining is not None):
                 pos = f"播放位置 {fmt_duration(t)} / {fmt_duration(duration)}" if duration else name
                 left = fmt_duration(remaining) if remaining is not None else "未显示"
+                if typ == "video" and remaining is None and (initializing or (not saw_positive and now - start < 15)):
+                    left = "初始化中"
+                elif typ == "video" and remaining is None and not saw_positive and (vid.get('paused') or vid.get('ended')):
+                    left = "播放器已停止，未取得倒计时"
                 self._log(eng, "info", f"{pos}，页面剩余 {left}")
+                if typ == "video" and left == "未显示":
+                    return None  # 仅按本次日志换项，不重读页面，整课统一核对。
                 next_log = now + 60
             if study > 0 and remaining is not None:
                 pct = (study - remaining) * 100 / study
@@ -1985,9 +2132,13 @@ class QlteacherSite:
                 last_pct = pct
 
             ended = vid.get("ended")
-            ready = disappeared or st.get("doneHint") or remaining == 0 or ended or (remaining is None and now >= due)
-            if not initializing and ready and now >= next_check:
-                self._log(eng, "info", f"核对课程清单：{name}，播放位置 {fmt_duration(t)}")
+            ready = st.get("doneHint") or remaining == 0 or ended or (remaining is None and now >= due)
+            if typ == 'video' and st.get('doneHint'):
+                self._emit_progress(eng, sub_pct=100.0)
+                self._log(eng, 'success', '网页已提示视频学习达标')
+                return True
+            if typ != 'video' and not initializing and ready and now >= next_check:
+                self._log(eng, "info", '核对课程清单：' + ('课件' if typ in COURSEWARE_TYPES else name))
                 if await self._confirmed(eng, page, token, aid):
                     self._emit_progress(eng, sub_pct=100.0)
                     self._log(eng, "success", f"{name}学习已达标（课程清单已确认）")
@@ -2025,6 +2176,8 @@ class QlteacherSite:
 
     async def _answer_video_question(self, eng, page, detail, t: float, q_state: dict) -> bool:
         q_state.setdefault("done", set())
+        if q_state.get('pending_submit'):
+            return False
         q_state.setdefault("attempts", {})
         q_state.setdefault("skip", set())
         q_state.setdefault("last_dismiss", 0.0)
@@ -2050,25 +2203,13 @@ class QlteacherSite:
         attempt = q_state["attempts"].get(key, 0)
         ans = build_video_question_answers(qs, attempt)
         res = await eng._eval(page.main_frame, ANSWER_VIDEO_QUESTION_JS, {"answers": ans}, default=None)
-        if not isinstance(res, dict) or not res.get("ok"):
+        if not isinstance(res, dict) or not res.get('ok') or not res.get('submitted'):
             return False
-        q_state["attempts"][key] = attempt + 1
+        q_state['done'].add(key)
+        q_state['pending_submit'] = True
+        self._log(eng, 'info', '已点击视频弹题提交，结果以网页为准')
         await eng._sleep(1.6)
-        still = await eng._eval(page.main_frame, "() => !!document.querySelector('app-learning-video-question')", default=False)
-        if not still:
-            q_state["done"].add(key)
-            self._log(eng, "success", f"视频弹题已自动作答并提交（{len(qs)} 题，弹题时间点 {key}s）")
-            return True
-        if attempt >= 2:
-            # 连续 3 次未通过：标记跳过并尝试关掉弹窗，避免对同一题无限重复提交
-            skip.add(key)
-            q_state["last_dismiss"] = time.time()
-            ok_close = await self._dismiss_video_question(eng, page)
-            self._log(eng, "warn", "视频弹题连续 3 次提交未通过，" +
-                      ("已尝试关闭弹窗继续学习（如仍卡住请人工处理）" if ok_close else "且找不到关闭按钮（如仍卡住请人工处理）"))
-            return False
-        self._log(eng, "warn", f"视频弹题提交后仍未通过，重试（第 {attempt + 1} 次）")
-        return False
+        return True
 
     # ---------- 图文/文档/链接（页面自动计时） ----------
     async def _study_timed(self, eng, page, token, aid, detail, act, typ: str) -> bool:
