@@ -121,6 +121,9 @@ def _clear_pycache(base: Path) -> None:
 
 
 def _emergency_rollback(root: Path, data: Path) -> bool:
+    # 即使更新模块导入失败，独立应急逻辑也不能改写开发源码。
+    if (root / ".git").exists():
+        return False
     try:
         return _recover_batch(root, data)
     except Exception:

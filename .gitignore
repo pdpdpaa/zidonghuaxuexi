@@ -30,3 +30,11 @@ release/keys*.7z
 # 离线整包/临时解压产物（不随源码入库）
 /ZidongXueXi_v*/
 /自动学习更新版.zip
+
+# 本机打包产物与运行调试备份（体积大、含个人数据，不随源码入库）
+/发布/
+/.workbuddy/backup/
+/smartedu-autowatch/
+/JXCheck*.zip
+/JXCheck*.cmd
+/JXCheck-*.txt

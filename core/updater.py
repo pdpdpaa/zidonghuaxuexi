@@ -136,6 +136,16 @@ def _root(root=None) -> Path:
     return Path(root) if root is not None else paths.app_dir()
 
 
+def is_development_tree(root=None) -> bool:
+    """只检查程序根目录；兼容 Git 工作树的 .git 文件，不误判仓库内的独立安装包。"""
+    return (_root(root) / ".git").exists()
+
+
+def _require_install_tree(root=None):
+    if is_development_tree(root):
+        raise UpdateError("开发目录已保护，请在独立安装目录中更新或回滚。")
+
+
 def _data(data=None) -> Path:
     return Path(data) if data is not None else paths.data_dir()
 
@@ -964,6 +974,7 @@ def _rollback_backups(backups, root: Path, data: Path, action: str, *,
 # ------------------------------------------------------------------
 def _apply_one(package_path, expected_version=None, expected_component=None, root=None, data=None,
                batch_id: str = "", write_health: bool = True) -> dict:
+    _require_install_tree(root)
     pkg = Path(package_path)
     root_p, data_p = _root(root), _data(data)
     if not pkg.is_file():
@@ -1209,6 +1220,7 @@ def _apply_one(package_path, expected_version=None, expected_component=None, roo
 
 def apply_package(package_path, expected_version=None, expected_component=None, root=None, data=None) -> dict:
     """应用单个更新包（本地导入或单组件安装）。成功后写启动健康检查记录，需重启时由 bootstrap 验证。"""
+    _require_install_tree(root)
     _require_idle_update(_data(data))
     res = _apply_one(package_path, expected_version, expected_component, root, data, write_health=True)
     res["version"] = current_version(root)
@@ -1220,6 +1232,7 @@ def apply_batch(tasks, root=None, data=None) -> dict:
     if not tasks:
         raise UpdateError("没有可安装的更新")
     root_p, data_p = _root(root), _data(data)
+    _require_install_tree(root_p)
     _require_idle_update(data_p)
     batch = f"batch_{time.strftime('%Y%m%d_%H%M%S')}_{os.getpid()}_{time.time_ns()}"
     results = []
@@ -1454,6 +1467,8 @@ def confirm_boot(root=None, data=None) -> bool:
 
 def rollback_failed_boot(root=None, data=None) -> bool:
     """更新后启动失败时回滚健康检查记录里的全部备份。"""
+    if is_development_tree(root):
+        return False
     root_p, data_p = _root(root), _data(data)
     h = load_health(data_p)
     if not h or _already_confirmed(h, data_p):
@@ -1483,8 +1498,10 @@ def prepare_boot(root=None, data=None) -> dict:
 
     返回 {"rolled_back": bool, "pending": bool}。
     """
-    root_p, data_p = _root(root), _data(data)
     res = {"rolled_back": False, "pending": False}
+    if is_development_tree(root):
+        return res
+    root_p, data_p = _root(root), _data(data)
     # 启动时兜底清理上次更新残留的暂存目录（偶发文件占用导致 rmtree 静默失败）
     try:
         shutil.rmtree(_update_dir(data_p) / "暂存", ignore_errors=True)
@@ -1581,6 +1598,7 @@ def prepare_boot(root=None, data=None) -> dict:
 
 def rollback_last(root=None, data=None) -> dict:
     """撤销最近一批已应用的更新（恢复程序文件、组件版本与规则备份）。"""
+    _require_install_tree(root)
     root_p, data_p = _root(root), _data(data)
     state = load_state(data_p)
     applied = list(state.get("applied") or [])

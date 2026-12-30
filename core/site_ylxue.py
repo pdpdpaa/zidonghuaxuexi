@@ -244,7 +244,13 @@ JS_CENTER_CARDS = (r"""(args) => {
       title = m ? __clean(m[1]) : ctext.slice(0, 50);
     }
     const pm = ctext.match(/学习进度[：:\s]*([\d.]+)\s*%/);
-    const pct = pm ? Math.round(parseFloat(pm[1])) : null;
+    let pct = pm ? Math.round(parseFloat(pm[1])) : null;
+    if (pct === null) {
+      // 兜底：新版卡片进度条是 .progress > .fill（style="width:100%"），没有 .el-progress
+      const fillEl = card.querySelector('.progress .fill');
+      const wm = fillEl ? String(fillEl.getAttribute('style') || '').match(/width\s*:\s*([\d.]+)\s*%/) : null;
+      if (wm) pct = Math.round(parseFloat(wm[1]));
+    }
     const btns = Array.from(card.querySelectorAll('button, a, [role="button"]')).filter(__vis).map(b => __clean(b.innerText || ''));
     const em = ctext.match(/是否考试[：:\s]*(需考试|免考试|无需考试|不需要考试)/);
     const rm = ctext.match(/考试结果[：:\s]*(不合格|未合格|未通过|未考试|合格|通过)/);
@@ -485,6 +491,12 @@ JS_COURSE_CARDS = (r"""() => {
       const v = progEl.getAttribute('aria-valuenow');
       if (v !== null && v !== '' && !isNaN(parseInt(v, 10))) pct = parseInt(v, 10);
     }
+    if (pct < 0) {
+      // 兜底：新版课程卡片进度条是 .progress > .fill（style="width:100%"），没有 .el-progress
+      const fillEl = el.querySelector('.progress .fill');
+      const wm = fillEl ? String(fillEl.getAttribute('style') || '').match(/width\s*:\s*([\d.]+)\s*%/) : null;
+      if (wm) pct = Math.round(parseFloat(wm[1]));
+    }
     const text = __clean(el.innerText || '');
     if (pct < 0) {
       const m = text.match(/([\d.]+)\s*%/);
@@ -678,7 +690,7 @@ JS_CLOSE_NOTICE = r"""(args) => {
   const texts = args.texts || [];
   const body = (document.body ? (document.body.innerText || '') : '');
   // 只处理真正的提示弹窗（跨站 iframe 有时 url 为空，不能只靠 url 判断）
-  const isNotice = /温馨提示|我知道了|notice\/pop/i.test(body + ' ' + location.href);
+  const isNotice = /温馨提示|通知公告|我知道了|notice\/pop/i.test(body + ' ' + location.href);
   if (!isNotice) return {clicked: false};
   for (const el of document.querySelectorAll('button, span, div, a')) {
     if (el.children.length > 1) continue;
@@ -2041,15 +2053,9 @@ class YlxueSite:
             await asyncio.sleep(0.5)
         return False
 
-    async def _watch_video(self, eng, page, pf, lesson):
-        speed = float(eng.settings.get("playback_rate", 1.0) or 1.0)
-        mute = bool(eng.settings.get("mute", True))
-        ratio_need = min(0.995, max(0.5, float(eng.settings.get("watch_ratio", 0.95) or 0.95)))
-
-        eng._set_status("学习中 · 视频播放中")
-        await self._start_video(eng, page, pf, 1.0 if self.rate_locked else speed, mute)
-
-        # 断点续播：本地记录了上次这个课时看到的位置（突然关软件/断网前），而播放器又从 0 开始，就跳到上次位置继续
+    async def _resume_video_partial(self, eng, pf, lesson):
+        """断点续播：本地记录了上次这个课时看到的位置（突然关软件/断网前），
+        而播放器又从 0 开始，就跳到上次位置继续。任何异常都不影响正常播放。"""
         try:
             lkey0 = lesson.get("id") or lesson.get("text") or ""
             sig0 = f"ylxue:{self.host}:{self.current_mycourse_title}:{lkey0}"
@@ -2068,6 +2074,15 @@ class YlxueSite:
         except Exception:
             pass
 
+    async def _watch_video(self, eng, page, pf, lesson):
+        speed = float(eng.settings.get("playback_rate", 1.0) or 1.0)
+        mute = bool(eng.settings.get("mute", True))
+        ratio_need = min(0.995, max(0.5, float(eng.settings.get("watch_ratio", 0.95) or 0.95)))
+
+        eng._set_status("学习中 · 视频播放中")
+        await self._start_video(eng, page, pf, 1.0 if self.rate_locked else speed, mute)
+        await self._resume_video_partial(eng, pf, lesson)
+
         last_t = -1.0
         last_change = time.time()
         last_keep = 0.0
@@ -2078,6 +2093,7 @@ class YlxueSite:
         last_pause_note = 0.0
         last_lesson_check = 0.0
         stall_retries = 0
+        lkey = lesson.get("id") or lesson.get("text", "")
 
         while not eng.stop_event.is_set():
             if eng.pause_event.is_set():
@@ -2097,27 +2113,9 @@ class YlxueSite:
             eff_speed = 1.0 if self.rate_locked else speed
 
             if not st or not st.get("exists"):
-                await asyncio.sleep(1.0)
-                st2 = await self._vstate(pf)
-                if st2 and st2.get("exists"):
-                    continue
-                # 视频消失：可能自动切换了课时或已学完
-                lessons = await self._parse_lessons(pf)
-                cur = next((l for l in lessons if l.get("id") == lesson.get("id")), None)
-                if cur and cur.get("finished"):
-                    eng.log("success", f"课时已完成：{_short(lesson.get('text'), 40)}")
-                    self._bump_play_done(eng)
-                    self.lesson_reloads.pop(lesson.get("id") or lesson.get("text", ""), None)
-                    return "acted"
-                if lessons and not cur:
-                    eng.log("info", "播放器已切换到其它课时")
-                    return "acted"
-                await asyncio.sleep(1.2)
-                st3 = await self._vstate(pf)
-                if not st3 or not st3.get("exists"):
-                    stall_retries += 1
-                    if stall_retries >= 3:
-                        return self._reload_or_skip(eng, lesson, "视频元素消失")
+                done, result, stall_retries = await self._video_missing(eng, pf, lesson, stall_retries)
+                if done:
+                    return result
                 continue
 
             d = float(st.get("d") or 0)
@@ -2148,48 +2146,14 @@ class YlxueSite:
             # 每 5 秒检查课时状态（识别自动切换/已完成）
             if now - last_lesson_check >= 5.0:
                 last_lesson_check = now
-                lessons = await self._parse_lessons(pf)
-                cur = next((l for l in lessons if l.get("id") == lesson.get("id")), None)
-                if cur and cur.get("finished") and not lesson.get("finished"):
-                    self._mark_video_done(eng, cur)
-                    self._bump_play_done(eng)
-                    eng.log("success", f"课时已完成：{_short(lesson.get('text'), 40)}")
-                    self.lesson_reloads.pop(lesson.get("id") or lesson.get("text", ""), None)
-                    return "acted"
-                active = next((l for l in lessons if l.get("active")), None)
-                if active and active.get("id") != lesson.get("id") and not ended:
-                    eng.log("info", f"播放器已切换到下一课时：{_short(active.get('text'), 36)}")
-                    return "acted"
+                done = await self._video_lesson_check(eng, pf, lesson, ended, lkey)
+                if done is not None:
+                    return done
 
             # 播放结束：ended，或已到末尾阈值
             near_end = d > 0 and (ended or t >= d - 0.35 or (t / d) >= ratio_need and t >= d - 3)
             if ended or near_end:
-                eng.log("success", f"视频播放结束：{_short(lesson.get('text'), 40)}（{_fmt(t)} / {_fmt(d)}）")
-                eng._set_status("学习中 · 等待网站记录进度…")
-                # 先确保视频真正播放到末尾（触发 ended 事件）
-                if not ended and d > 0 and t < d - 0.2:
-                    await self._vctrl(pf, "play", eff_speed, mute)
-                    await asyncio.sleep(0.8)
-                finished = await self._wait_lesson_finished(eng, pf, lesson, timeout=20)
-                if finished:
-                    self._bump_play_done(eng)
-                    eng.log("success", f"课时已标记完成：{_short(lesson.get('text'), 40)}")
-                    eng._set_status("运行中")
-                    self.lesson_reloads.pop(lesson.get("id") or lesson.get("text", ""), None)
-                    self.lesson_retries.pop(lesson.get("id") or lesson.get("text", ""), None)
-                    return "acted"
-                if eng.stop_event.is_set():
-                    return "stopped"
-                # 网站未标记完成
-                key = lesson.get("id") or lesson.get("text", "")
-                cnt = self.lesson_retries.get(key, 0) + 1
-                self.lesson_retries[key] = cnt
-                if cnt <= 2:
-                    return self._reload_or_skip(eng, lesson, f"视频已播完但网站尚未标记完成（第 {cnt}/2 次）")
-                eng.log("error", "该课时多次播放后仍未标记为已学完，已跳过（请检查平台是否限制倍速/挂机）。")
-                self.skipped_lessons.add(key)
-                eng._set_status("运行中")
-                return "acted"
+                return await self._video_near_end(eng, pf, lesson, t, d, ended, eff_speed, mute, lkey)
 
             # 进度日志
             if pct >= last_pct_logged + 10 or now - last_log >= 30 or last_pct_logged < 0:
@@ -2197,14 +2161,7 @@ class YlxueSite:
                 last_log = now
                 eng.log("info", f"视频进度 {pct}%（{_fmt(t)} / {_fmt(d) if d > 0 else '?'}）")
                 eng._set_status(f"学习中 · 视频 {pct}%")
-                # 记录"看到哪"（断点）：突然关软件/断电/断网后下次能回显并续学（节流落盘）
-                try:
-                    if d > 0:
-                        lkey = lesson.get("id") or lesson.get("text") or ""
-                        eng.store.set_partial("video", f"ylxue:{self.host}:{self.current_mycourse_title}:{lkey}",
-                                              str(lesson.get("text") or "视频"), t, d)
-                except Exception:
-                    pass
+                self._save_video_partial(eng, lesson, t, d, lkey)
 
             # 进度是否前进
             if t > last_t + 0.02:
@@ -2253,6 +2210,86 @@ class YlxueSite:
 
             await eng._sleep(1.0)
         return "stopped"
+
+    async def _video_missing(self, eng, pf, lesson, stall_retries):
+        """视频元素消失时的处理。返回 (是否结束, 结果, 新 stall_retries)：
+        结束时结果为 "acted"/"stopped"/reload 字符串；未结束时结果为 "continue"。
+        与原实现一致：视频短暂消失后恢复时直接继续循环（不额外 sleep）。"""
+        await asyncio.sleep(1.0)
+        st2 = await self._vstate(pf)
+        if st2 and st2.get("exists"):
+            return False, "continue", stall_retries
+        # 视频消失：可能自动切换了课时或已学完
+        lessons = await self._parse_lessons(pf)
+        cur = next((l for l in lessons if l.get("id") == lesson.get("id")), None)
+        if cur and cur.get("finished"):
+            eng.log("success", f"课时已完成：{_short(lesson.get('text'), 40)}")
+            self._bump_play_done(eng)
+            self.lesson_reloads.pop(lesson.get("id") or lesson.get("text", ""), None)
+            return True, "acted", stall_retries
+        if lessons and not cur:
+            eng.log("info", "播放器已切换到其它课时")
+            return True, "acted", stall_retries
+        await asyncio.sleep(1.2)
+        st3 = await self._vstate(pf)
+        if not st3 or not st3.get("exists"):
+            stall_retries += 1
+            if stall_retries >= 3:
+                return True, self._reload_or_skip(eng, lesson, "视频元素消失"), stall_retries
+        return False, "continue", stall_retries
+
+    async def _video_lesson_check(self, eng, pf, lesson, ended, lkey):
+        """每 5 秒的课时状态检查。返回 None 表示继续，否则返回 "acted"。"""
+        lessons = await self._parse_lessons(pf)
+        cur = next((l for l in lessons if l.get("id") == lesson.get("id")), None)
+        if cur and cur.get("finished") and not lesson.get("finished"):
+            self._mark_video_done(eng, cur)
+            self._bump_play_done(eng)
+            eng.log("success", f"课时已完成：{_short(lesson.get('text'), 40)}")
+            self.lesson_reloads.pop(lkey, None)
+            return "acted"
+        active = next((l for l in lessons if l.get("active")), None)
+        if active and active.get("id") != lesson.get("id") and not ended:
+            eng.log("info", f"播放器已切换到下一课时：{_short(active.get('text'), 36)}")
+            return "acted"
+        return None
+
+    async def _video_near_end(self, eng, pf, lesson, t, d, ended, eff_speed, mute, lkey):
+        """播放到末尾后的处理。返回 None 表示本轮未结束（继续循环），否则返回结果字符串。"""
+        eng.log("success", f"视频播放结束：{_short(lesson.get('text'), 40)}（{_fmt(t)} / {_fmt(d)}）")
+        eng._set_status("学习中 · 等待网站记录进度…")
+        # 先确保视频真正播放到末尾（触发 ended 事件）
+        if not ended and d > 0 and t < d - 0.2:
+            await self._vctrl(pf, "play", eff_speed, mute)
+            await asyncio.sleep(0.8)
+        finished = await self._wait_lesson_finished(eng, pf, lesson, timeout=20)
+        if finished:
+            self._bump_play_done(eng)
+            eng.log("success", f"课时已标记完成：{_short(lesson.get('text'), 40)}")
+            eng._set_status("运行中")
+            self.lesson_reloads.pop(lkey, None)
+            self.lesson_retries.pop(lkey, None)
+            return "acted"
+        if eng.stop_event.is_set():
+            return "stopped"
+        # 网站未标记完成
+        cnt = self.lesson_retries.get(lkey, 0) + 1
+        self.lesson_retries[lkey] = cnt
+        if cnt <= 2:
+            return self._reload_or_skip(eng, lesson, f"视频已播完但网站尚未标记完成（第 {cnt}/2 次）")
+        eng.log("error", "该课时多次播放后仍未标记为已学完，已跳过（请检查平台是否限制倍速/挂机）。")
+        self.skipped_lessons.add(lkey)
+        eng._set_status("运行中")
+        return "acted"
+
+    def _save_video_partial(self, eng, lesson, t, d, lkey):
+        """记录"看到哪"（断点）：突然关软件/断电/断网后下次能回显并续学（节流落盘）。"""
+        try:
+            if d > 0:
+                eng.store.set_partial("video", f"ylxue:{self.host}:{self.current_mycourse_title}:{lkey}",
+                                      str(lesson.get("text") or "视频"), t, d)
+        except Exception:
+            pass
 
     async def step_play(self, eng, page):
         q = parse_qs(urlparse(page.url).query)
@@ -2465,14 +2502,11 @@ class YlxueSite:
         return re.sub(r"^\s*\d+\s*[、.．\)）:：]\s*", "", str(title or "")).strip()
 
     def _solve_exam(self, eng, questions, strategy):
-        """为每道题给出所选选项 code 列表：题库优先 → 已配置的 AI → 判断题启发式/全真/全假。
-        未配置 AI 时也能作答：判断题按策略选「正确」或「错误」，官网 5 题×20 分，答对 3 题即合格。"""
+        """按题库和原有内置策略返回每道题的选项 code 列表。"""
         try:
             from . import quiz as _quiz
         except Exception:
             _quiz = None
-        s = getattr(eng, "settings", None) or {}
-        has_ai = (_quiz is not None and all(str(s.get(k) or "").strip() for k in ("ai_base_url", "ai_api_key", "ai_model")))
         bank = list(getattr(eng, "_bank", None) or [])
         out = []
         for q in questions or []:
@@ -2497,17 +2531,7 @@ class YlxueSite:
                         ans = [codes[i] for i in m[0] if 0 <= i < len(codes)]
                 except Exception:
                     ans = None
-            # 2) 已配置的 OpenAI 兼容大模型
-            if not ans and has_ai and opts:
-                try:
-                    letters = [(_quiz.LETTERS[i] if i < len(_quiz.LETTERS) else str(i)) for i in range(len(opts))]
-                    idxs = _quiz.ask_ai(s, title, "checkbox" if "多" in str(q.get("group") or "") else "radio",
-                                        list(zip(letters, [str(o.get("text") or "") for o in opts])))
-                    if idxs:
-                        ans = [codes[i] for i in idxs if 0 <= i < len(codes)]
-                except Exception as e:
-                    eng.log("warn", f"考试答题 AI 调用失败（改用内置策略）：{_short(str(e), 60)}")
-            # 3) 启发式 / 策略作答
+            # 2) 启发式 / 策略作答
             if not ans:
                 group = str(q.get("group") or "")
                 if self._is_judge_question(q):

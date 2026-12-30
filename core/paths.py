@@ -20,6 +20,9 @@ DEFAULT_ACCOUNT_NAME = "默认账号"
 ACCOUNTS_FILE_NAME = "accounts.json"
 _ACCOUNT_LOCK = threading.RLock()
 _ACCOUNT_CACHE = {"path": "", "mtime": None, "data": None}
+# 多开测试：本进程固定使用的账号（由环境变量 JXJY_ACCOUNT 或运行时 set_current_account 决定）；
+# 不设置时沿用 accounts.json 的 current。进程内只读不写 accounts.json，避免两个窗口互相改全局当前账号。
+_ACCOUNT_OVERRIDE: str = (os.environ.get("JXJY_ACCOUNT") or "").strip() or ""
 
 # 源码运行时的项目根目录（core/ 的上一级）
 _SOURCE_ROOT = Path(__file__).resolve().parent.parent
@@ -249,7 +252,23 @@ def accounts() -> list:
 
 
 def current_account_id() -> str:
+    if _ACCOUNT_OVERRIDE:
+        return _ACCOUNT_OVERRIDE
     return str(load_accounts().get("current") or DEFAULT_ACCOUNT_ID)
+
+
+def set_account_override(uid: str) -> None:
+    """仅本进程固定使用某账号（多开测试用）：不改 accounts.json，避免互相影响。"""
+    global _ACCOUNT_OVERRIDE
+    uid = str(uid or "").strip()
+    if not uid:
+        _ACCOUNT_OVERRIDE = ""
+        return
+    data = load_accounts(force=True)
+    aid = _safe_account_id(uid)
+    if aid not in {a["id"] for a in data["accounts"]}:
+        raise ValueError(f"账号不存在：{uid}")
+    _ACCOUNT_OVERRIDE = aid
 
 
 def current_account() -> dict:
@@ -262,10 +281,15 @@ def current_account() -> dict:
 
 def set_current_account(uid: str) -> bool:
     """切换当前账号（只改 current，不删除任何数据）；账号不存在返回 False。"""
+    global _ACCOUNT_OVERRIDE
     uid = _safe_account_id(uid)
     data = load_accounts(force=True)
     if uid not in {a["id"] for a in data["accounts"]}:
         return False
+    if _ACCOUNT_OVERRIDE:
+        # 本进程被固定了账号：只在本进程内切换，不写 accounts.json。
+        _ACCOUNT_OVERRIDE = uid
+        return True
     if data["current"] != uid:
         data = {"schema": 1, "current": uid, "accounts": list(data["accounts"])}
         save_accounts(data)

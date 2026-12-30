@@ -875,8 +875,9 @@ class LearningEngine:
         params = [f"浏览器={self.settings.get('browser', '自动选择')}",
                   f"登录方式={self.settings.get('login_mode', '手动登录（推荐·最通用）')}"]
         if module == 'qlteacher':
-            exam = '暂停等待人工完成' if str(self.settings.get('ql_exam_mode')).lower() == 'manual' else '跳过，最后提醒手动完成'
-            params.extend(['教师教育网视频=1.0×原速静音（网页原生计时）', f'独立测试={exam}'])
+            exam = '暂停等待人工完成' if str(self.settings.get('ql_exam_mode')).lower() == 'manual' else '自动作答（接口答案/题库/组合尝试，失败转人工）'
+            ev = '开（5 星+评语）' if self.settings.get('ql_auto_eval', True) else '关'
+            params.extend(['教师教育网视频=1.0×原速静音（网页原生计时）', f'测试题/视频弹题={exam}', f'自动评价={ev}'])
         else:
             params.extend([f"倍速={self.settings.get('playback_rate', 1.0)}×",
                            f"静音={bool(self.settings.get('mute', True))}",
@@ -1479,28 +1480,14 @@ class LearningEngine:
         return "quiz:" + hashlib.md5(raw.encode("utf-8")).hexdigest()[:16]
 
     def _solve_question(self, q: dict):
-        source = self.settings.get("quiz_source", "题库优先 + AI兜底")
         text = q.get("text", "")
         options = [(chr(65 + i), o.get("text", "")) for i, o in enumerate(q.get("options", []))]
-        if source in ("题库优先 + AI兜底", "仅题库"):
-            m = quiz.match_bank(text, options, self._bank)
-            if m:
-                letters = "".join(chr(65 + i) for i in m[0])
-                self.log("info", f"题库命中（相似度 {m[2]:.2f}）→ {letters}：{shorten(text, 30)}")
-                return m[0]
-            if source == "仅题库":
-                return None
-        if source in ("题库优先 + AI兜底", "仅AI"):
-            self.log("info", f"题库未命中，AI 作答中：{shorten(text, 30)}")
-            try:
-                idx = quiz.ask_ai(self.settings, text, q.get("type", "radio"), options)
-                letters = "".join(chr(65 + i) for i in idx)
-                self.log("info", f"AI 答案 → {letters}")
-                return idx
-            except Exception as e:
-                self.log("error", f"AI 作答失败：{shorten(str(e), 120)}")
-                return None
-        return None
+        m = quiz.match_bank(text, options, self._bank)
+        if not m:
+            return None
+        letters = "".join(chr(65 + i) for i in m[0])
+        self.log("info", f"题库命中（相似度 {m[2]:.2f}）→ {letters}：{shorten(text, 30)}")
+        return m[0]
 
     async def _handle_quiz(self) -> bool:
         pages = self._pages()
@@ -1538,14 +1525,13 @@ class LearningEngine:
                     if self._quiz_retry_sig != sig:
                         self._quiz_retry_sig = sig
                         self.log("warn", f"检测到测验（{len(valid)} 题），但未能得出答案，已跳过。")
-                        if self.settings.get("quiz_source") != "仅题库":
-                            self.log("info", "可在界面配置 AI 接口，或把题目/答案补充进题库文件后重新开始。")
+                        self.log("info", "请手动完成，或补充本地题库后重新开始。")
                     continue
                 if missing:
                     if self._quiz_partial_sig != sig:
                         self._quiz_partial_sig = sig
                         self.log("warn", f"测验共 {len(valid)} 题：已解 {len(plan)} 题，还有 {missing} 题暂无答案，暂不提交（以免得低分）。")
-                        self.log("info", "可为剩余题目配置 AI 答题或补充题库。")
+                        self.log("info", "请手动完成剩余题目，或补充本地题库。")
                     continue
 
                 self.log("info", f"检测到章节测验（{len(valid)} 题），正在自动作答…")

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """继续教育自动学习工具 —— 核心模块（仅用于学习交流）
 含四个独立模块：ylxue（公需课/专业课）、qlteacher（教师教育网）、smartedu（暑期研修）、dangjian（灯塔党建）+ 通用流程。"""
-__version__ = "2026.12.29.9"
+__version__ = "2026.12.31"
 APP_TITLE = "继续教育自动学习工具"
 APP_DISCLAIMER = "仅用于学习交流"
 APP_EMAIL = "1121541397@qq.com"
@@ -12,4 +12,4 @@ APP_REPO_URL = "https://github.com/pdpdpaa/zidonghuaxuexi"
 APP_TOOL_URL = "https://github.com/pdpdpaa/learning-auto-tool"
 APP_OPEN_SOURCE = f"本软件完全开源，自动更新功能请联系作者，每年自动更新最新网址 · 项目地址：{APP_REPO_URL}"
 APP_OPEN_SOURCE_ALT = f"workbuddy自动学习项目地址：{APP_TOOL_URL}"
-APP_UPDATE_NOTICE = "仅支持手动升级：更新请联系作者获得更新密钥"
+APP_UPDATE_NOTICE = "仅支持手动升级：更新请联系作者获取新版程序"

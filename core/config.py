@@ -83,7 +83,11 @@ DEFAULT_SETTINGS = {
     "watch_ratio": 0.95,            # 通用平台视频看到多少比例算完成（内部默认）
     "ql_monitor": False,            # 教师教育网：全部学完后自动监测新课程（已停用，课程由用户手动选好）
     "ql_monitor_interval": 600,     # 教师教育网：监测间隔（秒），0=关闭
-    "ql_exam_mode": "auto",         # 教师教育网测试题：auto 忽略（不自动作答，看完视频/课件后提醒手动完成）/ manual 人工完成（遇考试暂停）
+    "ql_exam_mode": "auto",         # 教师教育网测试题/视频弹题：auto 自动作答（接口答案+题库+组合尝试，失败转人工）/ manual 人工完成
+    "ql_auto_eval": True,           # 教师教育网：整课完成后自动 5 星 + 评语评价
+    "ql_eval_text": "",             # 教师教育网：自动评价评语（10~100 字，留空用默认评语）
+    "ql_stage": "auto",             # 教师教育网学段：auto 按网址识别 / yey 幼儿园 / xx 小学 / cz 初中 / gz 高中
+    "ql_year": "",                  # 教师教育网项目年份（如 2026；学段非 auto 且网址无项目编号时用于拼项目编号）
     "open_browser_headless": False, # 仅测试用
 }
 
@@ -271,8 +275,15 @@ def load_settings() -> dict:
     data["site_overrides"] = normalize_site_overrides(data.get("site_overrides"))
     data["site_hidden"] = normalize_url_history(data.get("site_hidden"), 30)
     _normalize_scalars(data)
-    em = str(data.get("ql_exam_mode") or "auto").lower()
+    em = str(data.get("ql_exam_mode") or "auto").strip().lower()
     data["ql_exam_mode"] = em if em in ("auto", "manual") else "auto"
+    data["ql_auto_eval"] = str(data.get("ql_auto_eval")).strip().lower() in ("true", "1", "yes", "on", "开", "开启")
+    text = data.get("ql_eval_text")
+    data["ql_eval_text"] = text.strip()[:100] if isinstance(text, str) else ""
+    stage = str(data.get("ql_stage") or "").strip().lower()
+    data["ql_stage"] = stage if stage in ("yey", "xx", "cz", "gz") else "auto"
+    year = str(data.get("ql_year") or "").strip()
+    data["ql_year"] = year if len(year) == 4 and year.isascii() and year.isdigit() and not year.startswith("0") else ""
     return data
 
 

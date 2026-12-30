@@ -223,14 +223,19 @@ def ensure_browser(prefer: str = "自动选择",
                 return {"name": name, "exe": exe, "port": port, "launched": True,
                         "proc": proc}
             if proc.poll() is not None:
+                # Edge/Chrome 启动器可能先退出（返回 0），浏览器子进程随后才写出调试端口。
+                # 因此父进程退出后仍继续等待端口文件，只有确实等不到才算启动失败。
                 detail = ""
                 try:
                     txt = _launch_log_path().read_text(encoding="utf-8", errors="ignore").strip()
                     detail = txt[-300:] if txt else f"退出码 {proc.returncode}"
                 except Exception:
                     detail = f"退出码 {proc.returncode}"
-                last_err = f"{name} 启动后立即退出：{detail}"
-                break
+                if proc.returncode not in (0, None):
+                    last_err = f"{name} 启动后立即退出：{detail}"
+                    break
+                if not last_err:
+                    last_err = f"{name} 启动器已退出但未读到调试端口：{detail}"
             time.sleep(0.35)
 
         if proc.poll() is None and not last_err:

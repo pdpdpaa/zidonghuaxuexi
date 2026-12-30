@@ -24,9 +24,11 @@ from datetime import datetime
 from . import paths
 
 _LOCK = threading.RLock()
-SEC_PER_UNIT_DEFAULT = 2700.0
+# 1 学时 = 3600 秒视频（平台 period/3600 验证；period_conversion_ratio=2700 不是视频→学时换算率）
+SEC_PER_UNIT_DEFAULT = 3600.0
 SEC_PER_UNIT_MIN = 900.0
 SEC_PER_UNIT_MAX = 10800.0
+BAD_SECTION_TTL = 6 * 3600     # 加载失败的视频 6 小时内不再重试（借鉴教师教育网 bad_sections）
 
 
 def _atomic_write(p, text: str) -> None:
@@ -190,3 +192,59 @@ def save_calibration(short: str, sec_per_unit: float, train_title: str = None) -
         return
     v = round(max(SEC_PER_UNIT_MIN, min(SEC_PER_UNIT_MAX, v)), 1)
     _update(short, train_title, lambda raw: raw.__setitem__("sec_per_unit", v))
+
+
+# ============================================================
+# 坏视频（加载失败/报错）黑名单：6 小时内不再重试（借鉴教师教育网 bad_sections）
+# ============================================================
+def bad_video_active(short: str, rid: str, ttl: float = BAD_SECTION_TTL) -> bool:
+    """该视频是否仍在坏视频黑名单内（过期自动失效）。"""
+    if not short or not rid:
+        return False
+    raw = load(short) or {}
+    bad = raw.get("bad_videos")
+    if not isinstance(bad, dict):
+        return False
+    try:
+        ts = float(bad.get(str(rid)) or 0)
+    except Exception:
+        return False
+    return bool(ts and time.time() - ts < ttl)
+
+
+def mark_bad_video(short: str, rid: str) -> None:
+    """登记一个加载失败的视频（保留最近 7 天记录）。"""
+    if not short or not rid:
+        return
+    now = time.time()
+
+    def mut(raw):
+        bad = raw.get("bad_videos")
+        bad = dict(bad) if isinstance(bad, dict) else {}
+        bad[str(rid)] = now
+        # 清理过期记录
+        clean = {}
+        for k, v in bad.items():
+            try:
+                if now - float(v or 0) < 7 * 86400:
+                    clean[k] = v
+            except Exception:
+                pass
+        raw["bad_videos"] = clean
+
+    _update(short, None, mut)
+
+
+def clear_bad_video(short: str, rid: str) -> None:
+    """平台确认该视频已完成后从黑名单移除。"""
+    if not short or not rid:
+        return
+
+    def mut(raw):
+        bad = raw.get("bad_videos")
+        if isinstance(bad, dict) and str(rid) in bad:
+            bad = dict(bad)
+            bad.pop(str(rid), None)
+            raw["bad_videos"] = bad
+
+    _update(short, None, mut)

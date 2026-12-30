@@ -891,6 +891,101 @@ async def _js_click_number(page, num_text):
     except Exception:
         return False
 
+
+async def _click_next_page(page):
+    """点「下一页」按钮翻一页（分页折叠窗口外的页也能逐页到达，不依赖数字页码是否显示）。
+    返回 True 表示已发出翻页（下一页按钮可点且点击成功）；到末页/无下一页返回 False。"""
+    try:
+        return bool(await page.evaluate("""() => {
+            const sels = ['.btn-next', '.fs-pagination .btn-next', 'button.btn-next',
+                          '.pagination .next', '.pagination-next', '.el-pagination .btn-next',
+                          '.layui-laypage-next', 'li.next', 'a.next'];
+            for (const s of sels) {
+                const el = document.querySelector(s);
+                if (!el) continue;
+                const cls = String(el.className || '');
+                if (el.disabled || /disabled/.test(cls) || el.getAttribute('aria-disabled') === 'true') continue;
+                const r = el.getBoundingClientRect();
+                if (!(r.width > 0 && r.height > 0)) continue;
+                el.scrollIntoView({block: 'center'});
+                el.click();
+                return true;
+            }
+            return false;
+        }"""))
+    except Exception:
+        return False
+
+
+async def _click_prev_page(page):
+    """点「上一页」按钮翻一页；到第 1 页/无上一页返回 False。"""
+    try:
+        return bool(await page.evaluate("""() => {
+            const sels = ['.btn-prev', '.fs-pagination .btn-prev', 'button.btn-prev',
+                          '.pagination .prev', '.pagination-prev', '.el-pagination .btn-prev',
+                          '.layui-laypage-prev', 'li.prev', 'a.prev'];
+            for (const s of sels) {
+                const el = document.querySelector(s);
+                if (!el) continue;
+                const cls = String(el.className || '');
+                if (el.disabled || /disabled/.test(cls) || el.getAttribute('aria-disabled') === 'true') continue;
+                const r = el.getBoundingClientRect();
+                if (!(r.width > 0 && r.height > 0)) continue;
+                el.scrollIntoView({block: 'center'});
+                el.click();
+                return true;
+            }
+            return false;
+        }"""))
+    except Exception:
+        return False
+
+
+async def _has_next_page(page):
+    """分页栏是否还有下一页（下一页按钮存在且未禁用）"""
+    try:
+        return bool(await page.evaluate("""() => {
+            const sels = ['.btn-next', '.fs-pagination .btn-next', 'button.btn-next',
+                          '.pagination .next', '.pagination-next', '.el-pagination .btn-next',
+                          '.layui-laypage-next', 'li.next', 'a.next'];
+            for (const s of sels) {
+                const el = document.querySelector(s);
+                if (!el) continue;
+                const cls = String(el.className || '');
+                if (el.disabled || /disabled/.test(cls) || el.getAttribute('aria-disabled') === 'true') return false;
+                const r = el.getBoundingClientRect();
+                if (r.width > 0 && r.height > 0) return true;
+            }
+            return false;
+        }"""))
+    except Exception:
+        return False
+
+
+async def _get_total_pages(page):
+    """尝试读取分页组件的总页数（总页数在折叠窗口外时，数字页码里看不到它）。
+    只读分页组件自己的文字（共 N 页 / 第 x / N 页），避免误匹配正文里的“共 N 页”。
+    读不到返回 0。"""
+    try:
+        v = await page.evaluate("""() => {
+            const clean = (s) => (s || '').replace(/\\s+/g, ' ').trim();
+            const scopes = ['.fs-pagination', '.pagination', '.el-pagination', '.layui-laypage',
+                            '[class*=pagination]', '[class*=pager]'];
+            for (const s of scopes) {
+                const el = document.querySelector(s);
+                if (!el) continue;
+                const t = clean(el.innerText || '');
+                let mm = t.match(/共\\s*(\\d+)\\s*页/);
+                if (mm) return parseInt(mm[1], 10);
+                mm = t.match(/\\/\\s*(\\d+)\\s*页?/);
+                if (mm) return parseInt(mm[1], 10);
+            }
+            return 0;
+        }""")
+        return int(v or 0)
+    except Exception:
+        return 0
+
 async def _wait_page_loaded(page, tp, old_sig, timeout=10.0):
     """等待翻页真正生效：active 页码 = tp 且课程卡片内容发生变化
     （实测站点点页码后 active 立即切换，但列表内容是异步刷新的，只看 active 会读到上一页的旧卡片）"""
@@ -906,8 +1001,9 @@ async def _wait_page_loaded(page, tp, old_sig, timeout=10.0):
     return False
 
 async def goto_page(page, tp):
-    """翻到第tp页：分页栏是滑动窗口(.fs-pager)，目标页不在窗口内时先点窗口内靠后的页码展开；
-    并等待卡片内容真正刷新后再返回 True"""
+    """翻到第tp页。分页栏是折叠滑动窗口（如 1 2 3 4 5 6 … 60，中间页被折叠隐藏），
+    不能只靠点击数字页码：目标页在折叠窗口外时，用「下一页」按钮逐页推进（不受折叠影响，
+    也不受单次循环次数限制），确保折叠页（中间页）一定能到达。"""
     tp = int(tp)
     log(f"翻到第{tp}页...")
 
@@ -928,8 +1024,11 @@ async def goto_page(page, tp):
     except Exception:
         pass
 
+    # 每一步最多翻一页（点数字或点下一页），步数按目标页动态计算（课程多、页数多时自然变大），
+    # 不写死固定上限；仅保留一个按目标页推导的宽松保护，避免分页异常时死循环。
+    max_steps = max(tp * 3, 30) + 20
     try:
-        for _ in range(12):
+        for _ in range(max_steps):
             act = await _get_active_page(page)
             if act == str(tp):
                 return True
@@ -950,29 +1049,58 @@ async def goto_page(page, tp):
                     return False
                 continue
 
+            # 1) 目标页就在当前窗口里：直接点数字（最快）
             if str(tp) in nums:
-                click_txt = str(tp)
-            else:
-                cur = int(act) if act.isdigit() else 1
-                cand = [int(x) for x in nums if cur < int(x) < tp]
-                max_num = max(int(x) for x in nums)
-                if cand:
-                    click_txt = str(max(cand))
-                elif tp > max_num and cur >= max_num:
-                    log(f"  已到最后一页（共 {max_num} 页），第{tp}页不存在")
+                old_sig = await _cards_signature(page)
+                if not await _js_click_number(page, str(tp)):
                     return False
-                elif "1" in nums and act != "1":
-                    click_txt = "1"
-                else:
-                    return False
-
-            old_sig = await _cards_signature(page)
-            if not await _js_click_number(page, click_txt):
-                return False
-            target = int(click_txt)
-            if not await _wait_page_loaded(page, target, old_sig, timeout=10):
-                log(f"  点击第{target}页后列表未刷新")
+                if not await _wait_page_loaded(page, tp, old_sig, timeout=10):
+                    log(f"  点击第{tp}页后列表未刷新")
+                    continue
+                await random_sleep(0.2, 0.5)
                 continue
+
+            # 2) 目标页在折叠窗口外：
+            #    先尝试窗口内「朝目标方向」的页码（能一次跳多页），没有可用的就点下一页按钮。
+            cur = int(act) if act.isdigit() else 1
+            old_sig = await _cards_signature(page)
+            moved = False
+            if tp > cur:
+                cand = [int(x) for x in nums if cur < int(x) < tp]
+                if cand:
+                    nxt = str(max(cand))
+                    if await _js_click_number(page, nxt) and await _wait_page_loaded(page, int(nxt), old_sig, timeout=10):
+                        moved = True
+                if not moved:
+                    # 关键兜底：点「下一页」逐页推进（折叠页靠它到达）
+                    if await _click_next_page(page):
+                        await asyncio.sleep(0.8)
+                        act2 = await _get_active_page(page)
+                        if act2 and act2 != act:
+                            moved = True
+                        else:
+                            # 有的分页组件点下一页后 active 更新稍慢，等卡片内容刷新
+                            moved = await _wait_page_loaded(page, int(act2) if act2.isdigit() else cur + 1, old_sig, timeout=8)
+                    if not moved:
+                        log(f"  第{cur}页无法继续向后翻页（已到最后一页或分页不可用），第{tp}页不存在")
+                        return False
+            else:
+                cand = [int(x) for x in nums if tp < int(x) < cur]
+                if cand:
+                    nxt = str(min(cand))
+                    if await _js_click_number(page, nxt) and await _wait_page_loaded(page, int(nxt), old_sig, timeout=10):
+                        moved = True
+                if not moved:
+                    if await _click_prev_page(page):
+                        await asyncio.sleep(0.8)
+                        act2 = await _get_active_page(page)
+                        if act2 and act2 != act:
+                            moved = True
+                        else:
+                            moved = await _wait_page_loaded(page, int(act2) if act2.isdigit() else max(1, cur - 1), old_sig, timeout=8)
+                    if not moved:
+                        log(f"  第{cur}页无法向前翻页（已到第1页或分页不可用），第{tp}页不存在")
+                        return False
             await random_sleep(0.2, 0.5)
     except Exception as e:
         log(f"翻页异常: {e}")
@@ -1591,6 +1719,37 @@ async def _wait_video_open(page, before_pages, start_url, timeout=4.0):
 _BLOCK_HINTS = ("不可学习", "未报名", "请先报名", "尚未报名", "没有权限", "无权限", "暂无权限", "未开放报名", "无法学习")
 
 
+async def _class_not_studyable(page):
+    """启动前先看班级是否可学（只读页面文本/按钮）：
+    未开放报名 / 报名已结束 / 课程已下线 等，直接返回原因字符串；可学返回空串。
+    这样未报名班级不用逐张卡片点击试错，也不会误把“未学习”当成可学课程。"""
+    try:
+        return await page.evaluate("""() => {
+            const clean = (s) => (s || '').replace(/\\s+/g, ' ').trim();
+            const vis = (e) => {
+                if (!e) return false;
+                const r = e.getBoundingClientRect();
+                const s = getComputedStyle(e);
+                return r.width > 0 && r.height > 0 && s.display !== 'none' && s.visibility !== 'hidden';
+            };
+            // 1) 顶部/按钮上的报名状态文字（比正文可靠，正文可能含“已报名人数”）
+            const btns = [...document.querySelectorAll('.btn, button, a, [role="button"]')]
+                .filter(vis).map(e => clean(e.innerText)).filter(Boolean);
+            const bjoin = btns.join(' | ');
+            if (/未开放报名|未开始报名|报名未开始|未开启报名/.test(bjoin)) return '未开放报名';
+            if (/报名已结束|报名结束|报名截止/.test(bjoin)) return '报名已结束';
+            // 2) 页面正文里的明确不可学提示
+            const body = clean(document.body ? document.body.innerText : '');
+            if (/未开放报名|未开始报名|报名未开始|未开启报名/.test(body)) return '未开放报名';
+            if (/课程已下线/.test(body)) return '课程已下线';
+            // 3) 已报名标记（顶部有“已报名”按钮）才视为已报名
+            if (/已报名/.test(bjoin)) return '';
+            return '';
+        }""") or ""
+    except Exception:
+        return ""
+
+
 async def _detect_block_hint(page):
     """点击卡片后若弹出“未报名班级不可学习”等提示，返回提示文字（没有返回空串）"""
     try:
@@ -1726,7 +1885,8 @@ async def _read_cards_on_current_page(page, page_num):
     return page_courses, count
 
 
-SCAN_HARD_LIMIT = 500  # 安全上限，防止异常分页导致无限翻页
+SCAN_HARD_LIMIT = 500  # 兼容旧引用（旧版固定上限）；新扫描逻辑用 SCAN_SAFETY 兜底
+SCAN_SAFETY = 2000     # 仅防分页异常死循环的兜底上限（课程多页数多时正常扫描远达不到）
 
 
 async def _ensure_all_filter(page):
@@ -1796,46 +1956,53 @@ async def fetch_course_list(page):
         old = load_course_list()
         return old, len(old)
 
-    # 分页栏显示的最大页码（滑动窗口下可能只是窗口末端，后面继续探测）
+    # 分页栏显示的最大页码（折叠窗口下可能只是窗口末端；中间折叠页要靠「下一页」逐页推进）
     total_pages = 1
     try:
         await page.wait_for_selector(_PAGER_ITEM_SEL, state="attached", timeout=1500)
         nums = await _get_page_numbers(page)
         if nums:
             total_pages = max(int(x) for x in nums)
+        # 若分页组件直接给出总页数（如“共 12 页”），以它为准
+        tp_total = await _get_total_pages(page)
+        if tp_total > total_pages:
+            total_pages = tp_total
     except Exception:
         pass
     log(f"分页栏显示到第 {total_pages} 页")
 
+    # 逐页向后扫描：goto_page 负责到达每一页（折叠页通过「下一页」推进），
+    # 一直扫到「没有下一页」为止（分页栏最大数字未必等于真实末页，以按钮是否可点为准）。
+    # 不设固定页数上限：课程多、页数多时循环自然变长，只在分页异常时由 SCAN_SAFETY 兜底。
     complete = False
     p = 2
-    # 1) 按分页栏页码逐页扫描（goto_page 会等卡片内容真正刷新后再返回）
-    while p <= total_pages and p <= SCAN_HARD_LIMIT:
+    while p <= SCAN_SAFETY:
+        # 末页判断：目标页超过已知页数且下一页按钮已禁用 → 说明已到真实末页
+        if p > total_pages and not await _has_next_page(page):
+            complete = True
+            break
         if not await goto_page(page, p):
-            log(f"  ⚠️ 第{p}页翻页失败，扫描不完整")
+            if await _has_next_page(page):
+                log(f"  ⚠️ 第{p}页翻页失败，扫描不完整")
+            else:
+                complete = True
             break
         pc = await _read_page_courses(page, p)
         if not pc:
-            log(f"  ⚠️ 第{p}页无卡片，扫描不完整")
+            # 翻到页但没卡片：若下一页按钮还可用，视为异常不完整；否则已到末页
+            if await _has_next_page(page):
+                log(f"  ⚠️ 第{p}页无卡片，扫描不完整")
+            else:
+                complete = True
             break
         courses.extend(pc)
         log(f"  第{p}页: {len(pc)}个（累计{len(courses)}）")
         p += 1
-
-    # 2) 分页栏页码已扫完：继续向后探测（兼容滑动窗口分页不显示总页数）
-    if p > total_pages:
-        probe = total_pages + 1
-        while probe <= SCAN_HARD_LIMIT:
-            if not await goto_page(page, probe):
-                complete = True
-                break
-            pc = await _read_page_courses(page, probe)
-            if not pc:
-                complete = True
-                break
-            courses.extend(pc)
-            log(f"  探测到第{probe}页: {len(pc)}个（累计{len(courses)}）")
-            probe += 1
+        # 每扫 20 页刷新一次已知总页数（分页组件可能给出“共 N 页”）
+        if p % 20 == 0:
+            tp_total = await _get_total_pages(page)
+            if tp_total > total_pages:
+                total_pages = tp_total
 
     # 回到第1页
     try:

@@ -87,7 +87,9 @@ DEFAULT_RULES = {
         "api_learning": "/api/learning",         # 播放器接口前缀
         "monitor": False,                         # 全部学完后自动监测新课程（已停用：课程由用户手动选好）
         "monitor_interval": 600,                  # 监测间隔（秒）
-        "exam_mode": "auto",                      # auto 忽略测试题（看完视频/课件后提醒手动完成）/ manual 人工完成（遇考试暂停）
+        "exam_mode": "auto",                      # auto 自动作答（接口答案/题库）/ manual 人工完成
+        "auto_eval": True,                        # 整课完成后自动 5 星 + 评语评价
+        "eval_text": "",                          # 自动评价评语（10~100 字）
         "finished_statuses": [1, 2],              # 课程学习状态：1 已完成 / 2 超时完成
     },
 }

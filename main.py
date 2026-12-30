@@ -25,6 +25,8 @@ from tkinter import messagebox, simpledialog
 
 import customtkinter as ctk
 
+import core
+APP_UPDATE_NOTICE = getattr(core, "APP_UPDATE_NOTICE", "")
 from core import (APP_CONTACT, APP_DEV_NOTE, APP_DISCLAIMER, APP_EMAIL, APP_OPEN_SOURCE, APP_REPO_URL,
                   APP_OPEN_SOURCE_ALT, APP_TITLE, APP_TOOL_URL, APP_UPDATE_NOTICE, __version__, account as account_mod,
                   bugreport, config, features, paths, rules as rules_mod, updater)
@@ -52,6 +54,11 @@ TOAST_COLORS = {"info": "#1d4ed8", "success": "#15803d", "warn": "#b45309",
 EXAM_OPTIONS = ["自动考试（推荐）", "人工完成（遇考试暂停）"]
 EXAM_VALUES = {"自动考试（推荐）": "auto", "人工完成（遇考试暂停）": "manual"}
 ALL_EXAM_VALUES = EXAM_VALUES
+QL_STAGE_OPTIONS = ["按网址自动识别", "幼儿园（yey）", "小学（xx）", "初中（cz）", "高中（gz）"]
+QL_STAGE_VALUES = {"按网址自动识别": "auto", "幼儿园（yey）": "yey", "小学（xx）": "xx", "初中（cz）": "cz", "高中（gz）": "gz"}
+# 教师教育网项目编号 = 学段 + 年份（如 cz2026 / gz2027）；网址固定为该格式
+QL_PROJECT_URL = "https://yxjc.qlteacher.com/project/{code}/lesson/learn"
+QL_STAGE_CODES = {"yey": "幼儿园", "xx": "小学", "cz": "初中", "gz": "高中"}
 # 公需课/专业课学习模式：默认正常原速；可选极速（直接拉到视频结尾，由网站确认是否记完成）
 MODE_NORMAL = "正常模式（按时间原速看完）"
 MODE_FAST = "极速模式（直接拉到视频结尾）"
@@ -906,7 +913,16 @@ class _ChoiceMenu(ctk.CTkOptionMenu):
 class App(ctk.CTk):
     def __init__(self):
         super().__init__()
-        self.title(f"{APP_DISCLAIMER} · {APP_TITLE} {__version__}")
+        self._dev_tree = updater.is_development_tree()
+        suffix = "（开发测试，更新已停用）" if self._dev_tree else ""
+        try:
+            _acc_name = str((account_mod.current_account() or {}).get("name") or "")
+        except Exception:
+            _acc_name = ""
+        # 多开测试时在标题里显示当前账号，便于区分两个窗口
+        if os.environ.get("JXJY_ACCOUNT", "").strip():
+            suffix += f"｜{_acc_name}" if _acc_name else ""
+        self.title(f"{APP_DISCLAIMER} · {APP_TITLE} {__version__}{suffix}")
         sw, sh = _screen_size(self)
         win_w, win_h = min(1180, max(560, sw - 40)), min(820, max(540, sh - 90))
         x = max(0, (self.winfo_screenwidth() - round(win_w * self._get_window_scaling())) // 2)
@@ -950,6 +966,8 @@ class App(ctk.CTk):
                 button.configure(state="disabled")
         else:
             self._set_status("空闲")
+        self._boot_ready = True
+        self._boot_retries = 0
         self._install_error_hooks()
 
     # ============================================================
@@ -1350,11 +1368,12 @@ class App(ctk.CTk):
         self.opt_module.grid(row=1, column=1, sticky="ew", padx=(0, 16), pady=5)
 
         # 常用网站下拉：内置常用网站（数据/rules.json → <模块>.sites，可自行追加/改名/删除）+ 各模块用过的网址（自动记住，可下拉切换）
+        # 仅公需课/专业课（ylxue）保留；教师教育网改为学段+年份下拉，其余模块直接填网址。
         self.site_frame = ctk.CTkFrame(c1, fg_color="transparent")
         self.site_frame.grid(row=2, column=0, columnspan=2, sticky="ew")
         self.site_frame.grid_columnconfigure(1, weight=1)
-        ctk.CTkLabel(self.site_frame, text="常用网站", font=font(12), text_color=TEXT, anchor="w")\
-            .grid(row=0, column=0, sticky="w", padx=(16, 8), pady=5)
+        self.site_label = ctk.CTkLabel(self.site_frame, text="常用网站", font=font(12), text_color=TEXT, anchor="w")
+        self.site_label.grid(row=0, column=0, sticky="w", padx=(16, 8), pady=5)
         self.opt_site = _ChoiceMenu(self.site_frame, values=self._site_names(), height=34, corner_radius=8,
                                     font=font(12), fg_color=CARD_2, button_color="#2d4566",
                                     dropdown_fg_color=CARD_2, command=self._on_site_change)
@@ -1366,24 +1385,47 @@ class App(ctk.CTk):
             self.opt_site.bind("<Button-3>", self._site_menu_popup)   # 右键：添加 / 修改 / 删除 / 恢复默认常用网站
         except Exception:
             pass
+        # 教师教育网：学段 + 年份（网址在下方自动显示/可编辑），放在网址框上面
+        self.ql_stage_frame = ctk.CTkFrame(c1, fg_color="transparent")
+        self.ql_stage_frame.grid(row=3, column=0, columnspan=2, sticky="ew")
+        self.ql_stage_frame.grid_columnconfigure(1, weight=1)
+        self.ql_stage_frame.grid_columnconfigure(3, weight=1)
+        ctk.CTkLabel(self.ql_stage_frame, text="学段", font=font(12), text_color=TEXT, anchor="w")\
+            .grid(row=0, column=0, sticky="w", padx=(16, 8), pady=5)
+        self.opt_ql_stage = ctk.CTkOptionMenu(self.ql_stage_frame, values=QL_STAGE_OPTIONS, height=34,
+                                              corner_radius=8, font=font(12), fg_color=CARD_2,
+                                              button_color="#2d4566", dropdown_fg_color=CARD_2,
+                                              command=lambda _v=None: self._on_ql_project_change())
+        self.opt_ql_stage.grid(row=0, column=1, sticky="ew", padx=(0, 12), pady=5)
+        ctk.CTkLabel(self.ql_stage_frame, text="年份", font=font(12), text_color=TEXT, anchor="w")\
+            .grid(row=0, column=2, sticky="w", padx=(0, 8), pady=5)
+        self.entry_ql_year = ctk.CTkEntry(self.ql_stage_frame, height=34, corner_radius=8, font=font(12),
+                                          fg_color=CARD_2, border_width=0, placeholder_text="如 2026")
+        self.entry_ql_year.grid(row=0, column=3, sticky="ew", padx=(0, 16), pady=5)
+        self.entry_ql_year.bind("<FocusOut>", lambda _e=None: self._on_ql_project_change())
+        self.entry_ql_year.bind("<Return>", lambda _e=None: self._on_ql_project_change())
+        self.ql_stage_frame.grid_remove()
 
+        # 网址输入框（所有模块共用；教师教育网放在学段/年份下面）
         self.url_label = ctk.CTkLabel(c1, text="课程 / 学习中心网址（可直接粘贴）", font=font(11), text_color=MUTED, anchor="w")
-        self.url_label.grid(row=3, column=0, columnspan=2, sticky="w", padx=16, pady=(4, 2))
+        self.url_label.grid(row=4, column=0, columnspan=2, sticky="w", padx=16, pady=(4, 2))
         url_row = ctk.CTkFrame(c1, fg_color="transparent")
-        url_row.grid(row=4, column=0, columnspan=2, sticky="ew", padx=16, pady=(0, 6))
+        url_row.grid(row=5, column=0, columnspan=2, sticky="ew", padx=16, pady=(0, 6))
         url_row.grid_columnconfigure(0, weight=1)
         self.entry_url = ctk.CTkEntry(url_row, height=38, corner_radius=8, font=font(13),
                                       placeholder_text="粘贴课程 / 学习中心 / 专题网址")
         self.entry_url.grid(row=0, column=0, sticky="ew")
+        self.entry_url.bind("<FocusOut>", lambda _e=None: self._on_ql_url_typed())
+        self.entry_url.bind("<Return>", lambda _e=None: self._on_ql_url_typed())
         self.btn_detect = ctk.CTkButton(url_row, text="检测研修专题", width=100, height=38, corner_radius=8,
                                         font=font(12), fg_color="#243044", hover_color="#33455e",
                                         text_color="#cbd5e1", command=self.detect_summer_topic, state="disabled")
         self.btn_detect.grid(row=0, column=1, padx=(6, 0))
         self.btn_detect.grid_remove()
-
         self.url_hint = ctk.CTkLabel(c1, text="", font=font(11), text_color="#7b8ca4", justify="left",
                                      anchor="w", wraplength=390)
-        self.url_hint.grid(row=5, column=0, columnspan=2, sticky="w", padx=16, pady=(0, 10))
+        self.url_hint.grid(row=6, column=0, columnspan=2, sticky="w", padx=16, pady=(0, 10))
+        self.ql_url_row = url_row
 
         # ---------- 学习设置 ----------
         c2 = Card(parent, "学习设置")
@@ -1419,6 +1461,21 @@ class App(ctk.CTk):
                                           font=font(12), fg_color=CARD_2, button_color="#2d4566",
                                           dropdown_fg_color=CARD_2)
         self.opt_exam.grid(row=0, column=1, sticky="ew", padx=(0, 16), pady=(4, 6))
+
+        # 教师教育网专属（借鉴山东教师网学习助手）：自动评价（5 星+评语）、学段选择
+        self.ql_eval_frame = ctk.CTkFrame(self.exam_frame, fg_color="transparent")
+        self.ql_eval_frame.grid(row=1, column=0, columnspan=2, sticky="ew")
+        self.ql_eval_frame.grid_columnconfigure(1, weight=1)
+        self.sw_ql_eval = ctk.CTkSwitch(self.ql_eval_frame, text="课程学完自动评价（5 星 + 评语）", font=font(12),
+                                        text_color=TEXT, progress_color=ACCENT)
+        self.sw_ql_eval.grid(row=0, column=0, columnspan=2, sticky="w", padx=16, pady=(2, 2))
+        self.sw_ql_eval.deselect()
+        ctk.CTkLabel(self.ql_eval_frame, text="评价语（10~100 字）", font=font(12), text_color=TEXT, anchor="w")\
+            .grid(row=1, column=0, sticky="w", padx=(16, 8), pady=(2, 6))
+        self.entry_eval_text = ctk.CTkEntry(self.ql_eval_frame, height=34, corner_radius=8, font=font(12),
+                                            fg_color=CARD_2, border_width=0, placeholder_text="留空用默认评语")
+        self.entry_eval_text.grid(row=1, column=1, sticky="ew", padx=(0, 16), pady=(2, 6))
+        self.ql_eval_frame.grid_remove()
 
         settings_hint = ctk.CTkLabel(c2, text="设置按模块自动生效；点「开始学习」后在弹出的浏览器里手动登录。",
                                      font=font(11), text_color="#7b8ca4", justify="left", anchor="w", wraplength=390)
@@ -1602,6 +1659,76 @@ class App(ctk.CTk):
             self.settings["url_history"] = hist
         except Exception:
             pass
+
+    def _ql_project_code(self, stage=None, year=None) -> str:
+        """教师教育网项目编号 = 学段 + 年份（cz2026 / gz2027 …）；无效返回空串。"""
+        stg = (self.opt_ql_stage.get() if stage is None else stage) or ""
+        stg = QL_STAGE_VALUES.get(stg, stg).strip().lower()
+        if stg not in QL_STAGE_CODES:
+            return ""
+        y = (self.entry_ql_year.get() if year is None else year) or ""
+        y = str(y).strip()
+        if not (y.isdigit() and len(y) == 4):
+            y = time.strftime("%Y")
+        return f"{stg}{y}"
+
+    def _ql_url_from_choice(self) -> str:
+        code = self._ql_project_code()
+        return QL_PROJECT_URL.format(code=code) if code else ""
+
+    def _on_ql_project_change(self, _e=None):
+        """学段/年份变化后立即同步网址（教师教育网网址固定，不需要手填）。"""
+        if self._current_module() != "qlteacher":
+            return
+        url = self._ql_url_from_choice()
+        if not url:
+            return
+        try:
+            self.entry_url.delete(0, "end")
+            self.entry_url.insert(0, url)
+            self.settings["url_qlteacher"] = url
+            self._sync_site_choice(url)
+        except Exception:
+            pass
+
+    def _sync_ql_stage_from_url(self, url=None):
+        """从网址（如 .../project/cz2026/...）回填学段与年份下拉。"""
+        try:
+            import re as _re
+            u = url if url is not None else self.entry_url.get().strip()
+            m = _re.search(r"/project/([a-z]{1,3})(\d{4})(?:[/?#]|$)", str(u or ""), _re.I)
+            if not m:
+                return
+            stg, year = m.group(1).lower(), m.group(2)
+            label = next((k for k, v in QL_STAGE_VALUES.items() if v == stg), None)
+            if label:
+                self.opt_ql_stage.set(label)
+            self.entry_ql_year.delete(0, "end")
+            self.entry_ql_year.insert(0, year)
+        except Exception:
+            pass
+
+    def _on_ql_url_typed(self, _e=None):
+        """用户在网址框输入/粘贴网址：格式匹配自动回填学段+年份；不匹配也保留该网址直接打开。"""
+        if self._current_module() != "qlteacher":
+            return
+        try:
+            url = self.entry_url.get().strip()
+        except Exception:
+            return
+        if not url:
+            return
+        if not url.lower().startswith(("http://", "https://")):
+            url = "https://" + url
+            try:
+                self.entry_url.delete(0, "end")
+                self.entry_url.insert(0, url)
+            except Exception:
+                pass
+        self.settings["url_qlteacher"] = url
+        # 识别学段/年份；识别不到就保持原样，不做任何改写
+        self._sync_ql_stage_from_url(url)
+        self._sync_site_choice(url)
 
     def _on_site_change(self, choice=None):
         mod = self._current_module()
@@ -1985,7 +2112,14 @@ class App(ctk.CTk):
         # 学习模式 仅公需课/专业课显示；考试处理 仅公需课/专业课 + 教师教育网显示（暑期研修、灯塔党建没有考试，隐藏）
         try:
             self.site_frame.grid()
-            self._refresh_site_choices()
+            # 常用网站下拉只在公需课/专业课（ylxue）显示；教师教育网用学段+年份，其他模块直接填网址
+            if key == "ylxue":
+                self.site_label.grid()
+                self.opt_site.grid()
+                self._refresh_site_choices()
+            else:
+                self.site_label.grid_remove()
+                self.opt_site.grid_remove()
             if key == "ylxue":
                 self.mode_frame.grid()
             else:
@@ -1995,23 +2129,32 @@ class App(ctk.CTk):
             else:
                 self.exam_frame.grid()
             cur_mode = ALL_EXAM_VALUES.get(self.opt_exam.get(), "auto")
+            self.lbl_exam.grid_configure(columnspan=1)
+            self.opt_exam.grid()
+            self.opt_exam.configure(values=EXAM_OPTIONS)
+            self.opt_exam.set(next((k for k, v in EXAM_VALUES.items() if v == cur_mode), EXAM_OPTIONS[0]))
             if key == "qlteacher":
-                self.opt_exam.grid_remove()
-                self.lbl_exam.grid_configure(columnspan=2)
-                self.lbl_exam.configure(text="看完视频后请手动完成测试题")
+                self.lbl_exam.configure(text="测试题 / 视频弹题处理")
+                self.ql_eval_frame.grid()
+                self.ql_stage_frame.grid()
             else:
-                self.lbl_exam.grid_configure(columnspan=1)
-                self.opt_exam.grid()
-                self.opt_exam.configure(values=EXAM_OPTIONS)
-                self.opt_exam.set(next((k for k, v in EXAM_VALUES.items() if v == cur_mode), EXAM_OPTIONS[0]))
                 self.lbl_exam.configure(text="考试处理（学完自动考）")
+                self.ql_eval_frame.grid_remove()
+                self.ql_stage_frame.grid_remove()
+        except Exception:
+            pass
+        # 教师教育网网址框也保留（放在学段/年份下面）：粘贴正确网址自动识别学段/年份；不符合格式也按所填网址打开
+        try:
+            self.url_label.grid()
+            self.ql_url_row.grid()
+            self.url_hint.grid()
         except Exception:
             pass
         if key == "qlteacher":
-            self.url_label.configure(text="教师教育网课程页网址（上方「常用网站」可选初中 / 小学）")
-            self.url_hint.configure(text="默认已内置：初中 https://yxjc.qlteacher.com/project/cz2026/lesson/learn 、"
-                                         "小学 https://yxjc.qlteacher.com/project/xx2026/lesson/learn，"
-                                         "可在上方「常用网站」下拉直接切换；换年份把「我的课程」页地址栏网址粘贴到这里。")
+            self.url_label.configure(text="教师教育网课程页网址（粘贴后自动识别学段/年份；也可用上方学段 + 年份自动生成）")
+            self.url_hint.configure(text="网址格式：https://yxjc.qlteacher.com/project/<学段><年份>/lesson/learn，"
+                                         "例如 cz2026（初中 2026）、gz2027（高中 2027）。粘贴正确网址会自动填好学段和年份；"
+                                         "网址不符合该格式时，仍按所填网址直接打开。")
             self.btn_detect.configure(state="disabled")
             self.btn_detect.grid_remove()
         elif key == "smartedu":
@@ -2061,8 +2204,37 @@ class App(ctk.CTk):
         self.entry_url.insert(0, url)
         self._update_module_ui(new_key)
         self._sync_site_choice(url)
+        if new_key == "qlteacher":
+            self._sync_ql_stage_from_url(url)
         if not self.running:
             self._show_saved_progress_hint()
+
+    def _ensure_ql_url(self):
+        """教师教育网开始学习前：若网址与学段/年份不匹配，按学段+年份重新生成；
+        若网址是自定义的非标准地址，则保留用户填写的网址直接打开。"""
+        if self._current_module() != "qlteacher":
+            return
+        try:
+            cur = self.entry_url.get().strip()
+        except Exception:
+            cur = ""
+        code = self._ql_project_code()
+        gen = QL_PROJECT_URL.format(code=code) if code else ""
+        # 网址符合项目格式（.../project/<学段><年份>/...）→ 以学段+年份为准
+        import re as _re
+        m = _re.search(r"/project/([a-z]{1,3})(\d{4})(?:[/?#]|$)", cur, _re.I)
+        if gen and m:
+            if cur != gen:
+                try:
+                    self.entry_url.delete(0, "end")
+                    self.entry_url.insert(0, gen)
+                    self.settings["url_qlteacher"] = gen
+                except Exception:
+                    pass
+            return
+        # 非标准网址：不动，直接按用户填写的网址打开
+        if cur:
+            self.settings["url_qlteacher"] = cur
 
     def _apply_settings_to_ui(self):
         s = self.settings
@@ -2077,6 +2249,8 @@ class App(ctk.CTk):
         self.entry_url.insert(0, url)
         self._update_module_ui(mod)
         self._sync_site_choice(url)
+        if mod == "qlteacher":
+            self._sync_ql_stage_from_url(url)
         if s.get("mute", True):
             self.sw_mute.select()
         else:
@@ -2093,6 +2267,23 @@ class App(ctk.CTk):
             pass
         em_text = next((k for k, v in em_tbl.items() if v == em), em_opts[0])
         self.opt_exam.set(em_text)
+        try:
+            if s.get("ql_auto_eval", True):
+                self.sw_ql_eval.select()
+            else:
+                self.sw_ql_eval.deselect()
+            self.entry_eval_text.delete(0, "end")
+            if s.get("ql_eval_text"):
+                self.entry_eval_text.insert(0, str(s.get("ql_eval_text")))
+            stg = str(s.get("ql_stage", "auto") or "auto")
+            self.opt_ql_stage.set(next((k for k, v in QL_STAGE_VALUES.items() if v == stg), QL_STAGE_OPTIONS[0]))
+            self.entry_ql_year.delete(0, "end")
+            if s.get("ql_year"):
+                self.entry_ql_year.insert(0, str(s.get("ql_year")))
+            if mod == "qlteacher":
+                self._sync_ql_stage_from_url(url)
+        except Exception:
+            pass
         self._show_saved_progress_hint()
 
     def _collect_settings(self):
@@ -2107,6 +2298,24 @@ class App(ctk.CTk):
         s["ql_monitor"] = False          # 课程由用户手动选好，不再自动监测新课
         s["ql_monitor_interval"] = 0
         s["ql_exam_mode"] = ALL_EXAM_VALUES.get(self.opt_exam.get(), "auto")
+        try:
+            s["ql_auto_eval"] = bool(self.sw_ql_eval.get())
+            s["ql_eval_text"] = self.entry_eval_text.get().strip()
+            s["ql_stage"] = QL_STAGE_VALUES.get(self.opt_ql_stage.get(), "auto")
+            s["ql_year"] = self.entry_ql_year.get().strip()
+            if mod == "qlteacher":
+                # 网址优先用输入框里的值（可能是粘贴的非标准网址）；只有空着或还是旧格式时才按学段+年份生成
+                cur = url
+                code = self._ql_project_code()
+                gen = QL_PROJECT_URL.format(code=code) if code else ""
+                import re as _re
+                is_std = bool(_re.search(r"/project/[a-z]{1,3}\d{4}(?:[/?#]|$)", cur, _re.I))
+                if gen and (not cur or is_std):
+                    s["course_url"] = s["url_qlteacher"] = gen
+                elif cur:
+                    s["course_url"] = s["url_qlteacher"] = cur
+        except Exception:
+            pass
         try:
             s["buffer"] = float(s.get("buffer", 0.10) if s.get("buffer") is not None else 0.10)
         except Exception:
@@ -2157,6 +2366,9 @@ class App(ctk.CTk):
             return
         s = self._collect_settings()
         mod = s.get("module") or "ylxue"
+        if mod == "qlteacher":
+            self._ensure_ql_url()
+            s["course_url"] = s["url_qlteacher"] = self.entry_url.get().strip()
         url = s["course_url"]
         if not url:
             ui_alert(self, "缺少网址", "请先填写网址（公需课/专业课、教师教育网课程页或暑期研修专题页）。", "warn")

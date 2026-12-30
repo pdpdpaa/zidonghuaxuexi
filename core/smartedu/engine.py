@@ -118,6 +118,14 @@ _PICK_VIDEO = r"""
 
 STATE_JS = (r"""() => {
 """ + _PICK_VIDEO + r"""
+  const vis = (el) => {
+    if (!el) return false;
+    const r = el.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2) return false;
+    const s = getComputedStyle(el);
+    return !(s.display === 'none' || s.visibility === 'hidden' || parseFloat(s.opacity || '1') === 0);
+  };
+  const clean = (s) => String(s || '').replace(/\s+/g, ' ').trim();
   const v = __pickVideo();
   const body = document.body ? (document.body.innerText || '') : '';
   const url = location.href || '';
@@ -128,10 +136,31 @@ STATE_JS = (r"""() => {
     locked: /未解锁|暂未开放|请先完成|非培训面向对象|请报名后再进入学习|需完善个人信息|审核通过后|未到开课时间|培训暂未开始/.test(body),
     abnormal: /判定为异常|学习记录异常/.test(body)
   };
+  // 播放器错误：video.error.code，或页面可见的错误浮层（教师教育网 Error Code 4 那类）
+  let videoError = 0;
+  if (v && v.error && v.error.code) videoError = Number(v.error.code) || 0;
+  if (!videoError) {
+    for (const sel of ['.prism-error', '.video-error', '[class*="prism-error"]', '.vjs-error .vjs-error-display']) {
+      let el = null;
+      try { el = document.querySelector(sel); } catch (e) {}
+      if (el && vis(el)) {
+        const mm = clean(el.innerText || '').match(/Error\s*Code\s*[:：]?\s*(\d+)/i);
+        videoError = mm ? Number(mm[1]) : 4;
+        break;
+      }
+    }
+  }
+  // 可见弹窗（顶层去重），用于识别断点续播提示、多窗口提示等
+  const panes = Array.from(document.querySelectorAll('.ant-modal, .ant-modal-wrap, [role="dialog"], .fish-modal, .el-dialog')).filter(vis);
+  const roots = panes.filter(e => !panes.some(p => p !== e && p.contains(e)));
+  const modals = roots.map(p => clean(p.innerText || '').slice(0, 180)).filter(Boolean);
   const state = {
     hidden: !!document.hidden, url: url, title: document.title || '', flags: flags,
     errText: errMatch ? errMatch[0].replace(/\s+/g, ' ').trim() : '',
     doneHint: /已达到(?:该活动的)?学习完成标准|学习已完成|已完成学习/.test(body),
+    videoError: videoError,
+    timeMismatch: /学习时间和实际经过时间不符|请不要向后拖动视频/.test(body),
+    modals: modals.slice(0, 4),
     bodyHead: body.replace(/\s+/g, ' ').trim().slice(0, 160)
   };
   if (!v) return Object.assign({ has: false }, state);
@@ -142,6 +171,38 @@ STATE_JS = (r"""() => {
     seeking: !!v.seeking
   }, state);
 }""")
+
+# 断点续播确认弹窗：仅当弹窗全文符合「上次播放到 mm:ss，是否继续播放」且只有一个「继续」按钮时才点。
+# 先核对弹窗全文与按钮文案，避免误点「切换后的提示」等其他弹窗（与教师教育网 RESUME_VIDEO_JS 同思路）。
+RESUME_VIDEO_JS = r"""() => {
+  const visible = e => e.getClientRects().length > 0 && getComputedStyle(e).visibility === 'visible' && getComputedStyle(e).opacity !== '0';
+  const text = e => (e.innerText || '').replace(/\s+/g, '');
+  if (document.hidden) return false;
+  const panes = [...document.querySelectorAll('.ant-modal, .ant-modal-wrap, [role="dialog"], .fish-modal, .el-dialog')].filter(visible);
+  const roots = panes.filter(e => !panes.some(p => p !== e && p.contains(e)));
+  if (roots.length !== 1) return false;
+  const root = roots[0];
+  const body = text(root);
+  if (!/^(?:提示)?上次(?:播放|观看)到[:：]?(?:\d{1,3}:)?\d{1,3}:[0-5]\d[，,。]?是否继续(?:播放|观看)[？?]?(?:取消|从头播放)?继续(?:播放|观看)?(?:取消|从头播放)?$/.test(body)) return false;
+  const buttons = [...root.querySelectorAll('button,[role="button"]')].filter(e => visible(e) && !e.disabled && e.getAttribute('aria-disabled') !== 'true' && /^继续(?:播放|观看)?$/.test(text(e)));
+  if (buttons.length !== 1) return false;
+  buttons[0].click();
+  return true;
+}"""
+
+# 「学习时间和实际经过时间不符」提示的关闭按钮（仅关闭提示，不修改播放位置）
+MISMATCH_CLOSE_JS = r"""() => {
+  const vis = (el) => { if (!el) return false; const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return r.width > 4 && r.height > 4 && s.display !== 'none' && s.visibility !== 'hidden' && s.opacity !== '0'; };
+  const clean = (s) => String(s || '').replace(/\s+/g, ' ').trim();
+  const panes = Array.from(document.querySelectorAll('.ant-modal,.ant-modal-wrap,.ant-modal-content,[class*=modal],[class*=dialog],[class*=fish-modal]')).filter(vis);
+  for (const p of panes) {
+    if (!/学习时间和实际经过时间不符|请不要向后拖动视频/.test(p.innerText || '')) continue;
+    const b = Array.from(p.querySelectorAll('button,a,.ant-btn,[role="button"]')).find(x => vis(x) && /关\s*闭|确\s*定|知\s*道\s*了|取\s*消/.test(clean(x.innerText)));
+    if (b) { try { b.click(); } catch (e) {} return {closed: true, text: clean(p.innerText).slice(0, 80)}; }
+    return {closed: false, text: clean(p.innerText).slice(0, 80)};
+  }
+  return {closed: false, text: ''};
+}"""
 
 # 原生网页学习：只在首次挂载时启动网页自身播放器（1× 静音），之后不强制倍速/重播/暂停。
 # 尊重网页暂停、切后台和用户操作；不跳播、不从头重播。
@@ -235,6 +296,25 @@ DOM_PROGRESS_JS = r"""() => {
   return out;
 }"""
 
+# 学习页目录（课程详情页 .resource-item）的完成标记 —— 实机抓包确认：
+#   已完成条目内含 <i class="iconfont icon_checkbox_fill">；当前播放项带 resource-item-active。
+# 旧版只用「视频是否播完/平台学时是否增加」判断，没有读取目录里的完成标记，会重复进已完成的视频。
+DONE_RESOURCES_JS = r"""() => {
+  const out = [];
+  const items = Array.from(document.querySelectorAll('.resource-item'));
+  for (const el of items) {
+    const icon = el.querySelector('.iconfont');
+    const iconCls = icon && typeof icon.className === 'string' ? icon.className : '';
+    const cls = typeof el.className === 'string' ? el.className : '';
+    const done = iconCls.indexOf('icon_checkbox_fill') >= 0;
+    if (!done) continue;
+    const title = el.getAttribute('title') || '';
+    const text = (el.innerText || '').replace(/\s+/g, ' ').trim();
+    out.push({ title: title, text: text.slice(0, 120), cls: cls.slice(0, 120) });
+  }
+  return out;
+}"""
+
 
 # ============================================================
 # 小工具
@@ -280,6 +360,10 @@ class StudyEngine:
         self._last_pos = {}
         self._last_snapshot = None
         self._api_url = None
+        # 借鉴教师教育网看课：多窗口冲突计数 / 时间不符提示节流 / 连续视频加载失败计数
+        self._conflict_n = {}
+        self._mismatch_at = 0.0
+        self._v_fail_streak = 0
         # 原生网页学习观察节奏（测试可调小）
         self.poll_interval = 1.0      # 读取网页播放状态的间隔
         self.idle_limit = 90.0        # 进度多久无变化判定网页可能暂停/卡顿并暂停等人工
@@ -681,6 +765,31 @@ class StudyEngine:
                 out[matched.id] = val
         return out if out else None
 
+    def _done_resources(self, page):
+        """读取学习页目录里已完成的视频（实机确认：.resource-item 内 .iconfont.icon_checkbox_fill）。
+        返回 {resource_id: 标题}；页面没有目录/读不到返回 {}。"""
+        rows = self._eval(page, DONE_RESOURCES_JS, default=None)
+        if not isinstance(rows, list) or not rows:
+            return {}
+        res = self.meta.modules and [r for m in self.meta.modules for r in m.resources] or []
+        out = {}
+        for row in rows:
+            if not isinstance(row, dict):
+                continue
+            title = str(row.get("title") or "").strip()
+            text = str(row.get("text") or "").strip()
+            matched = None
+            for r in res:
+                rt = (r.title or "").strip()
+                if not rt:
+                    continue
+                if (title and (title == rt or rt in title)) or (text and (rt in text)):
+                    matched = r
+                    break
+            if matched and matched.resource_id not in out:
+                out[matched.resource_id] = matched.title
+        return out
+
     def _log_progress(self, snap):
         parts = [f"总体 {snap.overall_recognized:.2f}/{snap.overall_cap:.2f} 学时（已学习 {snap.overall_studied:.2f}）"]
         for s in snap.states:
@@ -859,10 +968,16 @@ class StudyEngine:
         return progress_mod.snapshot(self.meta, m)
 
     # ---------- 原生播放观察 ----------
+    @staticmethod
+    def _is_multi_window_tip(text) -> bool:
+        """是否平台「同一活动多个窗口」冲突提示（与教师教育网 _is_multi_window_tip 同判据）。"""
+        s = str(text or "")
+        return ("多个窗口" in s) or ("同一活动" in s and "窗口" in s)
+
     def _watch(self, page, res: Resource, module_key: str = None) -> dict:
         """原生网页学习：只观察网页自身播放/计时，不强制倍速、不重播、不暂停、不跳播。
         返回 status：ended（网页播完）/ done（平台学时已确认本模块达标或全部完成）/
-        stopped / login / locked / stalled / no_video / timeout。"""
+        stopped / login / locked / timeout / broken（视频加载失败，可换下一个）/ no_video。"""
         mute = bool(self.settings.get("mute", True))
         wall0 = time.time()
         held_total = 0.0
@@ -873,6 +988,12 @@ class StudyEngine:
         next_confirm = wall0 + self.confirm_interval
         drove = False
         started = False
+        # 借鉴教师教育网看课：片尾后等网页确认、多窗口冲突自动刷新、断点续播弹窗、加载失败重试
+        reload_attempted = False
+        conflict_key = res.resource_id
+        load_since = wall0
+        ended_at = None
+        resume_attempted = False
 
         while True:
             if self.stop_event.is_set():
@@ -899,6 +1020,7 @@ class StudyEngine:
             st = self._eval(page, STATE_JS) or {}
             now = time.time()
             if not isinstance(st, dict) or not st.get("has"):
+                # 有播放器错误 / 页面明确提示时，不应按「读不到视频状态」一直暂停等人工
                 if now - last_change > self.idle_limit:
                     self._hold("暂时无法读取播放页面的视频状态，请检查网页中的播放画面")
                     last_change = time.time()
@@ -916,7 +1038,46 @@ class StudyEngine:
                 self._hold("页面提示该课程暂不可学习（未解锁/未报名/待认证），请在网页中确认")
                 last_change = time.time()
                 continue
+
+            # 学习时间和实际经过时间不符：只关闭提示并放慢节奏，不修改播放位置（借鉴教师教育网）
+            if st.get("timeMismatch") or "学习时间和实际经过时间不符" in str(st.get("errText") or ""):
+                if now - self._mismatch_at > 120:
+                    self._mismatch_at = now
+                    r = self._eval(page, MISMATCH_CLOSE_JS, default=None) or {}
+                    if r.get("closed"):
+                        self.log("warn", "平台判定「学习时间和实际经过时间不符」，已关闭提示；请把学习页保持在前台，不要切走或最小化")
+                    else:
+                        self.log("warn", "平台提示「学习时间和实际经过时间不符」；请把学习页保持在前台，不要切走或最小化")
+                last_change = time.time()
+                last_t = None
+                if not self._wait(2.0):
+                    return {"status": "stopped", "advance": advance, "last_t": last_t}
+                continue
+
             err_text = str(st.get("errText") or "")
+            # 多窗口冲突：前两次自动刷新恢复，之后暂停等人工（与教师教育网一致）
+            if err_text and self._is_multi_window_tip(err_text):
+                n = self._conflict_n.get(conflict_key, 0) + 1
+                self._conflict_n[conflict_key] = n
+                if n <= 2:
+                    self.log("warn", f"平台提示「同一活动打开了多个窗口」（第 {n} 次），自动刷新本页恢复")
+                    try:
+                        page.reload(wait_until="domcontentloaded", timeout=60000)
+                    except Exception:
+                        pass
+                    self._wait(1.0)
+                    drove = False
+                    started = False
+                    last_t = None
+                    last_change = load_since = time.time()
+                    next_confirm = last_change + self.confirm_interval
+                    continue
+                self.log("warn", f"平台多次提示多窗口冲突（第 {n} 次），已暂停，请先关闭其它正在播放本课的窗口或设备")
+                self._hold("多次被判定为同一活动多窗口学习，请关闭其它学习窗口/设备后点「继续」")
+                self._conflict_n.pop(conflict_key, None)
+                last_change = time.time()
+                started = False
+                continue
             if err_text:
                 self._hold(f"页面提示：{shorten(err_text, 70)}")
                 last_change = time.time()
@@ -928,6 +1089,45 @@ class StudyEngine:
             paused = bool(st.get("paused"))
             ended = bool(st.get("ended"))
             rate = float(st.get("rate") or 1.0)
+
+            # 断点续播确认弹窗：仅当弹窗全文符合「上次播放到…是否继续」且只有一个继续按钮时才点（借鉴教师教育网）
+            modals = st.get("modals") or []
+            if not modals:
+                resume_attempted = False
+            elif (not resume_attempted and paused and not ended and not st.get("hidden")
+                  and any("上次" in m for m in modals)):
+                resume_attempted = True
+                if self._eval(page, RESUME_VIDEO_JS, default=False):
+                    self.log("info", "已点击断点续播，等待播放器恢复")
+                    if not self._wait(1.0):
+                        return {"status": "stopped", "advance": advance, "last_t": last_t}
+                    continue
+
+            # 播放器加载失败：Error Code 或长时间无时长 → 刷新一次，仍失败换下一个（借鉴教师教育网坏节处理）
+            if not st.get("doneHint") and not st.get("hidden") and not modals:
+                video_error = int(st.get("videoError") or 0)
+                if d > 0:
+                    load_since = now
+                no_dur = (d <= 0 and now - load_since >= 75 and not st.get("ended"))
+                if video_error > 0 or no_dur:
+                    why = f"播放器报 Error Code {video_error}" if video_error > 0 else "视频 75 秒仍为 0 秒，没加载出时长"
+                    if not reload_attempted:
+                        reload_attempted = True
+                        self.log("warn", f"⚠️ {why}，视频没加载出来，先刷新重试一次")
+                        try:
+                            page.reload(wait_until="domcontentloaded", timeout=60000)
+                        except Exception:
+                            pass
+                        self._wait(2.0)
+                        drove = False
+                        started = False
+                        last_t = None
+                        last_change = load_since = time.time()
+                        next_confirm = last_change + self.confirm_interval
+                        continue
+                    self._v_fail_streak += 1
+                    self.log("warn", f"⚠️ 刷新后仍然打不开（{why}），先换下一个视频：{shorten(res.title, 40)}")
+                    return {"status": "broken", "advance": advance, "last_t": last_t, "reason": why}
 
             if not drove and d > 1 and not ended:
                 dr = self._eval(page, VIDEO_DRIVE_JS, {"mute": mute, "rate": PLAY_RATE}, default=None) or {}
@@ -971,17 +1171,28 @@ class StudyEngine:
                     self._emit(snap)
                     if snap.complete:
                         self.log("success", f"平台学时已确认全部 {snap.overall_cap:g} 学时完成（网页原生学习）")
+                        self._v_fail_streak = 0
                         return {"status": "done", "advance": advance, "last_t": t, "duration": d}
                     if module_key:
                         cur = next((s for s in snap.states if s.key == module_key), None)
                         if cur is not None and cur.complete:
                             self.log("info", f"平台学时已确认【{cur.title}】达标（{cur.recognized:.2f}/{cur.cap:.2f}），结束当前视频")
+                            self._v_fail_streak = 0
                             return {"status": "done", "advance": advance, "last_t": t, "duration": d}
 
             if ended:
+                # 片尾后等几秒再交回核对，让平台把完成状态写入（借鉴教师教育网 ended_at 等待）
+                if ended_at is None:
+                    ended_at = now
+                    self.log("info", f"  已到片尾，等待网页确认完成（{shorten(res.title, 24)}，总长 {fmt_sec(d)}）")
+                if now - ended_at < 4.0:
+                    if not self._wait(1.0):
+                        return {"status": "stopped", "advance": advance, "last_t": t}
+                    continue
                 self.log("info", f"  网页显示视频已播完（{shorten(res.title, 24)}，总长 {fmt_sec(d)}）")
                 if not self._wait(1.5):
                     return {"status": "stopped", "advance": advance, "last_t": t}
+                self._v_fail_streak = 0
                 return {"status": "ended", "advance": advance, "last_t": max(last_t or 0.0, t), "duration": d}
 
             if now - last_change > self.idle_limit:
@@ -1079,9 +1290,16 @@ class StudyEngine:
 
             cands = sorted(module.resources, key=lambda r: (-r.seconds, r.order))
             cands = [r for r in cands if r.resource_id not in skip_res and r.resource_id not in bad_res]
+            # 6 小时内加载失败过的视频先跳过，避免反复撞同一节（借鉴教师教育网 bad_sections）
+            bad_here = [r for r in cands if state_mod.bad_video_active(self.meta.short_name, r.resource_id)]
+            if bad_here:
+                cands = [r for r in cands if r.resource_id not in {b.resource_id for b in bad_here}]
+                self.log("warn", f"剩余 {len(bad_here)} 个视频在坏视频黑名单内，6 小时内不再重试，稍后再试")
 
             acc = 0.0
             # 旧版计划仅用于分批选课，不截断视频，也不作为完成凭据。
+            # 校准节奏：优先用实测值（每次播完按 实际观看秒数/平台学时增量 写回），默认 3600 秒/学时
+            # （平台 period/3600 验证；period_conversion_ratio=2700 不是视频→学时换算率）。
             units = max(0.0, ms.cap - ms.recognized) + float(self.settings.get("buffer", 0.1))
             planned = max(40.0, units * state_mod.load_calibration(self.meta.short_name) * 1.03)
             self.log("info", f"本批预计观看 {fmt_sec(planned)}，整段播完后按平台学时重新选课")
@@ -1126,6 +1344,18 @@ class StudyEngine:
                     bad_res.add(res.resource_id)
                     continue
 
+                # 学习页目录里的已完成标记（.iconfont.icon_checkbox_fill）：平台记为已完成的视频直接跳过，
+                # 不再重复进入；只补目录里没有勾选的视频（实机抓包确认该标记）。
+                done_map = self._done_resources(page)
+                if res.resource_id in done_map:
+                    self.log("info", f"目录已显示完成，跳过：{shorten(res.title, 30)}")
+                    skip_res.add(res.resource_id)
+                    continue
+                # 同目录里其它已完成视频也一并记下，后面轮次不再重复进入
+                for rid in list(done_map.keys()):
+                    if rid not in skip_res:
+                        skip_res.add(rid)
+
                 st = self._eval(page, STATE_JS) or {}
                 t0 = float(st.get("t") or 0)
                 d = float(st.get("d") or 0)
@@ -1166,6 +1396,19 @@ class StudyEngine:
                     break
                 if status == "ended":
                     skip_res.add(res.resource_id)
+                    state_mod.clear_bad_video(self.meta.short_name, res.resource_id)
+                elif status == "broken":
+                    # 播放器报错/长时间无时长：刷新仍失败，记坏视频跳过，不暂停等人工
+                    self.log("warn", f"  视频加载失败（{wr.get('reason') or '加载异常'}），已跳过，稍后重试")
+                    bad_res.add(res.resource_id)
+                    try:
+                        state_mod.mark_bad_video(self.meta.short_name, res.resource_id)
+                    except Exception:
+                        pass
+                    if self._v_fail_streak >= 3:
+                        self._v_fail_streak = 0
+                        self._hold("连续 3 个视频都加载失败，可能是本机网络问题，请检查网络（或关闭安全软件）后点「继续」")
+                    continue
                 else:
                     self.log("warn", f"  播放未正常完成（{status}），保留进度稍后重试")
                     bad_res.add(res.resource_id)
@@ -1190,6 +1433,16 @@ class StudyEngine:
                 new_snap = progress_mod.snapshot(self.meta, new_cmap)
                 new_ms = next((s for s in new_snap.states if s.key == ms.key), ms)
                 gained_rec = new_ms.recognized - ms.recognized
+                gained_studied = new_ms.studied - ms.studied
+                # 实测校准节奏：本次实际观看秒数 ÷ 平台已学习学时增量，写回供下次选批使用
+                if gained_studied > 0.02 and acc > 60:
+                    try:
+                        rate_sec = acc / gained_studied
+                        if 900.0 <= rate_sec <= 10800.0:
+                            state_mod.save_calibration(self.meta.short_name, rate_sec, self.meta.train_title)
+                            self.log("info", f"实测节奏：约 {int(rate_sec)} 秒/学时（已保存，供下次分批参考）")
+                    except Exception:
+                        pass
                 ms = new_ms
                 snap = new_snap
                 self._emit(snap)

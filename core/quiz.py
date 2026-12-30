@@ -1,10 +1,8 @@
 # -*- coding: utf-8 -*-
-"""答题模块：本地题库匹配 + 可选 OpenAI 兼容大模型作答。"""
+"""答题模块：本地题库加载、匹配与选项映射。"""
 import difflib
 import json
 import re
-import urllib.error
-import urllib.request
 
 LETTERS = "ABCDEFGH"
 
@@ -150,91 +148,3 @@ def match_bank(question: str, options: list, bank: list, threshold: float = 0.86
             if idx:
                 best = (idx, bq, score)
     return best
-
-
-def _endpoint(base_url: str) -> str:
-    base = (base_url or "").strip().rstrip("/")
-    if not base:
-        return ""
-    if base.endswith("/chat/completions"):
-        return base
-    if base.endswith("/v1") or re.search(r"/v\d+$", base):
-        return base + "/chat/completions"
-    return base + "/v1/chat/completions"
-
-
-def ask_ai(settings: dict, question: str, qtype: str, options: list, timeout: float = 45.0):
-    """调用 OpenAI 兼容接口作答，返回选项下标列表；失败抛 RuntimeError。"""
-    base_url = (settings.get("ai_base_url") or "").strip()
-    api_key = (settings.get("ai_api_key") or "").strip()
-    model = (settings.get("ai_model") or "").strip()
-    if not base_url or not api_key or not model:
-        raise RuntimeError("未配置完整的 AI 接口（Base URL / API Key / 模型名）")
-    url = _endpoint(base_url)
-    opt_text = "\n".join(f"{LETTERS[i]}. {o[1]}" for i, o in enumerate(options))
-    qtype_cn = "多选题" if qtype == "checkbox" else "单选题"
-    payload = {
-        "model": model,
-        "temperature": 0,
-        "messages": [
-            {
-                "role": "system",
-                "content": "你是严谨的考试答题助手。请根据题目和选项作答，只输出 JSON，"
-                           "格式为 {\"answer\": [\"A\"]}。多选题请给出全部正确选项字母。不要输出解释。",
-            },
-            {
-                "role": "user",
-                "content": f"题型：{qtype_cn}\n题目：{question}\n选项：\n{opt_text}\n请输出答案 JSON：",
-            },
-        ],
-    }
-    data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
-    req = urllib.request.Request(
-        url, data=data, method="POST",
-        headers={
-            "Content-Type": "application/json",
-            "Authorization": f"Bearer {api_key}",
-        },
-    )
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            body = json.loads(resp.read().decode("utf-8", "ignore"))
-    except urllib.error.HTTPError as e:
-        detail = ""
-        try:
-            detail = e.read().decode("utf-8", "ignore")[:300]
-        except Exception:
-            pass
-        raise RuntimeError(f"AI 接口返回 HTTP {e.code}：{detail or e.reason}")
-    except Exception as e:
-        raise RuntimeError(f"AI 接口请求失败：{e}")
-
-    try:
-        content = body["choices"][0]["message"]["content"]
-    except Exception:
-        raise RuntimeError("AI 接口返回格式异常")
-    if isinstance(content, list):
-        content = "".join(str(x.get("text", "")) for x in content if isinstance(x, dict))
-    content = re.sub(r"<think>.*?</think>", "", str(content), flags=re.S).strip()
-
-    indices = []
-    # 优先解析 JSON
-    m = re.search(r"\{.*\}", content, flags=re.S)
-    if m:
-        try:
-            obj = json.loads(m.group(0))
-            ans = obj.get("answer", obj.get("answers", obj.get("答案")))
-            if isinstance(ans, str):
-                ans = [ans]
-            if isinstance(ans, list):
-                indices = answer_to_indices(ans, options)
-        except Exception:
-            pass
-    if not indices:
-        letters = re.findall(r"(?<![A-Za-z])[A-H](?![A-Za-z])", content.upper())
-        idx = sorted({LETTERS.index(c) for c in letters if LETTERS.index(c) < len(options)})
-        if idx:
-            indices = idx
-    if not indices:
-        raise RuntimeError(f"无法解析 AI 答案：{content[:120]}")
-    return indices

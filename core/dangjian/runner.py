@@ -212,6 +212,15 @@ class DangjianEngine:
                         result = "stopped" if self._stop_event.is_set() else "error"
                         return
 
+                    # 班级是否可学（未开放报名/报名结束/课程已下线）：只读页面文字判断，
+                    # 避免未报名班级逐张卡片点击试错，也给老师明确原因
+                    not_studyable = await _ds._class_not_studyable(page)
+                    if not_studyable:
+                        self._log("warn", f"该班级当前无法学习：{not_studyable}（请先在网站完成报名/开放后重试）")
+                        self._status(f"无法学习：{not_studyable}")
+                        result = "partial"
+                        return
+
                     # 每次都重新扫描课程清单：课程数量、每页数量不固定，班级可能新增或调整课程
                     prev_courses = progress.get("course_list") or []
                     prev_scan_complete = progress.get("scan_complete", True)
