@@ -312,7 +312,8 @@ CHAPTER_ROWS_JS = r"""(pick) => {
     const label = li.querySelector('ellipsis[title]')?.getAttribute('title') || raw;
     const title = label.replace(/^(?:必学|选学|必修|选修)\s*/, '').replace(/(?:\s*[·•.]?\s*(?:最近学习|已完成|复习一下|未完成|未学习|学习中|进行中))+$/, '').trim();
     if (!title || /资料下载|下载资料|^下载$/.test(raw)) continue;
-    const done = /已完成|复习一下/.test(raw) && !/未完成|未学习|学习中|进行中/.test(raw);
+    const done = (/已完成|复习一下/.test(raw) && !/未完成|未学习|学习中|进行中/.test(raw))
+      || !!li.querySelector('.anticon-check-circle');
     candidates.push({li,title,done});
   }
   if (candidates.length || drawer) {
@@ -355,7 +356,8 @@ CHAPTER_ROWS_JS = r"""(pick) => {
           .filter(e => !e.children.length && visible(e)).map(text);
         const suffix = full.match(/(?:[\s·•.]+(?:最近学习|已完成|复习一下|未完成|未学习|学习中|进行中))+$/)?.[0] || '';
         const pending = markers.some(t => /^(未完成|未学习|学习中|进行中)$/.test(t)) || /未完成|未学习|学习中|进行中/.test(suffix);
-        const done = !pending && (markers.some(t => /^(已完成|复习一下)$/.test(t)) || /已完成|复习一下/.test(suffix));
+        const done = !pending && (markers.some(t => /^(已完成|复习一下)$/.test(t)) || /已完成|复习一下/.test(suffix))
+          || !!scope.querySelector('.anticon-check-circle');
         if (pick && pick.index === rows.length) {
           if (name !== pick.title || done) return false;
           const target = [...row.querySelectorAll('*')].find(e => visible(e) && text(e) === name) || row;
@@ -432,6 +434,43 @@ def visible_chapters(rows):
     return [dict(id=f'row:{i}', title=row['title'], sessionType='chapter',
                  chapter_index=i, done=bool(row.get('done')))
             for i, row in enumerate(rows)]
+
+
+def mark_chapter_done(rows, course):
+    """用课程清单的完成记录（finishedActs / 活动 status）补判章节行是否已完成。
+
+    平台新版章节行不再显示「已完成」文字，只在行尾渲染勾选图标；若图标也未识别到，
+    仍按 /course 的完成记录与章节标题对应，跳过已学章节，避免挨个点进去确认。"""
+    if not isinstance(rows, list) or not isinstance(course, dict):
+        return rows
+    acts = flatten_activities(course)
+    if not acts:
+        return rows
+
+    def key(title):
+        text = re.sub(r'[\s\u200b\ufeff]+', '', str(title or ''))
+        text = re.sub(r'^(?:必学|选学)?(?:【课件】|\[课件\])', '', text).replace('《', '').replace('》', '')
+        return re.sub(r'\.(?:pptx?|pdf|docx?|rar|zip)$', '', text, flags=re.I)
+
+    groups = {}
+    for a in acts:
+        groups.setdefault(key(a.get('title') or a.get('name')), []).append(a)
+    by_title = {}
+    for row in rows:
+        title = key(re.sub(r'\s*(?:复习一下|[·•.]?\s*最近学习)\s*$', '', row.get('title') or ''))
+        if title:
+            by_title.setdefault(title, []).append(row)
+    done_ids = set()
+    for title, matches in by_title.items():
+        candidates = groups.get(title, [])
+        if len(matches) != len(candidates):
+            continue
+        for act, row in zip(candidates, matches):
+            if act_is_done(course, act):
+                done_ids.add(id(row))
+    if not done_ids:
+        return rows
+    return [dict(r, done=True) if id(r) in done_ids else r for r in rows]
 
 
 def required_course_activities(acts):
@@ -2290,9 +2329,12 @@ class QlteacherSite:
             else:
                 self._log(eng, 'warn', '未识别到「课程章节」中的可学习条目，不按资料清单启动学习，请检查课程页')
                 return False
+            before_done = sum(1 for r in rows if r.get('done'))
+            rows = mark_chapter_done(rows, course)
             acts = visible_chapters(rows)
             chapter_done = {a['id'] for a in acts if a['done']}
-            self._log(eng, 'info', f'课程章节：网页可见 {len(acts)} 项，已完成 {len(chapter_done)} 项')
+            self._log(eng, 'info', f'课程章节：网页可见 {len(acts)} 项，已完成 {len(chapter_done)} 项'
+                      + (f'（按平台记录补判 {len(chapter_done) - before_done} 项）' if len(chapter_done) > before_done else ''))
         target = [a for a in acts if not a['done']]
         # 借鉴 exe badSections：6 小时内打不开的视频节先跳过，避免反复撞同一节
         bad_here = [a for a in target if self._bad_section_active(eng, name, a['title'])]
