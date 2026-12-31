@@ -1682,7 +1682,10 @@ class QlteacherSite:
     def _emit_progress(self, eng, sub_pct=None):
         """按「项目已完成课程数 + 当前课程内部活动进度」折算整体进度上报界面。
         当前课程进度 = (已完成活动数 + 当前活动进度) / 待学活动总数；
-        项目整体进度 = (项目已完成课程数 + 当前课程进度) / 项目课程总数。"""
+        项目整体进度 = (项目已完成课程数 + 当前课程进度) / 项目课程总数。
+
+        整门课程完成后会立即把该课程计入 _proj['done']（见 _finish_lesson_progress），
+        否则要等下一轮重新拉课程清单才更新，界面进度会长时间停住甚至回退。"""
         proj = self._proj if isinstance(getattr(self, "_proj", None), dict) else {}
         total_l = int(proj.get("total") or 0)
         base_done = int(proj.get("done") or 0)
@@ -1693,6 +1696,8 @@ class QlteacherSite:
         course_frac = 0.0
         if total_a > 0:
             course_frac = min(1.0, (min(done_a, total_a) + sub / 100.0) / total_a)
+        elif ctx.get("finished") is True:
+            course_frac = 1.0
         if total_l > 0:
             overall = min(1.0, (base_done + course_frac) / total_l) * 100.0
         elif total_a > 0:
@@ -1708,16 +1713,49 @@ class QlteacherSite:
         name = short(ctx.get("name") or "", 22)
         idx = int(ctx.get("idx") or 0)
         if total_a > 0 and name:
-            if sub_pct is not None and done_a < total_a:
+            if ctx.get("finished") is True:
+                detail = f"当前课程《{name}》已完成（{min(done_a or total_a, total_a)}/{total_a} 个活动）"
+            elif sub_pct is not None and done_a < total_a:
                 detail = f"当前课程《{name}》活动 {max(1, min(idx, total_a))}/{total_a} · 进度 {int(sub)}%"
+            elif done_a >= total_a:
+                detail = f"当前课程《{name}》全部活动已学完，等待平台确认整课完成"
             else:
                 detail = f"当前课程《{name}》· 已完成 {min(done_a, total_a)}/{total_a} 个活动"
         elif total_l > 0:
             detail = f"课程清单 · 已完成 {base_done}/{total_l} 门课程"
         else:
             detail = ""
-        self._report_progress(eng, overall, detail,
-                              done=(total_l > 0 and base_done >= total_l and (total_a == 0 or done_a >= total_a)))
+        # 整门课程完成（finished=True）时即使还没跑完整个项目，也把这门课的 100% 计入进度。
+        all_done = total_l > 0 and base_done >= total_l and (total_a == 0 or done_a >= total_a or ctx.get("finished") is True)
+        self._report_progress(eng, overall, detail, done=all_done)
+
+    def _finish_lesson_progress(self, eng, lid, name, done_a, total_a):
+        """一门课程已确认完成：立即把它计入项目已完成课程数并上报，避免界面进度滞后/回退。
+
+        外层 run() 一轮里会连续跑多门课，只有回到 while 顶部重新拉课程清单才会刷新
+        _proj['done']；这里先用本地已确认结果推进，下一轮清单刷新时以平台数据为准（重复计入会被去重）。
+        """
+        try:
+            key = str(lid or "")
+            counted = getattr(self, "_proj_counted_ids", None)
+            if not isinstance(counted, set):
+                counted = set()
+                self._proj_counted_ids = counted
+            if key and key in counted:
+                return
+            if key:
+                counted.add(key)
+            proj = self._proj if isinstance(getattr(self, "_proj", None), dict) else {}
+            total_l = int(proj.get("total") or 0)
+            base_done = int(proj.get("done") or 0)
+            if total_l > 0:
+                self._proj = dict(proj, done=min(total_l, base_done + 1))
+            if isinstance(getattr(self, "_lesson_ctx", None), dict):
+                self._lesson_ctx["done"] = max(1, int(self._lesson_ctx.get("done") or 0), int(total_a or 0))
+                self._lesson_ctx["finished"] = True
+            self._emit_progress(eng, sub_pct=100.0)
+        except Exception:
+            pass
 
     # ---------------- 日志/状态小工具 ----------------
     @staticmethod
@@ -2128,9 +2166,17 @@ class QlteacherSite:
                     # 仅记录本轮进入且已由平台列表确认完成的课程，历史已完成项不补记。
                     self._mark_course(eng, item, item.get('name') or item.get('title') or cid)
                     attempted_courses.discard(cid)
-            self._proj = {'total': len(lessons), 'done': len(completed)}
+            # 本地已确认整课完成、但平台清单状态还没刷新的课程，不能因为清单滞后把进度退回去。
+            confirmed_ids = {str(l.get('id') or '') for l in completed if str(l.get('id') or '')}
+            known_ids = {str(l.get('id') or '') for l in lessons if str(l.get('id') or '')}
+            local_done_ids = {i for i in (getattr(self, '_proj_counted_ids', None) or set())
+                              if i and i in known_ids and i not in confirmed_ids}
+            done_count = len(confirmed_ids) + len(local_done_ids)
+            self._proj = {'total': len(lessons), 'done': min(len(lessons), done_count)}
+            self._proj_counted_ids = confirmed_ids | local_done_ids
             self._lesson_ctx = {}
             self._emit_progress(eng)
+            completed = completed + [l for l in lessons if str(l.get('id') or '') in local_done_ids]
             blocked = len(lessons) - len(completed) - len(todo_all)
             self._log(eng, 'info', f'课程清单：共 {len(lessons)} 门，已完成 {len(completed)} 门，待学 {len(todo_all)} 门，暂不可学 {blocked} 门')
             for l in lessons:
@@ -2348,7 +2394,7 @@ class QlteacherSite:
                 self._log(eng, "success", f"课程已无未完成活动：{short(name, 46)}")
                 self._mark_course(eng, lesson, name)
                 self._lesson_ctx = {"name": short(name, 22), "total": 1, "done": 1, "idx": 1}
-                self._emit_progress(eng, sub_pct=100.0)
+                self._finish_lesson_progress(eng, lid, name, 1, 1)
                 await self._try_evaluate(eng, page, lesson, name)
                 return True
             if bad_here:
@@ -2431,6 +2477,7 @@ class QlteacherSite:
             pending_ids.clear()
             self._log(eng, "success", f"《{short(name, 40)}》全部章节已完成")
             self._count_once(lid)
+            self._finish_lesson_progress(eng, lid, name, len(logged_ids), len(target))
             await self._try_evaluate(eng, page, lesson, name)
 
         # 3) 刷新课程状态
