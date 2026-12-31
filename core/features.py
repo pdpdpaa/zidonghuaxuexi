@@ -18,6 +18,7 @@ DEFAULT_DESCRIPTIONS = {
     "qlteacher": "山东省教师教育网 yxjc.qlteacher.com，接口驱动学习 / 考试处理",
     "smartedu": "basic.smartedu.cn 暑期教师研修专题，按学时缺口学习",
     "dangjian": "灯塔-党建在线（dtdjzx.gov.cn）在线班级，手动登录后按课程顺序自动学习",
+    "sdzb": "淄博继续教育（yxlearning 平台）：公需课 sdzb-gxk、专业课 sdzb-zyk，两站接口同构，按年度自动学习未完成视频",
 }
 
 
@@ -39,7 +40,7 @@ def _default_catalog() -> list:
 
 
 def catalog(root=None) -> list:
-    """读取功能清单（update/features.json）；缺失/损坏时回退内置四个模块。"""
+    """读取功能清单（update/features.json）；缺失/损坏时回退内置五个模块。"""
     out = []
     try:
         raw = json.loads(_features_file(root).read_text(encoding="utf-8"))

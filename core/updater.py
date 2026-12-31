@@ -3,7 +3,7 @@
 
 借鉴 Velopack / Squirrel.Windows / Tauri Updater / Sparkle 的成熟做法：
 1. 分组件更新：core（主程序/核心）、ylxue（公需课/专业课适配）、qlteacher（教师教育网适配）、
-   smartedu（暑期研修适配）、dangjian（灯塔党建适配）各自独立版本，一次可只发一个模块、老师端只下该模块的小包；
+   smartedu（暑期研修适配）、dangjian（灯塔党建适配）、sdzb（淄博继续教育适配）各自独立版本，一次可只发一个模块、老师端只下该模块的小包；
 2. 清单与更新包均用 RSA-2048（PKCS#1 v1.5 + SHA-256）签名：清单签名覆盖全部组件与哈希；
    更新包 patch.json 自带签名 + content_hash（全部文件内容哈希），防篡改/防损坏；
 3. 事务日志 + 备份：写入前记录事务日志并备份旧文件；中途断电/崩溃，下次启动自动恢复；
@@ -39,13 +39,14 @@ USER_AGENT = "JXJY-Updater/2.0"
 DEFAULT_SOURCES = []
 EMBEDDED_PUBKEY = None
 
-COMPONENTS = ("core", "ylxue", "qlteacher", "smartedu", "dangjian")
+COMPONENTS = ("core", "ylxue", "qlteacher", "smartedu", "dangjian", "sdzb")
 COMPONENT_TITLES = {
     "core": "核心与界面",
     "ylxue": "公需课 / 专业课",
     "qlteacher": "教师教育网",
     "smartedu": "暑期研修",
     "dangjian": "灯塔党建",
+    "sdzb": "淄博继续教育",
 }
 DEFAULT_COMPONENT_VERSION = "2026.12.24"
 ALLOWED_TOP_DIRS = ("core/", "tools/", "ai/", "资源/")
@@ -725,6 +726,8 @@ def _component_allows(component: str, name: str) -> bool:
         return component == "smartedu"
     if name.startswith("core/dangjian/"):
         return component == "dangjian"
+    if name.startswith("core/sdzb/"):
+        return component == "sdzb"
     if name == "core/site_ylxue.py":
         return component == "ylxue"
     if name == "core/site_qlteacher.py":

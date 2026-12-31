@@ -377,7 +377,7 @@ def main(argv=None) -> int:
         except Exception:
             comps = None
         if not isinstance(comps, dict):
-            comps = {k: adapt for k in ("core", "ylxue", "qlteacher", "smartedu", "dangjian")}
+            comps = {k: adapt for k in ("core", "ylxue", "qlteacher", "smartedu", "dangjian", "sdzb")}
         comps = dict(comps)
         comps["core"] = fw
         from core import updater

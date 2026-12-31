@@ -1,15 +1,17 @@
 # -*- coding: utf-8 -*-
 """软件配置读写（数据/config.json）。
 
-统一工具含四个独立模块（界面「使用模块」下拉选择）：
+统一工具含五个独立模块（界面「使用模块」下拉选择）：
 - ylxue     公需课 / 专业课（昌邑 wfgyxx、坊子 fzqwdx 等 ylxue 插件平台）
 - qlteacher 教师教育网（yxjc.qlteacher.com）
 - smartedu  暑期研修（国家中小学智慧教育平台 basic.smartedu.cn/training/...）
 - dangjian  灯塔党建（灯塔-党建在线 dtdjzx.gov.cn 在线班级）
+- sdzb      淄博继续教育（yxlearning 平台：公需课 sdzb-gxk / 专业课 sdzb-zyk）
 界面已精简：不保存账号密码，不提供倍速 / 题库 / AI 等无效选项。
 """
 import json
 import math
+import re
 from pathlib import Path
 
 from . import paths
@@ -18,6 +20,7 @@ DEFAULT_COURSE_URL = "http://www.wfgyxx.cn/"   # 默认：昌邑继续教育平�
 DEFAULT_QLTEACHER_URL = "https://yxjc.qlteacher.com/project/cz2026/lesson/learn"
 DEFAULT_SMARTEDU_URL = "https://basic.smartedu.cn/training/2026jjsqpx"
 DEFAULT_DANGJIAN_URL = "https://dywlxy.dtdjzx.gov.cn/online-class/class-detail?id=3827054082162431247"
+DEFAULT_SDZB_URL = "https://sdzb-gxk.yxlearning.com/"
 
 # (模块键, 界面显示名)；顺序即下拉顺序
 MODULES = [
@@ -25,12 +28,14 @@ MODULES = [
     ("qlteacher", "教师教育网（qlteacher）"),
     ("smartedu", "暑期研修（国家中小学智慧教育平台）"),
     ("dangjian", "灯塔党建（灯塔-党建在线）"),
+    ("sdzb", "淄博继续教育（公需课 / 专业课）"),
 ]
 MODULE_DEFAULT_URL = {
     "ylxue": DEFAULT_COURSE_URL,
     "qlteacher": DEFAULT_QLTEACHER_URL,
     "smartedu": DEFAULT_SMARTEDU_URL,
     "dangjian": DEFAULT_DANGJIAN_URL,
+    "sdzb": DEFAULT_SDZB_URL,
 }
 
 
@@ -61,11 +66,13 @@ def module_default_url(key):
 
 
 DEFAULT_SETTINGS = {
-    "module": "ylxue",               # 使用模块：ylxue / qlteacher / smartedu / dangjian
+    "module": "ylxue",               # 使用模块：ylxue / qlteacher / smartedu / dangjian / sdzb
     "url_ylxue": DEFAULT_COURSE_URL,
     "url_qlteacher": DEFAULT_QLTEACHER_URL,
     "url_smartedu": DEFAULT_SMARTEDU_URL,
     "url_dangjian": DEFAULT_DANGJIAN_URL,
+    "url_sdzb": DEFAULT_SDZB_URL,
+    "sdzb_year": "auto",             # 淄博继续教育年度：auto=系统年份（默认）/ 2026 / 2026,2025 / all=所有年度
     "url_history": {},                  # 各模块用过的网址（下拉历史）：{模块: [网址, ...]}，最新在前
     "custom_sites": {},                 # 自己添加的常用网站（下拉里自己加）：{模块: [{"name": 名称, "url": 网址}]}
     "site_overrides": {},               # 修改内置常用平台（昌邑/坊子等）后的覆盖：{模块: [{"original": 原网址, "name": 新名, "url": 新网址}]}
@@ -284,6 +291,11 @@ def load_settings() -> dict:
     data["ql_stage"] = stage if stage in ("yey", "xx", "cz", "gz") else "auto"
     year = str(data.get("ql_year") or "").strip()
     data["ql_year"] = year if len(year) == 4 and year.isascii() and year.isdigit() and not year.startswith("0") else ""
+    # 淄博继续教育年度：只接受 auto / last / all / full / 2026 / 2026,2025 这类值，其它回退 auto
+    sz_year = str(data.get("sdzb_year") or "").strip().lower()
+    if not re.fullmatch(r"(auto|current|last|all|full|\*|20\d{2}(,20\d{2}){0,9})", sz_year):
+        sz_year = "auto"
+    data["sdzb_year"] = sz_year
     return data
 
 

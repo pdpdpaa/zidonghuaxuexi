@@ -73,6 +73,16 @@ DEFAULT_RULES = {
         "view_texts": ["查看课程", "进入学习", "去学习", "查看培训班", "开始学习", "继续学习", "开始观看", "继续观看", "立即学习"],
         "select_texts": ["开始选课", "继续选课", "去选课", "立即选课", "开始报名", "去报名", "立即报名", "继续报名"],
     },
+    # 淄博继续教育（yxlearning 平台：公需课 sdzb-gxk / 专业课 sdzb-zyk）
+    # 两站接口同构（/train/...gson），规则段留空时用 core/sdzb/site.py 内置默认值；如需扩展可在此追加。
+    "sdzb": {
+        "url_keywords": ["yxlearning.com"],      # 页面 URL 含这些关键字即识别为本平台
+        # 界面「常用网站」下拉内置选项：公需课（先学）、专业课（后学）
+        "sites": [
+            {"name": "公需课", "url": "https://sdzb-gxk.yxlearning.com/"},
+            {"name": "专业课", "url": "https://sdzb-zyk.yxlearning.com/"},
+        ],
+    },
     # 教师教育网（山东省教师教育网 / 智慧学习平台 yxjc.qlteacher.com + player.qlteacher.com）
     # 新版页面/接口若有变动，优先改这里（重启生效），不用改代码。
     "qlteacher": {
@@ -128,6 +138,7 @@ DEFAULT_BUILTIN_SITES = {
     "ylxue": [("昌邑", "http://www.wfgyxx.cn/"), ("坊子", "https://www.fzqwdx.net/")],
     "qlteacher": [("初中", "https://yxjc.qlteacher.com/project/cz2026/lesson/learn"),
                   ("小学", "https://yxjc.qlteacher.com/project/xx2026/lesson/learn")],
+    "sdzb": [("公需课", "https://sdzb-gxk.yxlearning.com/"), ("专业课", "https://sdzb-zyk.yxlearning.com/")],
 }
 
 

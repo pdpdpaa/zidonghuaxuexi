@@ -1,10 +1,11 @@
 """继续教育自动学习工具 —— 统一桌面端 GUI（customtkinter，仅供学习交流）
 
-四个独立模块合在一个界面里，顶部「使用模块」下拉选择，不同模块调用不同引擎（各自独立、可单独更新）：
+五个独立模块合在一个界面里，顶部「使用模块」下拉选择，不同模块调用不同引擎（各自独立、可单独更新）：
 - 公需课 / 专业课（ylxue 插件平台：昌邑 wfgyxx、坊子 fzqwdx 等）→ LearningEngine + YlxueSite（极速 / 正常模式）
 - 教师教育网（qlteacher：yxjc.qlteacher.com）→ LearningEngine + QlteacherSite（考试处理）
 - 暑期研修（国家中小学智慧教育平台 basic.smartedu.cn/training/...）→ core.smartedu.StudyEngine（按学时缺口学习）
 - 灯塔党建（灯塔-党建在线 dtdjzx.gov.cn 在线班级）→ core.dangjian.DangjianEngine（按课程顺序自动学习）
+- 淄博继续教育（yxlearning 平台：公需课 sdzb-gxk / 专业课 sdzb-zyk）→ LearningEngine + SdzbSite（按年度自动学习）
 顶部「账号」下拉可切换多个账号：每个账号有自己的登录状态与学习进度，切换不删除任何数据。
 所有模块都是手动登录（程序只检测登录态），运行日志自动写入 数据/logs/。
 """
@@ -59,6 +60,12 @@ QL_STAGE_VALUES = {"按网址自动识别": "auto", "幼儿园（yey）": "yey",
 # 教师教育网项目编号 = 学段 + 年份（如 cz2026 / gz2027）；网址固定为该格式
 QL_PROJECT_URL = "https://yxjc.qlteacher.com/project/{code}/lesson/learn"
 QL_STAGE_CODES = {"yey": "幼儿园", "xx": "小学", "cz": "初中", "gz": "高中"}
+# 淄博继续教育年度模式：系统年份（默认，自动跟随系统时间）/ 所有年度（全学）/ 指定年份
+SDZB_MODE_AUTO = "系统年份（今年）"
+SDZB_MODE_ALL = "所有年度（全学）"
+SDZB_MODE_YEAR = "指定年份"
+SDZB_MODE_OPTIONS = [SDZB_MODE_AUTO, SDZB_MODE_ALL, SDZB_MODE_YEAR]
+SDZB_MODE_VALUES = {SDZB_MODE_AUTO: "auto", SDZB_MODE_ALL: "all", SDZB_MODE_YEAR: "year"}
 # 公需课/专业课学习模式：默认正常原速；可选极速（直接拉到视频结尾，由网站确认是否记完成）
 MODE_NORMAL = "正常模式（按时间原速看完）"
 MODE_FAST = "极速模式（直接拉到视频结尾）"
@@ -1287,7 +1294,7 @@ class App(ctk.CTk):
 
         self._append_log("info", f"欢迎使用 {APP_TITLE} {__version__}（{APP_DISCLAIMER}）。当前适配版本 v{updater.current_version()}。确认网址后点「开始学习」→ 在弹出的浏览器里手动登录 → 自动进学习中心扫描并学习。")
         self._append_log("info", APP_UPDATE_NOTICE)
-        self._append_log("info", "四个独立模块在「使用模块」下拉选择：公需课/专业课（ylxue 插件平台）、教师教育网（qlteacher）、暑期研修（国家中小学智慧教育平台）、灯塔党建（灯塔-党建在线）。")
+        self._append_log("info", "五个独立模块在「使用模块」下拉选择：公需课/专业课（ylxue 插件平台）、教师教育网（qlteacher）、暑期研修（国家中小学智慧教育平台）、灯塔党建（灯塔-党建在线）、淄博继续教育（公需课/专业课 yxlearning）。")
         self._append_log("info", "右上角「账号」下拉可切换/新建账号：每个账号有自己的登录状态与学习进度，换号不会删除原账号的任何数据（右键下拉可重命名/删除非默认账号）。")
         self._append_log("info", "程序不内置浏览器内核，复用本机 Chrome / Edge；运行日志自动保存到 数据/logs/学习日志_日期_时间.txt。")
 
@@ -1405,6 +1412,25 @@ class App(ctk.CTk):
         self.entry_ql_year.bind("<FocusOut>", lambda _e=None: self._on_ql_project_change())
         self.entry_ql_year.bind("<Return>", lambda _e=None: self._on_ql_project_change())
         self.ql_stage_frame.grid_remove()
+
+        # 淄博继续教育：学习年度（系统年份 / 所有年度 / 指定年份），放在网址框上面
+        self.sdzb_year_frame = ctk.CTkFrame(c1, fg_color="transparent")
+        self.sdzb_year_frame.grid(row=3, column=0, columnspan=2, sticky="ew")
+        self.sdzb_year_frame.grid_columnconfigure(1, weight=1)
+        self.sdzb_year_frame.grid_columnconfigure(3, weight=1)
+        ctk.CTkLabel(self.sdzb_year_frame, text="学习年度", font=font(12), text_color=TEXT, anchor="w")\
+            .grid(row=0, column=0, sticky="w", padx=(16, 8), pady=5)
+        self.opt_sdzb_mode = ctk.CTkOptionMenu(self.sdzb_year_frame, values=SDZB_MODE_OPTIONS, height=34,
+                                               corner_radius=8, font=font(12), fg_color=CARD_2,
+                                               button_color="#2d4566", dropdown_fg_color=CARD_2)
+        self.opt_sdzb_mode.grid(row=0, column=1, sticky="ew", padx=(0, 12), pady=5)
+        self.opt_sdzb_mode.set(SDZB_MODE_AUTO)
+        ctk.CTkLabel(self.sdzb_year_frame, text="年份", font=font(12), text_color=TEXT, anchor="w")\
+            .grid(row=0, column=2, sticky="w", padx=(0, 8), pady=5)
+        self.entry_sdzb_year = ctk.CTkEntry(self.sdzb_year_frame, height=34, corner_radius=8, font=font(12),
+                                            fg_color=CARD_2, border_width=0, placeholder_text="如 2026")
+        self.entry_sdzb_year.grid(row=0, column=3, sticky="ew", padx=(0, 16), pady=5)
+        self.sdzb_year_frame.grid_remove()
 
         # 网址输入框（所有模块共用；教师教育网放在学段/年份下面）
         self.url_label = ctk.CTkLabel(c1, text="课程 / 学习中心网址（可直接粘贴）", font=font(11), text_color=MUTED, anchor="w")
@@ -2092,7 +2118,7 @@ class App(ctk.CTk):
     }
 
     def _update_stat_tiles(self, key: str):
-        """统计卡片：暑期研修按学时缺口展示；公需课/专业课、教师教育网、灯塔党建按「总课程数量 / 已完成课程 / 剩余课程 / 测试题」展示。"""
+        """统计卡片：暑期研修按学时缺口展示；公需课/专业课、教师教育网、灯塔党建、淄博继续教育按「总课程数量 / 已完成课程 / 剩余课程 / 测试题」展示。"""
         defs = self.STAT_DEFS["smartedu"] if key == "smartedu" else self.STAT_DEFS["default"]
         self.stat_labels = {}
         for (title_l, value_l), (k, title) in zip(self.stat_cells, defs):
@@ -2112,8 +2138,8 @@ class App(ctk.CTk):
         # 学习模式 仅公需课/专业课显示；考试处理 仅公需课/专业课 + 教师教育网显示（暑期研修、灯塔党建没有考试，隐藏）
         try:
             self.site_frame.grid()
-            # 常用网站下拉只在公需课/专业课（ylxue）显示；教师教育网用学段+年份，其他模块直接填网址
-            if key == "ylxue":
+            # 常用网站下拉：公需课/专业课（ylxue）与淄博继续教育（sdzb：公需课/专业课两站）显示；其他模块直接填网址
+            if key in ("ylxue", "sdzb"):
                 self.site_label.grid()
                 self.opt_site.grid()
                 self._refresh_site_choices()
@@ -2124,7 +2150,7 @@ class App(ctk.CTk):
                 self.mode_frame.grid()
             else:
                 self.mode_frame.grid_remove()
-            if key in ("smartedu", "dangjian"):
+            if key in ("smartedu", "dangjian", "sdzb"):
                 self.exam_frame.grid_remove()
             else:
                 self.exam_frame.grid()
@@ -2137,10 +2163,17 @@ class App(ctk.CTk):
                 self.lbl_exam.configure(text="测试题 / 视频弹题处理")
                 self.ql_eval_frame.grid()
                 self.ql_stage_frame.grid()
+                self.sdzb_year_frame.grid_remove()
+            elif key == "sdzb":
+                self.lbl_exam.configure(text="考试处理（学完自动考）")
+                self.ql_eval_frame.grid_remove()
+                self.ql_stage_frame.grid_remove()
+                self.sdzb_year_frame.grid()
             else:
                 self.lbl_exam.configure(text="考试处理（学完自动考）")
                 self.ql_eval_frame.grid_remove()
                 self.ql_stage_frame.grid_remove()
+                self.sdzb_year_frame.grid_remove()
         except Exception:
             pass
         # 教师教育网网址框也保留（放在学段/年份下面）：粘贴正确网址自动识别学段/年份；不符合格式也按所填网址打开
@@ -2166,6 +2199,12 @@ class App(ctk.CTk):
             self.url_label.configure(text="灯塔党建在线班级网址（粘贴「在线班级 / 课程详情」页完整网址）")
             self.url_hint.configure(text="默认：https://dywlxy.dtdjzx.gov.cn/online-class/class-detail?id=3827054082162431247（换班级时把浏览器地址栏网址粘贴到这里）。"
                                            "点「开始学习」后在弹出的浏览器里手动登录，自动按课程顺序学习并记住进度。")
+            self.btn_detect.configure(state="disabled")
+            self.btn_detect.grid_remove()
+        elif key == "sdzb":
+            self.url_label.configure(text="淄博继续教育网址（上方下拉选「公需课 / 专业课」，也可直接粘贴网址）")
+            self.url_hint.configure(text="公需课 https://sdzb-gxk.yxlearning.com/（先学）、专业课 https://sdzb-zyk.yxlearning.com/（后学）。"
+                                           "两站同一账号，需在弹出浏览器里分别手动登录一次（有滑块验证）；点「开始学习」后按年度自动学习未完成视频（1× 原速）。")
             self.btn_detect.configure(state="disabled")
             self.btn_detect.grid_remove()
         else:
@@ -2284,7 +2323,44 @@ class App(ctk.CTk):
                 self._sync_ql_stage_from_url(url)
         except Exception:
             pass
+        try:
+            self._apply_sdzb_year_to_ui(s)
+        except Exception:
+            pass
         self._show_saved_progress_hint()
+
+    def _apply_sdzb_year_to_ui(self, s):
+        """把配置里的 sdzb_year（auto / all / 2026 / 2026,2025）回填到淄博继续教育年度控件。"""
+        raw = str((s or {}).get("sdzb_year") or "auto").strip().lower()
+        if raw in ("all", "full", "*"):
+            self.opt_sdzb_mode.set(SDZB_MODE_ALL)
+            self.entry_sdzb_year.delete(0, "end")
+        elif raw.isdigit() and len(raw) == 4:
+            self.opt_sdzb_mode.set(SDZB_MODE_YEAR)
+            self.entry_sdzb_year.delete(0, "end")
+            self.entry_sdzb_year.insert(0, raw)
+        elif "," in raw and all(x.strip().isdigit() and len(x.strip()) == 4 for x in raw.split(",")):
+            self.opt_sdzb_mode.set(SDZB_MODE_YEAR)
+            self.entry_sdzb_year.delete(0, "end")
+            self.entry_sdzb_year.insert(0, raw)
+        else:
+            self.opt_sdzb_mode.set(SDZB_MODE_AUTO)
+            self.entry_sdzb_year.delete(0, "end")
+
+    def _sdzb_year_value(self) -> str:
+        """从淄博继续教育年度控件取值：auto（系统年份）/ all（所有年度）/ 2026 或 2026,2025。"""
+        try:
+            mode = SDZB_MODE_VALUES.get(self.opt_sdzb_mode.get(), "auto")
+            if mode == "all":
+                return "all"
+            if mode == "year":
+                y = (self.entry_sdzb_year.get() or "").strip()
+                if y and all(x.strip().isdigit() and len(x.strip()) == 4 for x in y.split(",")):
+                    return ",".join(x.strip() for x in y.split(",") if x.strip())
+                return "auto"
+            return "auto"
+        except Exception:
+            return "auto"
 
     def _collect_settings(self):
         s = dict(self.settings)
@@ -2316,6 +2392,10 @@ class App(ctk.CTk):
                     s["course_url"] = s["url_qlteacher"] = cur
         except Exception:
             pass
+        try:
+            s["sdzb_year"] = self._sdzb_year_value()
+        except Exception:
+            s["sdzb_year"] = "auto"
         try:
             s["buffer"] = float(s.get("buffer", 0.10) if s.get("buffer") is not None else 0.10)
         except Exception:
@@ -2371,7 +2451,7 @@ class App(ctk.CTk):
             s["course_url"] = s["url_qlteacher"] = self.entry_url.get().strip()
         url = s["course_url"]
         if not url:
-            ui_alert(self, "缺少网址", "请先填写网址（公需课/专业课、教师教育网课程页或暑期研修专题页）。", "warn")
+            ui_alert(self, "缺少网址", "请先填写网址（公需课/专业课、教师教育网课程页、暑期研修专题页、灯塔党建班级页或淄博继续教育网址）。", "warn")
             return
         if not url.lower().startswith(("http://", "https://")):
             url = "https://" + url
@@ -2971,6 +3051,24 @@ class App(ctk.CTk):
             url = ""
         if not url:
             return
+        # 淄博继续教育模块：用自己的进度文件（按账号目录隔离）回显统计与进度条
+        try:
+            if self._current_module() == "sdzb":
+                from core.sdzb import logic as sdzb_logic
+                st = sdzb_logic.load_state()
+                vids = st.get("videos") or {}
+                done_n = sum(1 for v in vids.values() if isinstance(v, dict) and v.get("done"))
+                if not vids:
+                    return
+                self._update_stats({"total": len(vids), "course": done_n,
+                                    "remaining": max(0, len(vids) - done_n), "quiz": 0})
+                pct = round(done_n / len(vids) * 100.0, 2) if vids else 0.0
+                note = f"淄博继续教育 · 上次记录已完成 {done_n}/{len(vids)} 个视频（以平台进度为准）"
+                self._set_progress(100 if vids and done_n >= len(vids) else max(0.0, min(99.0, pct)), note,
+                                   done=bool(vids) and done_n >= len(vids))
+                return
+        except Exception:
+            pass
         # 灯塔党建模块：用自己的进度文件（按账号目录隔离）回显统计与进度条
         try:
             if self._current_module() == "dangjian":

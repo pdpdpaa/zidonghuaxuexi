@@ -24,6 +24,12 @@
       "title": "灯塔党建（灯塔-党建在线）",
       "description": "灯塔-党建在线（dtdjzx.gov.cn）在线班级，手动登录后按课程顺序自动学习",
       "default": true
+    },
+    {
+      "id": "sdzb",
+      "title": "淄博继续教育（公需课 / 专业课）",
+      "description": "淄博继续教育 yxlearning 平台（sdzb-gxk 公需课、sdzb-zyk 专业课），按年度自动学习未完成视频",
+      "default": true
     }
   ]
 }

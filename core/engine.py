@@ -884,6 +884,8 @@ class LearningEngine:
                            f"自动测验={bool(self.settings.get('auto_quiz', True))}"])
             if module == 'ylxue':
                 params.append('学习模式=' + ('极速模式' if self.settings.get('fast_finish', False) else '正常模式（按时间原速）'))
+            if module == 'sdzb':
+                params.append(f"年度={self.settings.get('sdzb_year') or 'auto'}")
         self.log('info', '运行参数：' + '，'.join(params))
         if self.runlog is not None and self.runlog.path:
             self.log("info", f"运行日志文件：{self.runlog.relpath()}")
@@ -1029,8 +1031,9 @@ class LearningEngine:
         self._last_detect_ts = time.time()
         if self.site is None:
             mod = str(self.settings.get("module") or "auto").lower()
-            if mod in ("ylxue", "qlteacher"):
-                name = "公需课/专业课（ylxue）" if mod == "ylxue" else "教师教育网（qlteacher）"
+            if mod in ("ylxue", "qlteacher", "sdzb"):
+                name = {"ylxue": "公需课/专业课（ylxue）", "qlteacher": "教师教育网（qlteacher）",
+                        "sdzb": "淄博继续教育（sdzb）"}.get(mod, mod)
                 self.log("warn", f"未识别为所选模块「{name}」的平台页面，已按通用学习流程尝试；请检查网址或重新选择「使用模块」")
             else:
                 self.log("info", "未识别到专用平台适配，启用通用学习流程（登录 / 视频 / 章节测验 / 阅读 / 签到 / 自动翻页）")
@@ -1039,8 +1042,20 @@ class LearningEngine:
     def _detect_site(self, page):
         """按界面「使用模块」选择调用对应适配：
         module=ylxue → 只尝试 ylxue（公需课/专业课）；qlteacher → 只尝试教师教育网；
+        sdzb → 只尝试淄博继续教育（yxlearning）；
         auto（兼容旧配置/测试）→ 依次尝试 qlteacher、ylxue；都未命中则由调用方走通用流程。"""
         mod = str((getattr(self, "settings", None) or {}).get("module") or "auto").lower()
+        if mod == "sdzb":
+            try:
+                from .sdzb.site import detect_sdzb, SdzbSite
+                if detect_sdzb(page, self.rules):
+                    self.site = SdzbSite(self.url, self.rules)
+                    self.log("info", "已识别为淄博继续教育平台（yxlearning），启用专用学习流程")
+                else:
+                    self.site = None
+            except Exception:
+                self.site = None
+            return
         if mod == "qlteacher":
             try:
                 from .site_qlteacher import detect_qlteacher, QlteacherSite
