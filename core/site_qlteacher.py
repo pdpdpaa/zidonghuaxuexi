@@ -1820,6 +1820,9 @@ class QlteacherSite:
         return "/login" in (url or "").lower() and "qlteacher" in h
 
     async def _goto(self, eng, page, url: str):
+        # 页面整体跳转/重载后必须重新获取活动详情：旧的 actToken 已被平台换发，
+        # 若继续返回缓存里的旧响应，页面用旧令牌上报会被判「同一活动多窗口」。
+        self._activity_cache.clear()
         try:
             await page.goto(url, wait_until="domcontentloaded", timeout=60000)
         except Exception as e:
@@ -2150,13 +2153,6 @@ class QlteacherSite:
             self._fetch_fail = 0
 
             finished_statuses = self.cfg.get("finished_statuses") or [1, 2]
-            todo_all = [l for l in lessons if lesson_need_learn(l, finished_statuses)]
-            # 借鉴 exe badCourses：3 天内打不开/异常过的课程先跳过，避免死循环撞同一门课
-            bad_skip = [l for l in todo_all if self._bad_course_active(eng, l)]
-            todo = [l for l in todo_all if not self._bad_course_active(eng, l)]
-            if bad_skip:
-                self._log(eng, "warn", f"有 {len(bad_skip)} 门课程在坏课黑名单内（3 天内不再尝试）："
-                                       + "、".join(short(l.get('name') or l.get('id'), 22) for l in bad_skip[:5]))
             # 界面进度条：项目课程整体进度
             completed = [l for l in lessons if lesson_done(l, finished_statuses)]
             for item in completed:
@@ -2166,7 +2162,8 @@ class QlteacherSite:
                     # 仅记录本轮进入且已由平台列表确认完成的课程，历史已完成项不补记。
                     self._mark_course(eng, item, item.get('name') or item.get('title') or cid)
                     attempted_courses.discard(cid)
-            # 本地已确认整课完成、但平台清单状态还没刷新的课程，不能因为清单滞后把进度退回去。
+            # 本地已确认整课完成、但平台清单状态还没刷新的课程：既不能因为清单滞后把进度退回去，
+            # 也不能在下一轮又被当成待学课程重新进入（会重复打开播放页并触发活动详情请求，易被判多窗口）。
             confirmed_ids = {str(l.get('id') or '') for l in completed if str(l.get('id') or '')}
             known_ids = {str(l.get('id') or '') for l in lessons if str(l.get('id') or '')}
             local_done_ids = {i for i in (getattr(self, '_proj_counted_ids', None) or set())
@@ -2177,6 +2174,14 @@ class QlteacherSite:
             self._lesson_ctx = {}
             self._emit_progress(eng)
             completed = completed + [l for l in lessons if str(l.get('id') or '') in local_done_ids]
+            todo_all = [l for l in lessons
+                        if lesson_need_learn(l, finished_statuses) and str(l.get('id') or '') not in local_done_ids]
+            # 借鉴 exe badCourses：3 天内打不开/异常过的课程先跳过，避免死循环撞同一门课
+            bad_skip = [l for l in todo_all if self._bad_course_active(eng, l)]
+            todo = [l for l in todo_all if not self._bad_course_active(eng, l)]
+            if bad_skip:
+                self._log(eng, "warn", f"有 {len(bad_skip)} 门课程在坏课黑名单内（3 天内不再尝试）："
+                                       + "、".join(short(l.get('name') or l.get('id'), 22) for l in bad_skip[:5]))
             blocked = len(lessons) - len(completed) - len(todo_all)
             self._log(eng, 'info', f'课程清单：共 {len(lessons)} 门，已完成 {len(completed)} 门，待学 {len(todo_all)} 门，暂不可学 {blocked} 门')
             for l in lessons:
@@ -2605,7 +2610,11 @@ class QlteacherSite:
         平台每收到一次 GET /activity/{id} 就换发新的 actToken，页面仍用旧令牌上报
         会被判「同一活动打开了多个窗口」（code 20110）。页面自己（如切标签页触发路由
         重新取数）可能再次请求详情，这里把第一次响应缓存下来，后续同一活动的请求
-        直接返回缓存，不再打到平台，令牌因此保持不变。"""
+        直接返回缓存，不再打到平台，令牌因此保持不变。
+
+        注意：缓存只对「同一次页面加载」有效。整页跳转/刷新（_goto、page.reload、
+        点「点击刷新」）后平台已换发新令牌，必须先清空缓存，否则页面拿到旧响应、
+        用失效令牌上报，会再次被判多窗口。"""
         ctx = getattr(eng, '_context', None)
         if ctx is None or id(ctx) in self._guard_routes:
             return
@@ -2630,7 +2639,9 @@ class QlteacherSite:
                 resp = await route.fetch()
                 body = await resp.body()
                 if resp.status == 200 and body:
-                    self._activity_cache[key] = body
+                    # 只缓存带有效 actToken 的成功响应；空响应缓存下来会让页面永远拿不到令牌。
+                    if b'actToken' in body:
+                        self._activity_cache[key] = body
                 await route.fulfill(response=resp)
             except Exception:
                 try:
@@ -3164,6 +3175,9 @@ class QlteacherSite:
             if eng.pause_event.is_set():
                 return _HANDLED
             clicked = await eng._eval(page.main_frame, CONFLICT_REFRESH_JS, default=False)
+            # 刷新后页面会重新申请活动详情（换发新 actToken）：必须清掉旧缓存，
+            # 否则页面拿到旧响应、用已失效的 actToken 上报，会被再次判多窗口。
+            self._activity_cache.clear()
             if not clicked:
                 try:
                     await page.reload(wait_until="domcontentloaded", timeout=60000)
@@ -3226,6 +3240,7 @@ class QlteacherSite:
                 ctx.reload_attempted = True
                 self._log(eng, "warn", f"⚠️ {why}，视频没加载出来，先刷新重试一次")
                 try:
+                    self._activity_cache.clear()
                     await page.reload(wait_until="domcontentloaded", timeout=60000)
                 except Exception:
                     pass
