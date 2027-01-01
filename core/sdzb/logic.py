@@ -20,7 +20,7 @@ from . import paths
 PLATFORM_ORDER = ["gxk", "zyk"]
 PLATFORM_NAMES = {"gxk": "公需课", "zyk": "专业课"}
 STATE_KEEP_DAYS = 14
-STATE_FAIL_SKIP = 3          # 同一视频连续失败达到上限则跳过
+STATE_FAIL_SKIP = 5          # 同一视频连续失败达到上限则跳过（未学完的视频尽量不跳过，阈值 5 次）
 # 平台单页最多返回 60 个班级；超过时按 pageNo 继续翻页（正常账号只有 4 个班）
 STUDY_PAGE_SIZE = 60
 STUDY_MAX_PAGES = 20
@@ -350,7 +350,7 @@ def state_mark_fail(state: dict, video_id: str, name: str) -> int:
 
 
 def state_should_skip(state: dict, video_id: str, max_fails: int = STATE_FAIL_SKIP) -> bool:
-    """同一视频连续失败达到上限则跳过，避免反复卡死。"""
+    """同一视频连续失败达到上限则跳过，避免反复卡死（阈值 5 次，见 STATE_FAIL_SKIP）。"""
     try:
         v = (state.get("videos") or {}).get(video_id) or {}
         return _as_int(v.get("fails"), 0) >= max_fails
@@ -366,6 +366,17 @@ def reset_failed(state: dict) -> int:
             v["fails"] = 0
             n += 1
     return n
+
+
+def available_years(classes) -> list:
+    """平台「我的学习」里出现过的年度（去重排序），用于年度筛选为空时提示。"""
+    out = set()
+    for c in (classes or []):
+        if isinstance(c, dict):
+            y = str(c.get("year") or "").strip()
+            if y:
+                out.add(y)
+    return sorted(out)
 
 
 def fmt_hms(sec) -> str:

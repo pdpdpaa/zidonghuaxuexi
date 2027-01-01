@@ -31,7 +31,8 @@ REQ_RETRY = 2          # 失败重试次数
 POLL_SEC = 30.0        # 播放时间轮询间隔（不要低于 30 秒）
 END_WAIT_SEC = 20.0    # 片尾等待，让页面把最后进度报上去
 STALL_TICKS = 4        # 连续约 2 分钟时间不动算卡住
-MAX_REFRESH = 5        # 单视频最多刷新重进次数
+MAX_REFRESH = 8        # 单视频最多刷新重进次数（卡住先点 play 恢复，失败再刷新）
+MAX_PLAY_RETRY = 3     # 卡住/停在 0 秒时先点一次 bp.play() 恢复的次数上限（不刷新）
 LOGIN_WAIT_SEC = 30 * 60   # 等待手动登录最长时间
 
 
@@ -97,6 +98,8 @@ STATE_JS = r"""() => {
   const played = txt(document.querySelector('.played-time'));
   const total = txt(document.querySelector('.total-time'));
   const items = [...document.querySelectorAll('.course-detail')].map(e => txt(e));
+  const tipEl = document.querySelector('.bplayer-action-tip');
+  const tip = tipEl ? txt(tipEl) : '';
   let apiPaused = null, apiCur = -1, apiDur = -1;
   try {
     const bp = window.baiJiaYunPlayer;
@@ -111,6 +114,7 @@ STATE_JS = r"""() => {
     apiPaused: apiPaused,
     apiCur: apiCur,
     apiDur: apiDur,
+    tip: tip,
     hasPlayer: !!wrap,
     played: played,
     total: total,
@@ -136,15 +140,14 @@ CLICK_ITEM_JS = r"""(args) => {
 }"""
 
 FORCE_PLAY_JS = r"""() => {
-  // 仅在「当前确实暂停」时调用 bplayer 自己的 play()；不做 seek、不改进度。
+  // 强制调用 bplayer 的 play()（即使 paused 已是 false 也调）。
+  // 实测：卡住时 paused=false 但 currentTime 不动，调一次 play() 就能恢复推进。
+  // 不做 seek、不改进度。
   try {
     const bp = window.baiJiaYunPlayer;
-    if (bp && typeof bp.paused === 'boolean') {
-      if (bp.paused === true && typeof bp.play === 'function') {
-        try { bp.play(); } catch (e) {}
-        return 'api-play(cur=' + bp.currentTime + ')';
-      }
-      return 'api-not-paused(cur=' + bp.currentTime + ')';
+    if (bp && typeof bp.play === 'function') {
+      try { bp.play(); } catch (e) {}
+      return 'api-play(cur=' + bp.currentTime + ',paused=' + bp.paused + ')';
     }
   } catch (e) {}
   return 'no-api';
@@ -163,6 +166,9 @@ class SdzbSite:
         self._done_ids = set()
         self._total_videos = 0
         self._done_videos = 0
+        self._found_classes = 0        # 「我的学习」读到的全部班级数
+        self._matched_classes = 0      # 按年度过滤后匹配的班级数
+        self._available_years = []     # 平台现有年度（年度筛选为空时提示）
         self._login_page = None
         self._reported = None
         self._log_hook = None
@@ -445,9 +451,17 @@ class SdzbSite:
                 if c["myClassId"]:
                     classes.append(c)
             self._log(eng, "info", f"  {self._site_name(key)} 共 {len(classes) - n0} 个班级")
-        picked = [c for c in classes
+        matched = [c for c in classes if years is None or str(c.get("year") or "") in years]
+        picked = [c for c in matched
                   if logic.class_keep(c, years=years, all_unfinished=all_unfinished)]
+        self._found_classes = len(classes)
+        self._matched_classes = len(matched)
+        self._available_years = logic.available_years(classes)
         self._log(eng, "info", f"过滤后待处理班级：{len(picked)} 个（年度：{'全部' if not years else ','.join(sorted(years))}）")
+        if classes and not matched and years is not None:
+            self._log(eng, "warn", f"所选年度 {'/'.join(sorted(years))} 没有班级"
+                                   f"（平台现有年度：{'/'.join(self._available_years) or '无'}）；"
+                                   f"可改选「所有年度」或指定年份")
         for c in picked:
             key = c["platform"]
             self._log(eng, "info", f"拉取班级详情：{c['platform_name']} | {c['year']} | {c['className'][:34]}")
@@ -554,7 +568,8 @@ class SdzbSite:
     async def play_video(self, eng, key: str, video: dict, my_class_id: str, deadline=None) -> str:
         """最简看课：切到视频 → 播 → 只读本地时间等自然播完 → 下一个。
 
-        不请求平台接口、不 seek、不改播放进度、不反复点播放；卡住才刷新重进（最多 5 次）。
+        不请求平台接口、不 seek、不改播放进度、不反复点播放控件；
+        卡住先点一次 bp.play() 恢复（最多 MAX_PLAY_RETRY 次，不刷新），仍不动再刷新重进（最多 MAX_REFRESH 次）。
         返回 "done" / "stopped" / "manual"。
         """
         name = video.get("videoName") or ""
@@ -590,6 +605,20 @@ class SdzbSite:
             self._log(eng, "warn", "  侧栏没找到该视频行")
         await asyncio.sleep(3.0)
 
+        # 未学完的视频：从平台记录的位置续播（不 seek、不从头重播），播放器加载后会自动定位；这里只确认位置
+        if int(video.get("watchTimeLength") or 0) > 0:
+            st0 = {}
+            for _w in range(10):
+                try:
+                    st0 = await page.evaluate(STATE_JS)
+                except Exception:
+                    st0 = {}
+                if st0.get("hasPlayer") and isinstance(st0.get("apiCur"), (int, float)):
+                    break
+                await asyncio.sleep(1.5)
+            self._log(eng, "info", f"  续播（平台记录 {logic.fmt_hms(video['watchTimeLength'])}，"
+                                   f"当前位置 {logic.fmt_hms(st0.get('apiCur'))}）")
+
         # 1) 若当前是暂停态，点一次播放（只点一次，不反复）
         try:
             st = await page.evaluate(STATE_JS)
@@ -603,9 +632,10 @@ class SdzbSite:
         # 2) 只读时间循环
         last_log = 0.0
         last_cur = -1
+        last_dur = None
         stalled = 0
         refresh_count = 0
-        base_done = self._done_videos
+        play_retry = 0
         while True:
             if not await self._sleep(eng, POLL_SEC):
                 return "stopped"
@@ -621,13 +651,24 @@ class SdzbSite:
                     await page.evaluate(CLICK_ITEM_JS, {"name": name})
                     await asyncio.sleep(3.0)
                     last_cur = -1
+                    last_dur = None
                     stalled = 0
+                    play_retry = 0
                     continue
                 return "stopped"
 
             cur_t = self._cur_of(st)
             total_t = logic.parse_hms(st.get("total"))
             dur = total_t if total_t > 0 else target_sec
+
+            # 平台在播完一个视频后会自动播下一个（时长会变）：检测到时长变化说明上一个已播完
+            if last_dur is None:
+                last_dur = dur
+            elif dur > 0 and abs(dur - last_dur) > 5:
+                self._log(eng, "success", f"✔ 已播完：{name[:40]}（平台已自动切到下一个视频，"
+                                          f"时长 {logic.fmt_hms(last_dur)} → {logic.fmt_hms(dur)}）")
+                await self._sleep(eng, 3.0)
+                return "done"
 
             if st.get("verify"):
                 self._log(eng, "warn", "检测到滑块/验证弹窗")
@@ -658,9 +699,37 @@ class SdzbSite:
             if cur_t != last_cur:
                 stalled = 0
                 last_cur = cur_t
+                play_retry = 0
             else:
                 stalled += 1
+                # 特例：停在 0 秒且播放器没在播（刷新后没自动播）→ 直接点一次 play()，不刷新
+                if cur_t <= 0 and st.get("apiPaused") is not False and play_retry < MAX_PLAY_RETRY:
+                    play_retry += 1
+                    try:
+                        r = await page.evaluate(FORCE_PLAY_JS)
+                    except Exception:
+                        r = "eval-error"
+                    self._log(eng, "info", f"  停在 0s 且未在播，点一次播放（{play_retry}/{MAX_PLAY_RETRY}）：{r}")
+                    stalled = 0
+                    continue
                 if stalled >= STALL_TICKS:      # 约 2 分钟没动 → 卡住
+                    # 先试「点一次 play()」：实测卡住时 paused 可能是 false 但时间不走，
+                    # 调一次 bp.play() 就能恢复推进（比刷新快，也不打断播放）。
+                    if play_retry < MAX_PLAY_RETRY:
+                        play_retry += 1
+                        try:
+                            r = await page.evaluate(FORCE_PLAY_JS)
+                        except Exception:
+                            r = "eval-error"
+                        self._log(eng, "warn", f"  时间 {cur_t}s 未推进（paused={st.get('apiPaused')} "
+                                               f"tip={str(st.get('tip', ''))[:8]!r}），"
+                                               f"点一次播放（{play_retry}/{MAX_PLAY_RETRY}）：{r}")
+                        stalled = 0
+                        continue
+                    self._log(eng, "warn", f"  卡住现场：url={str(st.get('url', ''))[:70]} "
+                                           f"hasPlayer={st.get('hasPlayer')} paused={st.get('apiPaused')} "
+                                           f"cur={st.get('apiCur')} dur={st.get('apiDur')} "
+                                           f"tip={str(st.get('tip', ''))[:20]!r}")
                     refresh_count += 1
                     if refresh_count > MAX_REFRESH:
                         self._log(eng, "warn", f"  连续 {MAX_REFRESH} 次刷新仍未推进，跳过该视频")
@@ -668,18 +737,32 @@ class SdzbSite:
                     self._log(eng, "warn", f"  时间 {cur_t}s 约 2 分钟未推进，刷新页面重进（第 {refresh_count} 次）")
                     ok = await _enter_and_pick()
                     if ok:
-                        try:
-                            st2 = await page.evaluate(STATE_JS)
-                            if st2.get("apiPaused") is True:
+                        # 刷新后播放器需要时间加载：等 hasPlayer 且 apiCur 有效（最多 20s）
+                        st2 = {}
+                        for _w in range(10):
+                            await asyncio.sleep(2.0)
+                            try:
+                                st2 = await page.evaluate(STATE_JS)
+                            except Exception:
+                                st2 = {}
+                                break
+                            if (st2.get("hasPlayer") and isinstance(st2.get("apiCur"), (int, float))
+                                    and st2.get("apiCur") >= 0):
+                                break
+                        cur2 = st2.get("apiCur")
+                        # 刷新后若暂停，或停在 0（播放器刚加载完没自动播），点一次 play()
+                        if st2.get("apiPaused") is True or (isinstance(cur2, (int, float)) and cur2 <= 0):
+                            try:
                                 r = await page.evaluate(FORCE_PLAY_JS)
-                                self._log(eng, "info", f"    刷新后为暂停态，点一次播放：{r}")
-                            self._log(eng, "info", f"    刷新续播就绪（cur={st2.get('apiCur')}）")
-                        except Exception:
-                            pass
+                                self._log(eng, "info", f"    刷新后恢复播放：{r}")
+                            except Exception:
+                                pass
+                        self._log(eng, "info", f"    刷新续播就绪（cur={st2.get('apiCur')}）")
                     else:
                         self._log(eng, "warn", "    刷新重进失败")
                     stalled = 0
                     last_cur = -1
+                    play_retry = 0
 
     async def run_playback(self, eng, plan: dict, deadline=None) -> dict:
         """按计划逐班逐视频播放；返回统计。"""
@@ -725,8 +808,9 @@ class SdzbSite:
                             logic.state_mark_fail(self._state, vid, v.get("videoName") or "")
                             logic.save_state(self._state)
                     if res == "stopped":
-                        stop_all = True
-                        break
+                        # 单个视频卡死/跳过不终止整个任务：继续下一个视频
+                        self._log(eng, "warn", f"  跳过该视频（stopped）：{(v.get('videoName') or '')[:36]}")
+                        continue
                     if res == "manual":
                         # 人工处理完成后重新进学习页再继续
                         if not await self.goto_learning(eng, key, c["myClassId"]):
@@ -779,6 +863,15 @@ class SdzbSite:
             s = plan.get("summary") or {}
             self._log(eng, "info", f"待学总时长：{logic.fmt_hms(s.get('pending_seconds') or 0)}"
                                    f"（{s.get('pending_videos') or 0} 个视频 / {s.get('classes') or 0} 个班级）")
+            if not plan.get("classes"):
+                # 区分「平台没有班级 / 所选年度没有班级 / 班级都已通过」：前两种不能误报「全部已完成」
+                if not self._found_classes:
+                    self._log(eng, "warn", "没有读到任何班级（请确认两个站已登录，或稍后重试）")
+                    return "stopped"
+                if not self._matched_classes:
+                    self._log(eng, "warn", f"所选年度没有班级（平台现有年度：{'/'.join(self._available_years) or '无'}）；"
+                                           f"请在界面把「学习年度」改为「所有年度（全学）」或指定年份后重试")
+                    return "stopped"
             if not s.get("pending_videos"):
                 self._log(eng, "success", "没有待学视频，全部已完成")
                 await eng._finish_completed()
