@@ -160,7 +160,8 @@ class SdzbSite:
     def __init__(self, url: str = "", rules: dict = None):
         self.url = str(url or "").strip() or DEFAULT_COURSE_URL
         self.rules = rules or {}
-        self._sites = {}          # key -> {"page": page, "last_req": 0.0}
+        self._sites = {}          # key -> {"page": page, "last_req": 0.0}（两个站共用同一个 page）
+        self._shared_page = None  # 共用标签页：全程只用一个标签，两站通过 goto_home 切换
         self._state = {"videos": {}, "classes": {}}
         self._plan = None
         self._done_ids = set()
@@ -206,49 +207,58 @@ class SdzbSite:
         return (PLATFORMS.get(key) or {}).get("name") or key
 
     # ---------------- 浏览器页面 ----------------
+    def _bind_shared(self, page):
+        """把共用标签页绑定到所有已登记站点，保证两站复用同一个 page。"""
+        self._shared_page = page
+        for entry in self._sites.values():
+            if isinstance(entry, dict):
+                entry["page"] = page
+        return page
+
     async def _page_for(self, eng, key: str):
-        """取该站点的页面：优先复用同域已打开标签；没有就新建。"""
-        ctx = getattr(eng, "_context", None)
-        base = self._site_base(key)
-        dom = base.split("//")[-1].lower()
-        entry = self._sites.get(key) or {"page": None, "last_req": 0.0}
-        page = entry.get("page")
+        """取共用标签页：两个站复用同一个 page（先公需课后专业课，直接在同一标签里加载），
+        不再给第二个站 ctx.new_page() 开新标签；切换站点统一用 goto_home 导航。"""
+        entry = self._sites.setdefault(key, {"page": None, "last_req": 0.0})
+        page = getattr(self, "_shared_page", None) or entry.get("page")
         try:
-            if page is not None and not page.is_closed() and dom in (page.url or "").lower():
-                self._sites[key] = entry
-                return page
+            if page is not None and not page.is_closed():
+                entry["page"] = page
+                return self._bind_shared(page)
         except Exception:
             pass
+        ctx = getattr(eng, "_context", None)
         if ctx is not None:
+            # 优先复用浏览器里已打开的标签（优先当前站点域），没有才新建一个
             try:
-                for p in ctx.pages:
-                    try:
-                        if not p.is_closed() and dom in (p.url or "").lower():
-                            entry["page"] = p
-                            self._sites[key] = entry
-                            return p
-                    except Exception:
-                        continue
+                pages = [p for p in ctx.pages if not p.is_closed()]
+            except Exception:
+                pages = []
+            dom = self._site_base(key).split("//")[-1].lower()
+            try:
+                pages.sort(key=lambda p: 0 if dom in (p.url or "").lower() else 1)
             except Exception:
                 pass
+            if pages:
+                entry["page"] = pages[0]
+                return self._bind_shared(pages[0])
             try:
-                entry["page"] = await ctx.new_page()
-                self._sites[key] = entry
-                return entry["page"]
+                pg = await ctx.new_page()
+                entry["page"] = pg
+                return self._bind_shared(pg)
             except Exception:
                 pass
         # 兜底：用引擎当前页
         page = await eng._current_page()
         entry["page"] = page
-        self._sites[key] = entry
-        return page
+        return self._bind_shared(page)
 
     async def _ensure_page(self, eng, key: str, reuse: bool = True):
-        """确保页面可用；失效时补新页。"""
-        entry = self._sites.get(key) or {"page": None, "last_req": 0.0}
-        page = entry.get("page")
+        """确保共用页面可用；失效时补新页（仍只保留一个共用标签）。"""
+        entry = self._sites.setdefault(key, {"page": None, "last_req": 0.0})
+        page = getattr(self, "_shared_page", None) or entry.get("page")
         try:
             if page is not None and not page.is_closed():
+                entry["page"] = page
                 return page
         except Exception:
             pass
@@ -260,8 +270,7 @@ class SdzbSite:
         if ctx is not None:
             try:
                 entry["page"] = await ctx.new_page()
-                self._sites[key] = entry
-                return entry["page"]
+                return self._bind_shared(entry["page"])
             except Exception:
                 pass
         return None
@@ -380,13 +389,11 @@ class SdzbSite:
 
     # ---------------- 登录（手动） ----------------
     async def _wait_login(self, eng, key: str) -> bool:
-        """打开站点首页并等待用户在浏览器里手动登录（含滑块验证），不代填账号密码。"""
+        """先导航到本站「我的学习」页，再判定登录（共用标签时避免把上一站的页面/会话误判成本站已登录）；
+        未登录则等待用户在浏览器里手动登录（含滑块验证），不代填账号密码。"""
         page = await self._ensure_page(eng, key)
         if page is None:
             return False
-        if await self.is_logged_in(eng, key):
-            self._log(eng, "success", f"{self._site_name(key)}：已登录")
-            return True
         await self.goto_home(eng, key)
         if await self.is_logged_in(eng, key):
             self._log(eng, "success", f"{self._site_name(key)}：已登录")
@@ -831,75 +838,99 @@ class SdzbSite:
 
     # ---------------- 主入口 ----------------
     async def run(self, eng):
+        """逐站流程：公需课 登录→扫描→播放→复查，然后专业课 登录→扫描→播放→复查。
+        两站共用同一个标签（goto_home 切换），统计累计合并（scan 会重置 _total_videos/_done_videos）。"""
         page = await eng._current_page()
         if page is None:
             return "error"
         try:
             self._log(eng, "info", "已识别为淄博继续教育平台（yxlearning），启用专用学习流程")
-            self._log(eng, "info", "规则：先公需课（sdzb-gxk）后专业课（sdzb-zyk）；1.0× 原速静音；"
-                                   "播放期间只读播放器时间，不 seek、不请求接口；滑块/登录失效暂停等人工")
-            # 1) 两个站依次检查登录（未登录的站等用户手动登录）
-            logged = []
-            for key in PLATFORM_ORDER:
-                if self._stop(eng):
-                    return "stopped"
-                ok = await self._wait_login(eng, key)
-                if not ok:
-                    if self._stop(eng):
-                        return "stopped"
-                    if not logged:
-                        return "error"
-                    self._log(eng, "warn", f"【{self._site_name(key)}】未登录，本次只学已登录的平台")
-                    continue
-                logged.append(key)
-            if not logged:
-                return "error"
-            # 2) 扫描
-            try:
-                eng._set_status("扫描班级与视频…")
-            except Exception:
-                pass
-            plan = await self.scan(eng, keys=logged)
-            s = plan.get("summary") or {}
-            self._log(eng, "info", f"待学总时长：{logic.fmt_hms(s.get('pending_seconds') or 0)}"
-                                   f"（{s.get('pending_videos') or 0} 个视频 / {s.get('classes') or 0} 个班级）")
-            if not plan.get("classes"):
-                # 区分「平台没有班级 / 所选年度没有班级 / 班级都已通过」：前两种不能误报「全部已完成」
-                if not self._found_classes:
-                    self._log(eng, "warn", "没有读到任何班级（请确认两个站已登录，或稍后重试）")
-                    return "stopped"
-                if not self._matched_classes:
-                    self._log(eng, "warn", f"所选年度没有班级（平台现有年度：{'/'.join(self._available_years) or '无'}）；"
-                                           f"请在界面把「学习年度」改为「所有年度（全学）」或指定年份后重试")
-                    return "stopped"
-            if not s.get("pending_videos"):
-                self._log(eng, "success", "没有待学视频，全部已完成")
-                await eng._finish_completed()
-                return "completed"
-            # 3) 播放
+            self._log(eng, "info", "规则：先公需课（sdzb-gxk）后专业课（sdzb-zyk），两站共用同一个标签页；"
+                                   "1.0× 原速静音；播放期间只读播放器时间，不 seek、不请求接口；滑块/登录失效暂停等人工")
             max_hours = 0.0
             try:
                 max_hours = float(getattr(eng.settings, "get", lambda *_: 0)("sdzb_max_hours") or 0)
             except Exception:
                 max_hours = 0.0
             deadline = time.monotonic() + max_hours * 3600 if max_hours > 0 else None
-            try:
-                eng._set_status("学习中")
-            except Exception:
-                pass
-            stats = await self.run_playback(eng, plan, deadline=deadline)
-            self._log(eng, "info", f"本次播放统计：{stats}")
-            # 4) 复查：重新拉列表对比进度
-            await self._recheck(eng, plan)
-            # 5) 判定结果
-            total = int(self._total_videos or 0)
-            done = int(self._done_videos or 0)
-            if self._stop(eng):
+
+            all_plan = {"classes": []}
+            any_logged = False
+            any_matched = False
+            for key in PLATFORM_ORDER:
+                if self._stop(eng):
+                    self._mark_paused(eng)
+                    return "stopped"
+                if deadline is not None and time.monotonic() >= deadline:
+                    self._log(eng, "warn", "达到本次时长上限，停止")
+                    break
+                # 1) 本站登录（先 goto_home 再判定，未登录等人工）
+                ok = await self._wait_login(eng, key)
+                if not ok:
+                    if self._stop(eng):
+                        self._mark_paused(eng)
+                        return "stopped"
+                    if any_logged:
+                        self._log(eng, "warn", f"【{self._site_name(key)}】未登录，本次只学已登录的平台")
+                    else:
+                        self._log(eng, "warn", f"【{self._site_name(key)}】未登录，跳过该站")
+                    continue
+                any_logged = True
+                # 2) 扫描本站（scan 会重置 _total_videos/_done_videos：先记旧值，扫完累计合并）
                 try:
-                    eng.store.set_status("paused")
+                    eng._set_status(f"扫描{self._site_name(key)}班级与视频…")
                 except Exception:
                     pass
+                prev_total = int(self._total_videos or 0)
+                prev_done = int(self._done_videos or 0)
+                plan_k = await self.scan(eng, keys=[key])
+                self._total_videos = prev_total + int(self._total_videos or 0)
+                self._done_videos = prev_done + int(self._done_videos or 0)
+                self._report(eng, force=True)
+                if self._matched_classes:
+                    any_matched = True
+                all_plan["classes"].extend(plan_k.get("classes") or [])
+                s = plan_k.get("summary") or {}
+                self._log(eng, "info", f"【{self._site_name(key)}】待学总时长：{logic.fmt_hms(s.get('pending_seconds') or 0)}"
+                                       f"（{s.get('pending_videos') or 0} 个视频 / {s.get('classes') or 0} 个班级）")
+                if not plan_k.get("classes"):
+                    # 区分「平台没有班级 / 所选年度没有班级 / 班级都已通过」：前两种不能误报「全部已完成」
+                    if not self._found_classes:
+                        self._log(eng, "warn", f"【{self._site_name(key)}】没有读到任何班级（请确认该站已登录，或稍后重试）")
+                        continue
+                    if not self._matched_classes:
+                        self._log(eng, "warn", f"所选年度没有班级（平台现有年度：{'/'.join(self._available_years) or '无'}）；"
+                                               f"请在界面把「学习年度」改为「所有年度（全学）」或指定年份后重试")
+                        continue
+                    self._log(eng, "info", f"【{self._site_name(key)}】没有待处理班级（已通过或已学完）")
+                    continue
+                if not s.get("pending_videos"):
+                    self._log(eng, "success", f"【{self._site_name(key)}】没有待学视频，继续下一个平台")
+                    continue
+                # 3) 播放本站
+                try:
+                    eng._set_status(f"学习中（{self._site_name(key)}）")
+                except Exception:
+                    pass
+                stats = await self.run_playback(eng, plan_k, deadline=deadline)
+                self._log(eng, "info", f"【{self._site_name(key)}】本次播放统计：{stats}")
+                # 4) 复查本站
+                await self._recheck(eng, plan_k)
+                if self._stop(eng):
+                    self._mark_paused(eng)
+                    return "stopped"
+                if deadline is not None and time.monotonic() >= deadline:
+                    self._log(eng, "warn", "达到本次时长上限，停止")
+                    break
+
+            if not any_logged:
+                return "error"
+            if self._stop(eng):
+                self._mark_paused(eng)
                 return "stopped"
+            # 5) 合并判定结果（两站累计）
+            total = int(self._total_videos or 0)
+            done = int(self._done_videos or 0)
             if total and done >= total:
                 await eng._finish_completed()
                 return "completed"
@@ -907,7 +938,7 @@ class SdzbSite:
             # 仍以平台状态为准，不把「页面显示播完」当作完成
             counted = 0
             try:
-                for c in plan.get("classes") or []:
+                for c in all_plan.get("classes") or []:
                     data = await self.my_class(eng, c["platform"], c["myClassId"])
                     if data:
                         vids = logic.all_videos(logic.norm_class_detail(data))
@@ -918,11 +949,17 @@ class SdzbSite:
                 self._log(eng, "success", f"平台记录已确认全部完成（{counted}/{total} 个视频）")
                 await eng._finish_completed()
                 return "completed"
+            if total <= 0:
+                if any_matched:
+                    # 所选年度有班级但全部已通过/已学完：才算全部完成
+                    self._log(eng, "success", "没有待学视频，全部已完成")
+                    await eng._finish_completed()
+                    return "completed"
+                # 没扫到任何班级（原因上面已提示）：不误报「全部已完成」
+                self._mark_paused(eng)
+                return "stopped"
             self._log(eng, "warn", f"还有 {max(0, total - counted)} 个视频未学完，进度已保存，下次接着学")
-            try:
-                eng.store.set_status("paused")
-            except Exception:
-                pass
+            self._mark_paused(eng)
             return "stopped"
         except Exception as e:
             self._log(eng, "error", f"淄博继续教育运行异常：{type(e).__name__}: {e}")
@@ -931,6 +968,12 @@ class SdzbSite:
             except Exception:
                 pass
             return "error"
+
+    def _mark_paused(self, eng):
+        try:
+            eng.store.set_status("paused")
+        except Exception:
+            pass
 
     async def _recheck(self, eng, plan: dict):
         """结束后重新拉接口核对进度变化。"""
