@@ -2138,8 +2138,8 @@ class App(ctk.CTk):
         # 学习模式 仅公需课/专业课显示；考试处理 仅公需课/专业课 + 教师教育网显示（暑期研修、灯塔党建没有考试，隐藏）
         try:
             self.site_frame.grid()
-            # 常用网站下拉：公需课/专业课（ylxue）与淄博继续教育（sdzb：公需课/专业课两站）显示；其他模块直接填网址
-            if key in ("ylxue", "sdzb"):
+            # 常用网站下拉：只有公需课/专业课（ylxue）显示；教师教育网用学段+年份，其余模块（含淄博继续教育）直接填网址
+            if key == "ylxue":
                 self.site_label.grid()
                 self.opt_site.grid()
                 self._refresh_site_choices()
@@ -2202,8 +2202,11 @@ class App(ctk.CTk):
             self.btn_detect.configure(state="disabled")
             self.btn_detect.grid_remove()
         elif key == "sdzb":
-            self.url_label.configure(text="淄博继续教育网址（上方下拉选「公需课 / 专业课」，也可直接粘贴网址）")
-            self.url_hint.configure(text="公需课 https://sdzb-gxk.yxlearning.com/（先学）、专业课 https://sdzb-zyk.yxlearning.com/（后学）。"
+            # 淄博网址固定（公需课 sdzb-gxk 先学、专业课 sdzb-zyk 后学，同一标签自动切换）：不需要输入，隐藏网址框与标签
+            self.url_label.configure(text="淄博继续教育网址")
+            self.url_label.grid_remove()
+            self.ql_url_row.grid_remove()
+            self.url_hint.configure(text="固定网址：公需课 https://sdzb-gxk.yxlearning.com/（先学）、专业课 https://sdzb-zyk.yxlearning.com/（后学，同一标签自动切换）。"
                                            "两站同一账号，需在弹出浏览器里分别手动登录一次（有滑块验证）；点「开始学习」后按年度自动学习未完成视频（1× 原速）。")
             self.btn_detect.configure(state="disabled")
             self.btn_detect.grid_remove()
@@ -2239,6 +2242,8 @@ class App(ctk.CTk):
         self._active_module = new_key
         self.settings["module"] = new_key
         url = self.settings.get("url_" + new_key) or config.module_default_url(new_key)
+        if new_key == "sdzb":
+            url = config.module_default_url("sdzb")   # 淄博网址固定，不用配置/输入
         self.entry_url.delete(0, "end")
         self.entry_url.insert(0, url)
         self._update_module_ui(new_key)
@@ -2285,6 +2290,8 @@ class App(ctk.CTk):
         self._active_module = mod
         self.opt_module.set(features.title_of(mod))
         url = s.get("url_" + mod) or s.get("course_url") or config.module_default_url(mod)
+        if mod == "sdzb":
+            url = config.module_default_url("sdzb")   # 淄博网址固定，不用配置/输入
         self.entry_url.insert(0, url)
         self._update_module_ui(mod)
         self._sync_site_choice(url)
@@ -2392,6 +2399,10 @@ class App(ctk.CTk):
                     s["course_url"] = s["url_qlteacher"] = cur
         except Exception:
             pass
+        if mod == "sdzb":
+            # 淄博继续教育网址固定（公需课 sdzb-gxk，程序内部自动按顺序学两站），忽略输入框
+            fixed = config.module_default_url("sdzb")
+            s["course_url"] = s["url_sdzb"] = fixed
         try:
             s["sdzb_year"] = self._sdzb_year_value()
         except Exception:
